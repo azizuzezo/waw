@@ -1,0 +1,55 @@
+export const apiDocsDict = {
+  en: {
+    backToApp: 'Back to Waw',
+    navIntroduction: 'Introduction',
+    navAuthentication: 'Authentication',
+    navErrors: 'Errors',
+    navWorkspace: 'Workspace',
+    navProjects: 'Projects',
+    navTasks: 'Tasks',
+
+    title: 'Waw API Documentation',
+    introBody: "Waw's REST API lets your workspace connect to external tools — automations like Zapier, custom scripts, or internal integrations — to read and manage projects and tasks programmatically.",
+    introBaseUrl: 'All requests use the following base URL:',
+    introFairUseNote: "There's no strictly enforced rate limit on this API yet. Please use it reasonably — we may add limits in the future if needed.",
+
+    authBody: 'Include your API key on every request via the Authorization header, in Bearer format.',
+    authWhereToGetKey: 'Create and manage API keys from your workspace Settings, in the "API Keys" card.',
+
+    errorsBody: 'Failed requests return a non-2xx HTTP status along with a JSON body containing an error message.',
+    errorsStatusCol: 'Status',
+    errorsMeaningCol: 'Meaning',
+    errors400: 'The request body is invalid or missing a required field.',
+    errors401: 'The API key is missing, invalid, or has been revoked.',
+    errors404: "The resource wasn't found, or doesn't belong to this API key's workspace.",
+    errors500: 'An unexpected server error occurred.',
+
+    workspaceGetTitle: 'Get this workspace',
+    workspaceGetDesc: "Returns details for the workspace this API key belongs to.",
+
+    projectsListTitle: 'List projects',
+    projectsListDesc: 'Returns every project in this workspace, newest first.',
+    projectsCreateTitle: 'Create a project',
+    projectsCreateDesc: 'Creates a new project in this workspace. Only "name" is required. The project is recorded as created by the admin who owns the API key.',
+
+    tasksIntro: 'Every task has a per-workspace number (#1, #2, ...) and its own link, and records who created it. These fields are on every task response:',
+    fieldCol: 'Field',
+    fieldMeaningCol: 'Meaning',
+    fieldTaskNumber: 'The task number in this workspace (shown as #42). Unique, never changes, and can be used as :id.',
+    fieldUrl: 'Direct link that opens this task in Waw.',
+    fieldCreatedBy: "ID of the user who created the task. Tasks created through the API are recorded under the admin who created the API key. Can be null if the creator's account was deleted.",
+    fieldCreator: "The creator's profile: id, full_name and email. null when created_by is empty.",
+    fieldCompletedAt: 'When the task was moved into a "done" column. null while it is not done.',
+
+    tasksListTitle: 'List tasks',
+    tasksListDesc: 'Returns tasks in this workspace, newest first. Optionally filter via the ?project_id=, ?status= and ?created_by= (creator user ID) query params.',
+    tasksCreateTitle: 'Create a task',
+    tasksCreateDesc: '"title" and "project_id" are required; project_id must belong to a project in this workspace. The task number is assigned automatically, and created_by is set to the admin who owns the API key.',
+    tasksGetTitle: 'Get a single task',
+    tasksGetDesc: ':id can be the task UUID or its number, e.g. /tasks/42 for task #42.',
+    tasksUpdateTitle: 'Update a task',
+    tasksUpdateDesc: 'Update any subset of: title, status, priority, due_date, assignee_id, or description. Moving into a "done" column sets completed_at. :id can be the UUID or the task number.',
+    tasksDeleteTitle: 'Delete a task',
+    tasksDeleteDesc: 'Permanently deletes the task. :id can be the UUID or the task number.',
+  },
+};
