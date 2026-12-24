@@ -5,7 +5,7 @@ import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { useRouter } from 'next/navigation';
 import {
-  Search, LayoutDashboard, FolderKanban, CheckSquare,
+  Search, LayoutDashboard, FolderKanban, Inbox, CheckSquare,
   CalendarDays, StickyNote, Users, Settings
 } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -23,6 +23,7 @@ export function CommandPalette() {
 
   const commands = [
     { label: t('commandPaletteOpenDashboard'), icon: LayoutDashboard, action: () => router.push(`/${activeWorkspaceSlug}/dashboard`) },
+    { label: t('commandPaletteOpenInbox'), icon: Inbox, action: () => router.push(`/${activeWorkspaceSlug}/inbox`) },
     { label: t('commandPaletteViewProjects'), icon: FolderKanban, action: () => router.push(`/${activeWorkspaceSlug}/projects`) },
     { label: t('commandPaletteViewTasks'), icon: CheckSquare, action: () => router.push(`/${activeWorkspaceSlug}/tasks`) },
     { label: t('commandPaletteOpenCalendar'), icon: CalendarDays, action: () => router.push(`/${activeWorkspaceSlug}/calendar`) },

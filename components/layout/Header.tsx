@@ -109,6 +109,8 @@ export function Header() {
         return [{ label: t('breadcrumbProjects'), icon: FolderKanban }];
       case 'tasks':
         return [{ label: t('breadcrumbTasks'), icon: FolderKanban }];
+      case 'inbox':
+        return [{ label: t('breadcrumbInbox'), icon: Layers }];
       case 'calendar':
         return [{ label: t('breadcrumbCalendar'), icon: Calendar }];
       case 'notes':

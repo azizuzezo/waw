@@ -348,6 +348,14 @@ CREATE TABLE presence (
   PRIMARY KEY (workspace_id, user_id)
 );
 
+-- AI requests per person per day. Only the server touches it (no policies).
+CREATE TABLE ai_usage (
+  user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  day date NOT NULL,
+  requests integer NOT NULL DEFAULT 1,
+  PRIMARY KEY (user_id, day)
+);
+
 -- One counter per (table, scope). Triggers bump it on every write, and open
 -- tabs poll it to learn that something changed without refetching everything.
 CREATE TABLE change_counters (
@@ -399,8 +407,8 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
   END LOOP;
 END $$;
--- workspace_task_counters and change_counters have no policies on purpose:
--- only SECURITY DEFINER functions touch them.
+-- workspace_task_counters, change_counters and ai_usage have no policies on purpose:
+-- only SECURITY DEFINER functions and the server touch them.
 
 CREATE POLICY read ON profiles FOR SELECT
   USING (id = current_user_id() OR shares_workspace(current_user_id(), id));
@@ -716,7 +724,7 @@ END $$;
 
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
-REVOKE ALL ON workspace_task_counters, change_counters FROM authenticated;
+REVOKE ALL ON workspace_task_counters, change_counters, ai_usage FROM authenticated;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
 REVOKE EXECUTE ON FUNCTION ensure_profile(uuid) FROM authenticated;

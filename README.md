@@ -4,20 +4,33 @@
 
 Entry for the **Sarvam AI Year-End Hackathon** (December 25 to 30, 2026), track **Stop Procrastinating**.
 
+## Inbox to tasks
+
+Paste a message, or drop a PDF, photo or screenshot. Waw reads it, finds what needs doing, and drafts your reply. You check the suggestions, then add them to the board in one click.
+
+1. **Document AI** (Parse) turns the file into text, tables included.
+2. **Clef** decides: does this ask for anything, is the sender waiting for a reply, what is it about?
+3. **DeepSeek V4.1 Flash** pulls out the tasks, deadlines and assignees as JSON, and drafts the reply in the language of the message.
+4. **Clef** ranks how urgent each task is.
+
+Nothing reaches the board until you approve it.
+
+## Sarvam
+
+| Product | Model | Endpoint | Code |
+|---|---|---|---|
+| Document AI | `sarvam-vision-v1` | `POST /doc-ai/v1/job/parse` | `lib/sarvam.ts`, `app/api/inbox/parse` |
+| Decisions API | `clef` | `POST /v2/systemone` | `lib/sarvam.ts`, `lib/inbox/analyze.ts` |
+| Token Factory | `deepseekv4.1-flash-1214` | `POST /v2/chat/completions` | `lib/inbox/analyze.ts`, `app/api/chat` |
+
 ## Status
 
 | Feature | State |
 |---|---|
+| Inbox to tasks | Working |
 | Workspaces, projects, board, calendar, notes, team, live updates | Working |
-| Site assistant, answered by DeepSeek V4.1 Flash on Sarvam | Working |
-| Inbox to tasks: paste a message or screenshot, get tasks and a reply draft | In progress |
+| Site assistant | Working |
 | Daily briefing | Planned |
-
-## Sarvam
-
-| Product | Model | Endpoint | Used for |
-|---|---|---|---|
-| Token Factory | `deepseekv4.1-flash-1214` | `POST /v2/chat/completions` | Site assistant (`app/api/chat/route.ts`) |
 
 ## Stack
 

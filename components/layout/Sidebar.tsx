@@ -9,7 +9,7 @@ import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { cn, getInitials } from '@/lib/utils';
 import { 
-  ChevronDown, LayoutDashboard, FolderKanban, CheckSquare,
+  ChevronDown, LayoutDashboard, FolderKanban, Inbox, CheckSquare,
   CalendarDays, StickyNote, Users, Settings,
   Menu, ChevronLeft, LogOut, Plus, ShieldCheck, Video
 } from 'lucide-react';
@@ -44,6 +44,7 @@ export function Sidebar() {
 
   const menuItems = [
     { label: t('sidebarNavDashboard'), href: `/${activeWorkspaceSlug}/dashboard`, icon: LayoutDashboard, tour: 'dashboard' },
+    { label: t('sidebarNavInbox'), href: `/${activeWorkspaceSlug}/inbox`, icon: Inbox, tour: 'inbox' },
     { label: t('sidebarNavProjects'), href: `/${activeWorkspaceSlug}/projects`, icon: FolderKanban, tour: 'projects' },
     { label: t('sidebarNavTasks'), href: `/${activeWorkspaceSlug}/tasks`, icon: CheckSquare, tour: 'tasks' },
     { label: t('sidebarNavCalendar'), href: `/${activeWorkspaceSlug}/calendar`, icon: CalendarDays, tour: 'calendar' },

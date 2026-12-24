@@ -3,7 +3,7 @@ import { auth } from '@/lib/auth/server';
 
 const requireSession = auth.middleware({ loginUrl: '/login' });
 
-const WORKSPACE_PAGE = /^\/[^/]+\/(dashboard|projects|tasks|calendar|meetings|notes|team|settings)(\/|$)/;
+const WORKSPACE_PAGE = /^\/[^/]+\/(dashboard|inbox|projects|tasks|calendar|meetings|notes|team|settings)(\/|$)/;
 const SIGNED_OUT_PAGES = ['/', '/login'];
 // Google sends people back with this parameter; the middleware trades it for a session.
 const SESSION_VERIFIER = 'neon_auth_session_verifier';

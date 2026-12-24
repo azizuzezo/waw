@@ -26,6 +26,9 @@ export const appLayoutDict = {
 
     // Sidebar — nav items
     sidebarNavDashboard: 'Dashboard',
+    sidebarNavInbox: 'Inbox',
+    breadcrumbInbox: 'Inbox',
+    commandPaletteOpenInbox: 'Turn a message into tasks',
     sidebarNavProjects: 'Projects',
     sidebarNavTasks: 'Tasks',
     sidebarNavCalendar: 'Calendar',

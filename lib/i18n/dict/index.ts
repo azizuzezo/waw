@@ -9,6 +9,7 @@ import { calendarDict } from './calendar';
 import { notesDict } from './notes';
 import { teamDict } from './team';
 import { settingsDict } from './settings';
+import { inboxDict } from './inbox';
 import { meetingsDict } from './meetings';
 import { appLayoutDict } from './appLayout';
 import { landingDict } from './landing';
@@ -35,6 +36,7 @@ export const dictionaries: Record<'en', LocaleDict> = {
     notes: notesDict.en,
     team: teamDict.en,
     settings: settingsDict.en,
+    inbox: inboxDict.en,
     meetings: meetingsDict.en,
     appLayout: appLayoutDict.en,
     landing: landingDict.en,
