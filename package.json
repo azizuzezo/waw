@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "deploy": "NEON_AUTH_BASE_URL=https://build.invalid NEON_AUTH_COOKIE_SECRET=only-for-the-build-real-one-is-a-worker-secret opennextjs-cloudflare build && node scripts/strip-env.mjs && opennextjs-cloudflare deploy",
     "lint": "eslint",
     "db:setup": "node --env-file=.env.local db/setup.mjs"
   },
@@ -22,6 +23,7 @@
     "@neon/auth": "^0.9.0",
     "@neon/postgrest-js": "^0.3.0",
     "@neondatabase/serverless": "^1.2.2",
+    "@opennextjs/cloudflare": "^1.21.2",
     "@radix-ui/react-accordion": "^1.2.14",
     "@radix-ui/react-alert-dialog": "^1.1.17",
     "@radix-ui/react-avatar": "^1.2.0",
@@ -64,7 +66,7 @@
     "livekit-server-sdk": "^2.15.5",
     "lowlight": "^3.3.0",
     "lucide-react": "^1.21.0",
-    "next": "16.2.9",
+    "next": "^16.5.3",
     "next-themes": "^0.4.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -85,8 +87,9 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.2.9",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.177.0"
   }
 }

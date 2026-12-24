@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
+    unoptimized: true, // logos are SVG and avatars are small; no resizing service needed
     remotePatterns: [
       { protocol: "https", hostname: "**.neon.tech" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },

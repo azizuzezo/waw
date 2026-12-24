@@ -1,8 +1,6 @@
 # Waw
 
-**Get everyday tasks done.** Waw is a free workspace for small teams: projects, a task board, calendar, notes and meetings in one place, with AI that runs on [Sarvam](https://www.sarvam.ai).
-
-Entry for the **Sarvam AI Year-End Hackathon** (December 25 to 30, 2026), track **Stop Procrastinating**.
+**[waw.ai.id](https://waw.ai.id)** · Get everyday tasks done. Waw is a free workspace for small teams: projects, a task board, calendar, notes and meetings in one place, with AI that runs on [Sarvam](https://www.sarvam.ai).
 
 ## Inbox to tasks
 
@@ -58,6 +56,15 @@ npm run dev
 ```
 
 Fill in the remaining values in `.env.local`; each one is explained there. Open http://localhost:3000.
+
+## Deploy
+
+Waw runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare).
+
+1. Set your own domain in `wrangler.jsonc`.
+2. Put the three `NEXT_PUBLIC_` values in `.env.production.local`.
+3. Run `npm run deploy`.
+4. Upload the other values as secrets: `npx wrangler secret bulk secrets.json`.
 
 ## Layout
 

@@ -45,3 +45,8 @@ next-env.d.ts
 
 # Neon CLI link
 .neon
+
+# Cloudflare
+.open-next
+.wrangler
+.dev.vars*
