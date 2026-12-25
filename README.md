@@ -1,26 +1,241 @@
-# Waw
+<h1 align="center">Waw</h1>
 
-**The thing you keep putting off, done today.**
+<p align="center">
+  <a href="https://waw.ai.id">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="public/readme/hero-dark.svg">
+      <img src="public/readme/hero-light.svg" width="100%" alt="The thing you keep putting off, done today. A typed sentence becomes a task, a bill is scanned for its due date, and a reminder arrives at 09:00.">
+    </picture>
+  </a>
+</p>
 
-Say what needs doing, and Waw turns it into tasks, reads your paperwork for deadlines, and reminds you on WhatsApp or by email. Free, and powered by [Sarvam](https://www.sarvam.ai).
+<p align="center">
+  Say what needs doing, and Waw turns it into tasks, reads your paperwork for deadlines,<br>
+  and reminds you on WhatsApp or by email. Free, and powered by <a href="https://www.sarvam.ai">Sarvam</a>.
+</p>
 
-[**waw.ai.id**](https://waw.ai.id) · [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon)
+<p align="center">
+  <a href="https://nextjs.org"><img src="public/readme/badge-next.svg" height="30" alt="Next.js 16"></a>
+  <a href="https://developers.cloudflare.com/workers/"><img src="public/readme/badge-workers.svg" height="30" alt="Cloudflare Workers"></a>
+  <a href="https://neon.com"><img src="public/readme/badge-neon.svg" height="30" alt="Neon Postgres 18"></a>
+  <a href="https://tailwindcss.com"><img src="public/readme/badge-tailwind.svg" height="30" alt="Tailwind CSS 4"></a>
+  <a href="wa-engine"><img src="public/readme/badge-go.svg" height="30" alt="WhatsApp engine in Go"></a>
+</p>
 
-![Waw landing page](public/shots/landing.webp)
+<p align="center">
+  <a href="https://waw.ai.id"><b>Open Waw</b></a> ·
+  <a href="#what-are-you-putting-off">Try it here</a> ·
+  <a href="#what-it-does">Features</a> ·
+  <a href="#how-reminders-arrive-on-time">Reminders</a> ·
+  <a href="#powered-by-sarvam">Sarvam</a> ·
+  <a href="#roles-and-deleting">Roles</a> ·
+  <a href="#run-it">Run it</a> ·
+  <a href="#deploy">Deploy</a> ·
+  <a href="https://www.sarvam.ai/year-end-hackathon">Year-End Hackathon</a>
+</p>
+
+## What are you putting off?
+
+Press the one that sounds like you.
+
+<details>
+<summary><b>"There is a bill I have not opened."</b></summary>
+<br>
+
+Take a photo of it. Waw names and files it, reads the amount and the due date, and offers a reminder before that date. Once you have paid, mark it as paid and it counts towards the month's spending.
+
+**You use:** Documents, then Reminders.
+
+</details>
+
+<details>
+<summary><b>"It is too big, so I never begin."</b></summary>
+<br>
+
+Give it to **Get unstuck** and you get three tiny steps, the first of which takes five minutes. Press start and the whole screen becomes a clock and that one step. When the clock runs out you can stop, or keep going now that you have started.
+
+**You use:** Tools, then Today.
+
+</details>
+
+<details>
+<summary><b>"I still owe someone a reply."</b></summary>
+<br>
+
+Paste what they sent into **Reply to a message** and say what you want to answer. If the message is really a list of chores, **Message to tasks** pulls them out with their dates, and you check them before anything is saved. A screenshot works too.
+
+**You use:** Tools.
+
+</details>
+
+<details>
+<summary><b>"I signed something and forgot what it says."</b></summary>
+<br>
+
+Scan the contract, then ask it: "when does my lease end?" Waw answers from your own document and can turn its duties into tasks. The original file stays next to what was read from it, so you can check.
+
+**You use:** Documents, then Ask Waw.
+
+</details>
 
 ## What it does
 
-**Today.** One task to start with and a first step that takes five minutes. Press start and the whole screen becomes a clock and that one step. Next to it is the day as a line: drag a task onto an hour to give it time. Below are the assistant, the papers with a date coming up, and what this month cost.
+<p align="center">
+  <a href="#read-about-each-one"><img src="public/readme/feature-today.svg" width="400" alt="Today: one task, and a first step of five minutes"></a>
+  <a href="#read-about-each-one"><img src="public/readme/feature-ask.svg" width="400" alt="Ask Waw: one box for tasks, reminders and questions"></a>
+  <a href="#read-about-each-one"><img src="public/readme/feature-documents.svg" width="400" alt="Documents: photograph the bill, then forget it"></a>
+  <a href="#read-about-each-one"><img src="public/readme/feature-tools.svg" width="400" alt="Tools: nineteen small forms for when you are stuck"></a>
+  <a href="#read-about-each-one"><img src="public/readme/feature-reminders.svg" width="400" alt="Reminders: on WhatsApp or by email, at your time"></a>
+  <a href="#read-about-each-one"><img src="public/readme/feature-workspace.svg" width="400" alt="A normal workspace: board, calendar, notes, projects, team and API"></a>
+</p>
 
-**Ask Waw.** One box for everything: "remind me to pay the electricity bill tomorrow at 9", "I have to renew my passport and call mom", "when does my lease end?". It adds tasks, reminders, events and notes, finishes tasks, and answers from your own documents.
+### Read about each one
 
-**Documents.** Take a photo of a bill, receipt, lease, ID or handwritten note. Waw names and files it, pulls out the amount, details and dates, and offers a reminder before each one. You can ask a document a question, turn it into tasks, download its tables as CSV, and see what your receipts add up to each month. Papers are private until you share them.
+<details open>
+<summary><b>Today</b></summary>
+<br>
 
-**Tools.** Nineteen small forms in six groups: get a first step that takes five minutes, break a goal into dated tasks, reply to a message, translate, explain a letter, weigh a decision, check a message for a scam, plan meals or an exam, chase an unpaid invoice.
+One task to start with and a first step that takes five minutes. Press start and the whole screen becomes a clock and that one step. Next to it is the day as a line: drag a task onto an hour to give it time. Below are Ask Waw, the papers with a date coming up, and what this month cost.
 
-**Reminders and a morning plan.** Sent by WhatsApp or email at the time you pick, in your time zone.
+</details>
 
-**A normal workspace around it.** Task board, calendar, notes, projects, team roles, live updates and a REST API.
+<details>
+<summary><b>Ask Waw</b></summary>
+<br>
+
+One box for everything. It adds tasks, reminders, events and notes, finishes tasks, and answers from your own documents. Say things like:
+
+- "Remind me to pay the electricity bill tomorrow at 9"
+- "I have to renew my passport and call mom"
+- "When does my lease end?"
+
+</details>
+
+<details>
+<summary><b>Documents</b></summary>
+<br>
+
+Take a photo of a bill, receipt, lease, ID or handwritten note. Waw names and files it, pulls out the amount, details and dates, and offers a reminder before each one. You can ask a document a question, turn it into tasks, download its tables as CSV, and see what your receipts add up to each month. Papers are private until you share them.
+
+</details>
+
+<details>
+<summary><b>Tools</b>: all nineteen</summary>
+<br>
+
+| Group | Tools |
+| --- | --- |
+| Plan and start | Get unstuck, Break it down, What should I do first?, Plan my day |
+| Write | Reply to a message, Write a message, Make it better, Translate |
+| Understand | Summarize, Explain simply, Message to tasks |
+| Decide and check | Help me choose, Is this a scam? |
+| Home and study | Meals and shopping list, Trip checklist, Study plan |
+| Small business | Payment reminder, Product post, Answer a complaint |
+
+</details>
+
+<details>
+<summary><b>Reminders and a morning plan</b></summary>
+<br>
+
+Sent by WhatsApp or email at the time you pick, in your time zone. The morning plan looks at your tasks, calendar and papers and tells you what the day holds.
+
+</details>
+
+<details>
+<summary><b>A normal workspace around it</b></summary>
+<br>
+
+Task board, calendar, notes, projects, team roles, live updates and a [REST API](https://waw.ai.id/api-docs).
+
+</details>
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/readme/tools-dark.svg">
+  <img src="public/readme/tools-light.svg" width="100%" alt="The names of the nineteen tools, scrolling past">
+</picture>
+
+## See it
+
+<a href="https://waw.ai.id"><img src="public/shots/today.webp" width="100%" alt="The Today page: one task to start with, the day as a line, Ask Waw, papers with a date, and spending"></a>
+
+| The landing page | A day with Waw |
+| --- | --- |
+| <img src="public/shots/landing.webp" alt="Waw landing page"> | <img src="public/shots/day.webp" alt="The landing page's day timeline"> |
+
+The preview on [the landing page](https://waw.ai.id) works without signing in: type a task, start the clock, press a paper.
+
+## How reminders arrive on time
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/readme/flow-dark.svg">
+  <img src="public/readme/flow-light.svg" width="100%" alt="The app tells the hub when to wake. The hub sleeps on one alarm, then calls dispatch. Dispatch sends email directly, and WhatsApp through the hub and a gateway or wa-engine.">
+</picture>
+
+The hub sleeps until the next reminder, so nothing polls the database. If WhatsApp fails, the reminder goes by email.
+
+<details>
+<summary><b>Follow one reminder, step by step</b></summary>
+<br>
+
+1. **The app saves the reminder** and calls `wake(at)` on the hub, a single Durable Object in [`worker/hub.ts`](worker/hub.ts).
+2. **The hub sets its one alarm**, unless an earlier one is already set, and goes back to sleep.
+3. **The alarm rings** and the hub calls `/api/internal/dispatch`.
+4. **Dispatch claims what is due** in one SQL statement, so two runs at once never send the same reminder twice.
+5. **It delivers** the way the person chose: email through Resend or Cloudflare, WhatsApp back through the hub.
+6. **It returns the time of the next reminder**, and the hub sets the alarm again. If dispatch fails, the hub tries again a minute later.
+
+</details>
+
+<details>
+<summary><b>Two ways out to WhatsApp</b></summary>
+<br>
+
+| | Shared gateway | Your own `wa-engine` |
+| --- | --- | --- |
+| Number | The gateway's | One you link by QR code |
+| Connection | The hub calls it over HTTPS | The engine opens a WebSocket to the hub and needs no public address |
+| Replies | Not read | People can write back to Waw |
+
+Either way, a number is used only after its owner types in the code Waw sent to it. [Set one up](#whatsapp).
+
+</details>
+
+## Powered by Sarvam
+
+<a href="https://www.sarvam.ai">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/sarvam-wordmark-white.svg">
+    <img src="public/sarvam-wordmark.svg" alt="Sarvam" width="200">
+  </picture>
+</a>
+
+**Powered by Sarvam.** Every AI feature in Waw runs on Sarvam's APIs.
+
+<details open>
+<summary><b>See the Sarvam products in production</b></summary>
+<br>
+
+| Product | What it does in Waw |
+| --- | --- |
+| **Document AI** | Reads photos, scans and PDFs, including their tables |
+| **Sarvam Prism** (Decisions API) | Answers with probabilities: sorts papers, ranks how urgent a task is, weighs options, looks for signs of a scam |
+| **Token Factory** (DeepSeek V4.1 Flash) | Writes, pulls out tasks and dates as structured data, and calls the actions behind Ask Waw |
+| **Saaras** | Turns what you say into text |
+
+The client is one file: [`lib/ai/sarvam.ts`](lib/ai/sarvam.ts).
+
+</details>
+
+<details>
+<summary><b>How Ask Waw avoids saying "done" when it is not</b></summary>
+<br>
+
+When an answer comes back without any action behind it, Sarvam Prism checks whether that answer claims something was added, changed or saved. If it does, Waw is told that nothing was saved and has to call the action. The code is in [`lib/assistant/run.ts`](lib/assistant/run.ts).
+
+</details>
 
 ## Roles and deleting
 
@@ -30,68 +245,80 @@ Say what needs doing, and Waw turns it into tasks, reads your paperwork for dead
 | Member | Add and change tasks, projects, notes, events and documents; cancel them; ask an admin to delete |
 | Viewer | Read-only |
 
-Work data is never deleted straight away. Anyone who can edit can **cancel** it: a task moves to the Cancelled column, a project to Cancelled, and a note, document or event is marked cancelled and can be restored. Deleting for good needs an admin — a member sends a request, and the admin approves or rejects it in Team → Delete requests.
+Anyone who can edit can **cancel** work without losing it. **Deleting for good** needs an admin.
 
-## Screenshots
+<details>
+<summary><b>Cancel or delete: what happens</b></summary>
+<br>
 
-| Today | A day with Waw |
-| --- | --- |
-| ![The Today page](public/shots/today.webp) | ![The landing page's day timeline](public/shots/day.webp) |
+- **Cancel:** a task moves to the Cancelled column, a project to Cancelled, and a note, document or event is marked cancelled and can be restored.
+- **Delete:** a member sends a request, and an admin approves or rejects it in **Team → Delete requests**.
 
-## Powered by Sarvam
-
-<a href="https://www.sarvam.ai">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/sarvam-wordmark-white.svg">
-    <img src="public/sarvam-wordmark.svg" alt="Sarvam" width="120" align="absmiddle" />
-  </picture>
-  &nbsp;<strong>Powered by Sarvam</strong>
-</a>
-
-## How reminders arrive on time
-
-```
-app ── wake(at) ──▶ Hub (Durable Object, one alarm) ── due ──▶ /api/internal/dispatch
-                     ▲        │                                      │
-                     │ WebSocket                                     ├─▶ email (Resend or Cloudflare)
-                     │        ▼                                      └─▶ Hub ─▶ WhatsApp
-                 wa-engine (Go, whatsmeow)
-```
-
-The hub sleeps until the next reminder, so nothing polls the database. WhatsApp messages leave through a shared gateway number, or through `wa-engine` if you link a number of your own. The engine opens the connection itself and needs no public address, and with it people can also write back. If WhatsApp fails, the reminder goes by email. A number is used only after its owner types in the code Waw sent to it.
+</details>
 
 ## Stack
 
-- Next.js 16, React 19, TypeScript and Tailwind CSS 4 on Cloudflare Workers
-- [Neon](https://neon.com): Postgres 18, Auth (Google sign-in), Data API and Object Storage
-- Row level security on every table: the browser queries Postgres directly, and the database decides what each person can see
+- **App:** Next.js 16, React 19, TypeScript and Tailwind CSS 4 on Cloudflare Workers
+- **Data:** [Neon](https://neon.com), with Postgres 18, Auth (Google sign-in), Data API and Object Storage
+- **Access:** row level security on every table. The browser queries Postgres directly, and the database decides what each person can see
+
+<details>
+<summary><b>Where things are</b></summary>
+
+```
+app/          pages and API routes
+components/   UI
+db/           schema, setup script and migrations
+lib/          Ask Waw, tools, documents, notifications, database
+worker/       Worker entry and the hub
+wa-engine/    WhatsApp engine (Go)
+```
+
+</details>
 
 ## Run it
 
 You need Node 22+, a Sarvam API key and a Neon project.
 
+**1. Install**
+
 ```bash
 npm install
 cp .env.local.example .env.local
+```
 
-# Neon: enable Auth and the Data API, then create the buckets
+**2. Set up Neon:** enable Auth and the Data API, then create the buckets
+
+```bash
 neon neon-auth enable
 neon data-api create --auth-provider neon_auth --add-default-grants
 neon buckets create avatars --access-level public_read
 neon buckets create attachments
 neon env pull --file .env.local
+```
 
+**3. Fill in the remaining values** in `.env.local`. Each one is explained there.
+
+**4. Create the tables and start**
+
+```bash
 npm run db:setup   # creates the tables in an empty database
 npm run dev
 ```
 
-An existing database needs the roles/cancel/delete-requests migration once:
+Open http://localhost:3000. Timed messages, WhatsApp and email need the deployed Worker.
+
+<details>
+<summary><b>Already have a Waw database?</b> Run this migration once</summary>
+<br>
+
+It adds roles, cancelling and delete requests.
 
 ```bash
 psql "$DATABASE_URL_UNPOOLED" -f db/migrations/2026-12-25-roles-cancel-delete-requests.sql
 ```
 
-Fill in the remaining values in `.env.local`; each one is explained there. Open http://localhost:3000. Timed messages, WhatsApp and email need the deployed Worker.
+</details>
 
 ## Deploy
 
@@ -104,9 +331,28 @@ Waw runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudf
 
 ### WhatsApp
 
-Reminders can leave through a shared gateway number instead of an engine of your own. Set two Worker secrets: `WA_RELAY_URL` (the gateway's relay endpoint) and `WA_RELAY_SECRET` (its key). Messages are then sent only, titled "WAW Reminder", and replies are not read.
+Pick one of the two.
 
-To run your own number instead, use one that is not your personal one. The engine runs anywhere that stays on, and only one copy may run per number.
+<details>
+<summary><b>Shared gateway</b>: send only, nothing to run</summary>
+<br>
+
+Set two Worker secrets:
+
+| Secret | Value |
+| --- | --- |
+| `WA_RELAY_URL` | The gateway's relay endpoint |
+| `WA_RELAY_SECRET` | Its key |
+
+Messages are titled "WAW Reminder", and replies are not read.
+
+</details>
+
+<details>
+<summary><b>Your own number</b>: people can write back</summary>
+<br>
+
+Use a number that is not your personal one. The engine runs anywhere that stays on, and only one copy may run per number.
 
 ```bash
 cd wa-engine
@@ -114,19 +360,17 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o waw-engine .
 ENGINE_SECRET=... ./waw-engine
 ```
 
-Scan the QR code it prints, or the one on `/admin`. The device keys are kept in `./data`. With an engine, people can also write back to Waw.
+`ENGINE_SECRET` must match the Worker's. On your own domain, also set `HUB_URL` (default `wss://waw.ai.id/engine`). Scan the QR code it prints, or the one on `/admin`. The device keys are kept in `./data`.
 
-## Layout
+</details>
 
-```
-app/          pages and API routes
-components/   UI
-db/           schema and setup script
-lib/          assistant, tools, documents, notifications, database
-worker/       Worker entry and the hub
-wa-engine/    WhatsApp engine (Go)
-```
+<br>
 
----
+<a href="https://waw.ai.id">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/readme/dusk-dark.svg">
+    <img src="public/readme/dusk-light.svg" width="100%" alt="What have you been meaning to do? Tell Waw.">
+  </picture>
+</a>
 
-Made by the developer of [duacincin.id](https://duacincin.id).
+<p align="center">Made by the developer of <a href="https://duacincin.id">duacincin.id</a>.</p>
