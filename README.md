@@ -82,7 +82,9 @@ Waw runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudf
 
 ### WhatsApp
 
-Use a number that is not your personal one. The engine runs anywhere that stays on, and only one copy may run per number.
+Reminders can leave through a shared gateway number instead of an engine of your own. Set two Worker secrets: `WA_RELAY_URL` (the gateway's relay endpoint) and `WA_RELAY_SECRET` (its key). Messages are then sent only, titled "WAW Reminder", and replies are not read.
+
+To run your own number instead, use one that is not your personal one. The engine runs anywhere that stays on, and only one copy may run per number.
 
 ```bash
 cd wa-engine
@@ -90,7 +92,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o waw-engine .
 ENGINE_SECRET=... ./waw-engine
 ```
 
-Scan the QR code it prints, or the one on `/admin`. The device keys are kept in `./data`.
+Scan the QR code it prints, or the one on `/admin`. The device keys are kept in `./data`. With an engine, people can also write back to Waw.
 
 ## Layout
 
