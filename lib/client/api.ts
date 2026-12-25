@@ -19,6 +19,7 @@ const MESSAGES: Record<string, string> = {
   wrong_code: 'That code is not right. Check the latest message from Waw.',
   code_expired: 'That code has expired. Ask for a new one.',
   need_two_options: 'Write at least two options, one per line.',
+  speak_failed: 'That could not be read aloud. Try again.',
   unauthorized: 'You have been signed out. Reload the page to sign in again.',
 };
 

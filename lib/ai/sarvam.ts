@@ -52,7 +52,9 @@ export async function decide(state: unknown, questions: Record<string, Question>
   };
 }
 
-// ── Token Factory (DeepSeek V4.1 Flash): writing, extraction and tool calls ─
+// ── Token Factory (DeepSeek V4.1 Flash) and Sarvam 105B: writing, extraction and tool calls ─
+
+export const SARVAM_105B = 'sarvam-105b';
 
 export interface ToolCall { id: string; type: 'function'; function: { name: string; arguments: string } }
 
@@ -63,11 +65,11 @@ export type ChatMessage =
 
 export interface ToolSpec { name: string; description: string; parameters: object }
 
-async function complete(body: object) {
+async function complete(body: object, model = 'deepseekv4.1-flash-1214') {
   const data = await postJson<{ choices: { message: { content: string | null; tool_calls?: ToolCall[] | null } }[] }>(
     '/v2/chat/completions',
     {
-      model: 'deepseekv4.1-flash-1214',
+      model,
       reasoning_effort: 'none', // about 1s instead of 8s, with the same quality in our tests
       ...body,
     },
@@ -85,8 +87,12 @@ export const chat = (messages: ChatMessage[], tools?: ToolSpec[], toolChoice: 'a
     ...(tools && { tools: tools.map((fn) => ({ type: 'function', function: fn })), tool_choice: toolChoice }),
   });
 
-export async function write(system: string, user: string): Promise<string> {
-  const { content } = await chat([{ role: 'system', content: system }, { role: 'user', content: user }]);
+export async function write(system: string, user: string, model = 'deepseekv4.1-flash-1214'): Promise<string> {
+  const { content } = await complete({
+    messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    max_tokens: 2000,
+    temperature: 0.4,
+  }, model);
   if (!content?.trim()) throw new Error('Sarvam returned no text');
   return content.trim();
 }
@@ -98,6 +104,34 @@ export async function extractJson<T>(system: string, user: string, schema: objec
     response_format: { type: 'json_schema', json_schema: { name: 'result', strict: true, schema } },
   });
   return JSON.parse(content ?? '') as T;
+}
+
+// ── Mayura (Sarvam Translate): Indian languages and English ─────────────────
+
+export async function translate(text: string, target: string, source = 'auto'): Promise<string> {
+  const { translated_text } = await postJson<{ translated_text: string }>('/translate', {
+    input: text.slice(0, 1000),
+    source_language_code: source,
+    target_language_code: target,
+    model: 'mayura:v1',
+  });
+  if (!translated_text?.trim()) throw new Error('Sarvam returned no translation');
+  return translated_text.trim();
+}
+
+// ── Bulbul (text to speech): read a summary aloud ───────────────────────────
+
+export async function speak(text: string, languageCode = 'en-IN'): Promise<string> {
+  const { audios } = await postJson<{ audios: string[] }>('/text-to-speech', {
+    text: text.slice(0, 2500),
+    language_code: languageCode,
+    model: 'bulbul:v4-flash',
+    speaker: 'simran_en_customer',
+    output_audio_codec: 'mp3',
+  });
+  const audio = audios?.[0];
+  if (!audio) throw new Error('Sarvam returned no audio');
+  return audio;
 }
 
 // ── Speech to text (Saaras): clips of up to 30 seconds ──────────────────────

@@ -222,7 +222,10 @@ Either way, a number is used only after its owner types in the code Waw sent to 
 | --- | --- |
 | **Document AI** | Reads photos, scans and PDFs, including their tables |
 | **Sarvam Prism** (Decisions API) | Answers with probabilities: sorts papers, ranks how urgent a task is, weighs options, looks for signs of a scam |
-| **Token Factory** (DeepSeek V4.1 Flash) | Writes, pulls out tasks and dates as structured data, and calls the actions behind Ask Waw |
+| **Token Factory** (DeepSeek V4.1 Flash) | Pulls out tasks and dates as structured data, and calls the actions behind Ask Waw |
+| **Sarvam 105B** | Writes the tools and the morning briefing, and answers questions about a document |
+| **Bulbul** | Reads a document summary aloud |
+| **Mayura** (Sarvam Translate) | Translates into Indian languages in the Translate tool |
 | **Saaras** | Turns what you say into text |
 
 The client is one file: [`lib/ai/sarvam.ts`](lib/ai/sarvam.ts).
