@@ -34,7 +34,7 @@ function replay(message: AssistantMessage, timezone: string): ChatMessage[] {
   ];
 }
 
-/** Clef checks an answer that came without any tool call. */
+/** Sarvam Prism checks an answer that came without any tool call. */
 async function claimsAction(request: string, reply: string): Promise<boolean> {
   const answer = await decide({ request, reply }, {
     claims: {

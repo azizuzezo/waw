@@ -48,7 +48,7 @@ const SCHEMA = {
 
 const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 
-/** Clef sorts the paper, DeepSeek pulls out what matters on it. */
+/** Sarvam Prism sorts the paper, DeepSeek pulls out what matters on it. */
 export async function analyzeDocument(body: string, today: string): Promise<Analysis> {
   const text = body.slice(0, 40_000);
   const [sorted, found] = await Promise.all([

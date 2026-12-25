@@ -18,7 +18,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 const postJson = <T>(path: string, body: unknown) =>
   call<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
-// ── Decisions API (Clef): typed answers with probabilities, no text to parse ─
+// ── Sarvam Prism (Decisions API): typed answers with probabilities, no text to parse ─
 
 export type Question =
   | { type: 'noul'; instructions: string }
@@ -30,7 +30,7 @@ export type Answer =
 
 export async function decide(state: unknown, questions: Record<string, Question>) {
   const { answers } = await postJson<{ answers: Record<string, Answer> }>('/v2/systemone', {
-    model: 'clef',
+    model: 'clef', // Sarvam Prism's model ID on the Decisions API
     state,
     questions,
   });

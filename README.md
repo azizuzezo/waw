@@ -35,7 +35,7 @@ Waw uses four Sarvam products in production. Every call goes through `lib/ai/sar
 | Sarvam product | Model / endpoint | What it does in Waw | Code |
 | --- | --- | --- | --- |
 | **Document AI** | Parse (`/doc-ai/v1/job/parse`) | Turns photos and PDFs into text and tables | `lib/ai/sarvam.ts`, `app/api/documents` |
-| **Sarvam Prism** | Decisions API (`clef`, `/v2/systemone`) | Files documents, ranks urgency, weighs options, scores scams, and checks that the assistant did what it says it did | `lib/documents/analyze.ts`, `lib/tools/run.ts`, `lib/ai/message.ts`, `lib/assistant/run.ts` |
+| **Sarvam Prism** | Decisions API (`/v2/systemone`, model `clef`) | Files documents, ranks urgency, weighs options, scores scams, and checks that the assistant did what it says it did | `lib/documents/analyze.ts`, `lib/tools/run.ts`, `lib/ai/message.ts`, `lib/assistant/run.ts` |
 | **Token Factory** | `deepseekv4.1-flash-1214` (`/v2/chat/completions`) | Tool calling for the assistant, extraction as JSON, writing | `lib/assistant`, `lib/tools` |
 | **Saaras** | `saaras:v4` (`/speech-to-text`) | Speaking instead of typing | `app/api/transcribe` |
 

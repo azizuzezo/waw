@@ -85,7 +85,7 @@ export async function runTool(
   return { type: 'text', text: await write([TEXT[tool.id], dates, STYLE].join('\n'), form + extra) };
 }
 
-/** Clef picks and says how sure it is; DeepSeek explains the pick. */
+/** Sarvam Prism picks and says how sure it is; DeepSeek explains the pick. */
 async function choose(input: Input, form: string): Promise<ToolResult> {
   const names = [...new Set((input.options ?? '').split('\n').map((o) => o.trim()).filter(Boolean))].slice(0, 6);
   if (names.length < 2) throw new Error('need_two_options');

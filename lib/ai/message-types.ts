@@ -21,7 +21,7 @@ export interface SuggestedTask {
 
 export interface InboxResult {
   actionable: boolean;
-  /** Clef's probability that the message asks for something, 0 to 1. */
+  /** Sarvam Prism's probability that the message asks for something, 0 to 1. */
   confidence: number;
   category: InboxCategory;
   summary: string;

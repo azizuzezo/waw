@@ -47,7 +47,7 @@ const PRIORITIES: Record<Exclude<TaskPriority, 'no_priority'>, string> = {
 const isDate = (v: string | null) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 
 /**
- * Clef decides, DeepSeek writes, Clef ranks. Nothing is saved here: the
+ * Sarvam Prism decides, DeepSeek writes, Sarvam Prism ranks. Nothing is saved here: the
  * person reviews the suggestions before they become tasks.
  */
 export async function analyzeMessage(text: string, members: Member[], today: string, isDocument = false): Promise<InboxResult> {
