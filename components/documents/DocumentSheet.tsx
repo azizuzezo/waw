@@ -94,7 +94,7 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
     <div className="space-y-8 px-5 pb-10 sm:px-7">
       <header className={cn('-mx-5 px-5 pb-7 pr-16 pt-6 sm:-mx-7 sm:px-7', upcoming.some((d) => daysUntil(d.date) <= 7) && !doc.spent_on ? 'tone-coral' : doc.category === 'receipt' || doc.spent_on ? 'tone-mint' : 'tone-fog')}>
         <p className="font-semibold">{DOCUMENT_CATEGORIES[doc.category].name}, added {whenInText(doc.created_at, false)}</p>
-        <SheetTitle className="mt-3 break-words text-3xl font-extrabold leading-[1.08] tracking-[-0.04em]">{doc.title}</SheetTitle>
+        <SheetTitle className="mt-3 break-words text-3xl font-semibold leading-[1.08] tracking-[-0.04em]">{doc.title}</SheetTitle>
         {doc.amount && <p className="display mt-4 text-5xl tabular-nums">{money(Number(doc.amount), doc.currency)}</p>}
         <SheetDescription className="mt-4 text-[17px] leading-snug text-foreground">{doc.summary}</SheetDescription>
         {doc.category === 'bill' && mine && (doc.spent_on
@@ -104,7 +104,7 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
 
       {upcoming.length > 0 && (
         <section>
-          <h3 className="text-xl font-extrabold tracking-[-0.03em]">Dates to remember</h3>
+          <h3 className="text-xl font-semibold tracking-[-0.03em]">Dates to remember</h3>
           <ul className="mt-2 divide-y">
             {upcoming.map((d, i) => {
               const days = daysUntil(d.date);
@@ -126,7 +126,7 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
 
       {doc.facts.length > 0 && (
         <section>
-          <h3 className="text-xl font-extrabold tracking-[-0.03em]">Details</h3>
+          <h3 className="text-xl font-semibold tracking-[-0.03em]">Details</h3>
           <dl className="mt-2 grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-5 gap-y-2 text-[15px]">
             {doc.facts.map((f, i) => <div key={i} className="contents"><dt className="text-muted-foreground">{f.label}</dt><dd className="select-all break-words font-medium">{f.value}</dd></div>)}
           </dl>
@@ -134,7 +134,7 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
       )}
 
       <section>
-        <h3 className="text-xl font-extrabold tracking-[-0.03em]">Ask about this document</h3>
+        <h3 className="text-xl font-semibold tracking-[-0.03em]">Ask about this document</h3>
         {answers.map((a, i) => <div key={i} className="mt-3 rounded-2xl bg-muted p-4"><p className="text-sm font-semibold">{a.question}</p><RichLines text={a.answer} className="mt-1.5" /></div>)}
         <form onSubmit={ask} className="mt-2.5 flex gap-2">
           <Input aria-label="Question" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={1000} placeholder={doc.category === 'contract' ? 'Can I end this early?' : 'What do I have to do with this?'} />
@@ -143,7 +143,7 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
       </section>
 
       <section>
-        <h3 className="text-xl font-extrabold tracking-[-0.03em]">Use it</h3>
+        <h3 className="text-xl font-semibold tracking-[-0.03em]">Use it</h3>
         <div className="mt-2.5 flex flex-wrap gap-2">
           <Button asChild size="sm" variant="outline" className="h-9"><Link href={`${base}/tools/message?document=${doc.id}`}><ListChecks aria-hidden /> Turn into tasks</Link></Button>
           <Button size="sm" variant="outline" className="h-9" disabled={!text} onClick={async () => {
@@ -163,7 +163,7 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
 
       {text && (
         <details className="group">
-          <summary className="w-fit rounded text-xl font-extrabold tracking-[-0.03em]">Text on the document</summary>
+          <summary className="w-fit rounded text-xl font-semibold tracking-[-0.03em]">Text on the document</summary>
           <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-muted p-4 font-sans text-sm leading-relaxed">{text}</pre>
           <div className="mt-2"><CopyButton text={text} label="Copy text" /></div>
         </details>

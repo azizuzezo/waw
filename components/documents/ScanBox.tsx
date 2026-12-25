@@ -51,11 +51,11 @@ export function ScanBox({ onAdded }: { onAdded: (doc: DocumentRow) => void }) {
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); void add(e.dataTransfer.files); }}
       onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); void add(e.clipboardData.files); } }}
-      className={cn('flex min-h-72 flex-col justify-between gap-8 transition-shadow lg:min-h-80', over && 'ring-4 ring-inset ring-[#FFD23F]')}
+      className={cn('flex min-h-72 flex-col justify-between gap-8 transition-shadow lg:min-h-80', over && 'ring-4 ring-inset ring-[#FFC44D]')}
     >
       <div aria-hidden className="pointer-events-none absolute -bottom-16 right-[5%] hidden w-[24rem] md:flex">
-        {[['bg-white', '-rotate-6 translate-y-6'], ['bg-[#FFD23F]', 'rotate-3'], ['bg-white', '-rotate-2 translate-y-10']].map(([color, tilt], i) => (
-          <span key={i} className={cn('-ml-2 aspect-[5/8] w-1/3 rounded-2xl p-5 text-[#0E1116] transition-transform duration-300', color, tilt, over && '-translate-y-6')}><Lines widths={[90, 62, 80, 44, 74, 58]} /></span>
+        {[['bg-white', '-rotate-6 translate-y-6'], ['bg-[#FFC44D]', 'rotate-3'], ['bg-white', '-rotate-2 translate-y-10']].map(([color, tilt], i) => (
+          <span key={i} className={cn('-ml-2 aspect-[5/8] w-1/3 rounded-2xl p-5 text-[#10213F] transition-transform duration-300', color, tilt, over && '-translate-y-6')}><Lines widths={[90, 62, 80, 44, 74, 58]} /></span>
         ))}
       </div>
       <h2 className="display relative max-w-[11em] text-[2.6rem] sm:text-6xl" aria-live="polite">

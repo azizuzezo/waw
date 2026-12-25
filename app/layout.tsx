@@ -66,8 +66,8 @@ const websiteJsonLd = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
-    { media: '(prefers-color-scheme: dark)', color: '#0A0C10' },
+    { media: '(prefers-color-scheme: light)', color: '#8FC2F6' },
+    { media: '(prefers-color-scheme: dark)', color: '#12264A' },
   ],
   width: 'device-width',
   initialScale: 1,

@@ -190,7 +190,7 @@ export default function AdminPage() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-center px-6">
         <ShieldCheck className="h-12 w-12 text-muted-foreground" />
-        <h1 className="text-xl font-bold text-foreground">{t('adminAccessDeniedTitle')}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t('adminAccessDeniedTitle')}</h1>
         <p className="text-sm text-muted-foreground max-w-xs">
           {t('adminAccessDeniedBody')}
         </p>
@@ -291,7 +291,7 @@ export default function AdminPage() {
 
             {/* Workspace table */}
             <div className="rounded-xl border border-border overflow-hidden">
-              <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 px-4 py-2.5 bg-muted/40 border-b border-border text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+              <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 px-4 py-2.5 bg-muted/40 border-b border-border text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                 <span>{t('adminTableHeaderWorkspace')}</span>
                 <span className="hidden sm:block">{t('adminTableHeaderOwner')}</span>
                 <span>{t('adminTableHeaderMembers')}</span>
@@ -360,7 +360,7 @@ export default function AdminPage() {
 
             {/* Users table */}
             <div className="rounded-xl border border-border overflow-hidden">
-              <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 px-4 py-2.5 bg-muted/40 border-b border-border text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+              <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 px-4 py-2.5 bg-muted/40 border-b border-border text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                 <span>{t('adminUserTableHeaderUser')}</span>
                 <span className="hidden sm:block">{t('adminUserTableHeaderOwned')}</span>
                 <span>{t('adminUserTableHeaderMemberships')}</span>

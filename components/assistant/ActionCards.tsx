@@ -32,20 +32,20 @@ export function ActionCards({ actions, canUndo }: { actions: AssistantAction[]; 
   };
 
   return (
-    <ul className="mt-4 max-w-xl space-y-2">
+    <ul className="mt-2 max-w-xl space-y-2">
       {shown.map((action, i) => {
         const kind = KINDS[action.kind];
         return (
-          <li key={`${action.id}-${i}`} className="flex items-center gap-3.5 rounded-2xl bg-[#FFD23F] px-4 py-3 text-[#0E1116]">
-            <kind.icon className="h-5 w-5 shrink-0" aria-hidden />
+          <li key={`${action.id}-${i}`} className="flex items-center gap-3.5 rounded-[1.125rem] bg-card px-3 py-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFE3A8] text-[#7A4B00]"><kind.icon className="h-[18px] w-[18px]" aria-hidden /></span>
             <Link href={`/${slug}${action.path}`} className="min-w-0 flex-1 rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="block truncate text-[15px] font-bold">{action.title}</span>
-              <span className="block text-[13px] font-medium text-[#4E3F06]">
+              <span className="block truncate text-[15px] font-semibold">{action.title}</span>
+              <span className="block text-[13px] font-medium text-muted-foreground">
                 {kind.label}{action.detail && `, ${action.kind === 'task' ? `due ${whenInText(action.detail, false)}` : whenInText(action.detail)}`}
               </span>
             </Link>
             {canUndo && kind.table && (
-              <button type="button" onClick={() => undo(action)} className="h-10 rounded-xl px-3 text-sm font-semibold hover:bg-[#F7C423] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <button type="button" onClick={() => undo(action)} className="h-10 rounded-xl px-3 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Undo
               </button>
             )}

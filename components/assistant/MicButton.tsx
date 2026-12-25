@@ -57,7 +57,7 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
       aria-label={state === 'recording' ? 'Stop and use what I said' : 'Speak instead of typing'}
       title={state === 'recording' ? 'Stop' : 'Speak (English and Indian languages)'}
       className={cn(
-        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
+        'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
         state === 'recording' ? 'bg-destructive text-destructive-foreground' : 'text-foreground hover:bg-accent',
       )}
     >

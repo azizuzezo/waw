@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { useUIStore } from '@/lib/stores/ui-store';
-import { TopBar } from '@/components/layout/TopBar';
+import { Rail } from '@/components/layout/Rail';
 import { WMark } from '@/components/ui/block';
 import { MobileBar } from '@/components/layout/MobileBar';
 import { CommandPalette } from '@/components/layout/CommandPalette';
@@ -142,14 +142,16 @@ export default function AppLayout({
   }
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background">
+    <div className="on-sky flex h-dvh overflow-hidden">
       <RouteProgress />
-      <TopBar />
-      <MobileBar />
-      <main className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-2 sm:px-6 lg:px-8 lg:pb-8 lg:pt-3">
-        {/* Ask and Notes scroll inside themselves; the other pages grow. */}
-        <div className={cn('mx-auto max-w-[90rem]', /\/(ask|notes)$/.test(pathname) ? 'h-full' : 'min-h-full')}><PageTransition>{children}</PageTransition></div>
-      </main>
+      <Rail />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <MobileBar />
+        <main className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-2 sm:px-6 lg:pb-6 lg:pl-2 lg:pr-7 lg:pt-7">
+          {/* Ask and Notes scroll inside themselves; the other pages grow. */}
+          <div className={cn('mx-auto max-w-[90rem]', /\/(ask|notes)$/.test(pathname) ? 'h-full' : 'min-h-full')}><PageTransition>{children}</PageTransition></div>
+        </main>
+      </div>
       <BottomNav />
       <CommandPalette />
       <TaskDetailSheet />

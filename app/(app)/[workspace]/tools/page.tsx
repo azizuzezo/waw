@@ -45,12 +45,12 @@ export default function ToolsPage() {
             <Block key={category.id} tone={category.tone} order={i} aria-labelledby={`cat-${category.id}`} className="flex flex-col">
               <h2 id={`cat-${category.id}`} className="display text-[2.25rem] sm:text-[2.75rem]">{category.name}</h2>
               <p className="mt-2.5 text-[17px] text-muted-foreground">{category.hint}</p>
-              <ul className="mt-auto divide-y-2 divide-border pt-8">
+              <ul className="mt-auto divide-y divide-border pt-8">
                 {tools.map((tool) => (
                   <li key={tool.id}>
                     <Link href={`/${slug}/tools/${tool.id}`} className="group flex items-start gap-3 rounded-lg py-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <span className="min-w-0 flex-1">
-                        <span className="block text-xl font-bold leading-tight tracking-[-0.03em]">{tool.name}</span>
+                        <span className="block text-xl font-semibold leading-tight tracking-[-0.03em]">{tool.name}</span>
                         <span className="mt-1 block text-[15px] leading-snug text-muted-foreground">{tool.description}</span>
                       </span>
                       <ArrowUpRight className="mt-0.5 h-6 w-6 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />

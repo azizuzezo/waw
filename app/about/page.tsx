@@ -4,7 +4,7 @@ import { MarketingHeader } from '@/components/marketing/MarketingHeader';
 
 export default function AboutPage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="on-sky flex min-h-dvh flex-col">
       <MarketingHeader />
       <main className="mx-auto w-full max-w-[92rem] flex-1 px-4 pb-24 pt-10 sm:px-8 sm:pt-16">
         <h1 className="max-w-[13em] text-5xl display sm:text-7xl lg:text-[5.5rem]">Most things get put off because the first step is unclear.</h1>

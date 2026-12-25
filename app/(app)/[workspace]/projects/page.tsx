@@ -58,7 +58,7 @@ export default function ProjectsPage() {
           <span className="display relative break-words text-[2.25rem] sm:text-[2.75rem]">{p.name}</span>
           {p.description && <span className="relative mt-3 line-clamp-2 text-[17px] leading-snug">{p.description}</span>}
           <span className="relative mt-auto flex items-end justify-between gap-4 pt-8">
-            <span className="text-lg font-bold">{mine.length ? `${done} of ${mine.length} done` : 'No tasks yet'}{late > 0 && <span className="block">{late} late</span>}</span>
+            <span className="text-lg font-semibold">{mine.length ? `${done} of ${mine.length} done` : 'No tasks yet'}{late > 0 && <span className="block">{late} late</span>}</span>
             {mine.length > 0 && <span className="display text-6xl tabular-nums">{Math.round(share * 100)}<span className="text-3xl">%</span></span>}
           </span>
         </Link>
@@ -75,7 +75,7 @@ export default function ProjectsPage() {
       {!projects && !failed && <div className="grid gap-3 pb-3 sm:grid-cols-[repeat(auto-fit,minmax(21rem,1fr))] sm:gap-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 rounded-4xl" />)}</div>}
       {projects && active.length === 0 && <EmptyState title="No projects yet" description="Group tasks that belong together, like a house move or a product launch." action={<Button onClick={() => setCreating(true)}>Create a project</Button>} />}
       {active.length > 0 && <ul className="grid gap-3 pb-3 sm:grid-cols-[repeat(auto-fit,minmax(21rem,1fr))] sm:gap-4">{active.map(row)}</ul>}
-      {archived.length > 0 && <details className="mt-8"><summary className="w-fit rounded-lg text-lg font-bold">Archived ({archived.length})</summary><ul className="mt-4 grid gap-3 pb-3 sm:grid-cols-[repeat(auto-fit,minmax(21rem,1fr))] sm:gap-4">{archived.map(row)}</ul></details>}
+      {archived.length > 0 && <details className="mt-8"><summary className="w-fit rounded-lg text-lg font-semibold">Archived ({archived.length})</summary><ul className="mt-4 grid gap-3 pb-3 sm:grid-cols-[repeat(auto-fit,minmax(21rem,1fr))] sm:gap-4">{archived.map(row)}</ul></details>}
       <ProjectDialog open={creating} onClose={() => setCreating(false)} onSaved={(p) => setProjects((prev) => [...(prev ?? []), p])} />
     </div>
   );

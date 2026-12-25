@@ -104,10 +104,10 @@ export default function TeamPage() {
             return (
               <Block key={m.id} as="li" tone={me ? 'sun' : 'fog'} order={Math.min(i, 8)} className="flex min-h-64 flex-col">
                 <div className="flex items-start justify-between gap-3">
-                  <Avatar className="h-20 w-20 rounded-3xl"><AvatarImage src={m.profile?.avatar_url || ''} alt="" /><AvatarFallback className="rounded-3xl bg-foreground text-2xl font-extrabold text-background">{getInitials(nameOf(m))}</AvatarFallback></Avatar>
+                  <Avatar className="h-20 w-20 rounded-3xl"><AvatarImage src={m.profile?.avatar_url || ''} alt="" /><AvatarFallback className="rounded-3xl bg-foreground text-2xl font-semibold text-background">{getInitials(nameOf(m))}</AvatarFallback></Avatar>
                   {here && <span className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full bg-[#1E9E6A]" aria-hidden />Here now</span>}
                 </div>
-                <p className="mt-auto truncate pt-6 text-2xl font-extrabold tracking-[-0.035em]">{nameOf(m)}{me && ' (you)'}</p>
+                <p className="mt-auto truncate pt-6 text-2xl font-semibold tracking-[-0.035em]">{nameOf(m)}{me && ' (you)'}</p>
                 <p className="truncate text-[15px] text-muted-foreground">{m.profile?.email}</p>
                 <div className="mt-4 flex h-11 items-center gap-1.5">
                   {editable ? (
@@ -130,8 +130,8 @@ export default function TeamPage() {
       )}
       {invites.length > 0 && (
         <Block tone="fog" className="mt-3 sm:mt-4">
-          <h2 className="text-2xl font-extrabold tracking-[-0.035em]">Waiting for an answer</h2>
-          <ul className="mt-2 divide-y-2 divide-border">
+          <h2 className="text-2xl font-semibold tracking-[-0.035em]">Waiting for an answer</h2>
+          <ul className="mt-2 divide-y divide-border">
             {invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
                 <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-medium">{i.email}</span><span className="block text-sm capitalize text-muted-foreground">{i.role}</span></span>

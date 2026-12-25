@@ -122,7 +122,7 @@ export default function MessageToTasksPage() {
         <section aria-label="Result" aria-live="polite" aria-busy={busy} className="tone-fog rounded-3xl p-5 sm:rounded-4xl sm:p-7 lg:min-h-[32rem]">
           {busy && <div className="space-y-3"><Skeleton className="h-4 w-11/12 bg-border" /><Skeleton className="h-20 bg-border" /><Skeleton className="h-20 bg-border" /></div>}
           {!busy && error && <p role="alert" className="text-[15px]">{error}</p>}
-          {!busy && !error && !result && <p className="max-w-md text-2xl font-bold leading-tight tracking-[-0.03em] text-muted-foreground">The tasks show up here. Nothing goes on your board until you add it.</p>}
+          {!busy && !error && !result && <p className="max-w-md text-2xl font-semibold leading-tight tracking-[-0.03em] text-muted-foreground">The tasks show up here. Nothing goes on your board until you add it.</p>}
           {!busy && result && (
             <div className="space-y-6">
               <p className="text-[15px] leading-relaxed">{result.summary}</p>

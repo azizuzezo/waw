@@ -53,7 +53,7 @@ export default function DocumentsPage() {
       <ScanBox onAdded={(doc) => setDocuments((prev) => [doc, ...(prev ?? []).filter((d) => d.id !== doc.id)])} />
 
       {pending.length > 0 && (
-        <ul className="mt-3 divide-y-2 rounded-3xl border-2 border-border px-5 sm:mt-4">
+        <ul className="mt-3 divide-y rounded-3xl border-2 border-border px-5 sm:mt-4">
           {pending.map((d) => (
             <li key={d.id} className="flex min-h-16 items-center gap-3 py-2 text-[15px]">
               {d.status === 'reading'
@@ -107,10 +107,10 @@ export default function DocumentsPage() {
                         className={cn('flex aspect-[4/5] w-full flex-col overflow-hidden rounded-3xl p-4 text-left transition-transform duration-200 hover:-translate-y-1 hover:-rotate-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5', soon ? 'tone-coral' : spent ? 'tone-mint' : 'tone-fog')}
                       >
                         <span className="text-sm font-semibold text-muted-foreground">{DOCUMENT_CATEGORIES[d.category].name}{d.shared && ', shared'}</span>
-                        <span className="mt-1 line-clamp-3 break-words text-lg font-extrabold leading-[1.12] tracking-[-0.035em] sm:text-[1.375rem]">{d.title}</span>
+                        <span className="mt-1 line-clamp-3 break-words text-lg font-semibold leading-[1.12] tracking-[-0.035em] sm:text-[1.375rem]">{d.title}</span>
                         <span className="mt-4 block w-full"><Lines widths={[88, 64, 78]} /></span>
                         <span className="mt-auto block w-full pt-3">
-                          {d.amount && <span className="block truncate text-lg font-extrabold tabular-nums tracking-[-0.03em] sm:text-xl">{money(Number(d.amount), d.currency)}</span>}
+                          {d.amount && <span className="block truncate text-lg font-semibold tabular-nums tracking-[-0.03em] sm:text-xl">{money(Number(d.amount), d.currency)}</span>}
                           <span className="block text-sm font-semibold leading-tight">
                             {d.category === 'bill' && d.spent_on ? 'Paid' : next ? `${next.label}, ${whenInText(next.date, false)}` : d.spent_on ? whenText(d.spent_on, false) : 'No date on it'}
                           </span>
@@ -131,8 +131,8 @@ export default function DocumentsPage() {
                     <li key={i} className="rise" style={{ '--i': Math.min(i, 8) } as React.CSSProperties}>
                       <button type="button" onClick={() => setOpenId(d.doc.id)} className={cn('flex min-h-64 w-full flex-col rounded-3xl p-5 text-left transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:rounded-4xl sm:p-7', days <= 7 ? 'tone-coral' : days <= 30 ? 'tone-sun' : 'tone-fog')}>
                         <span className="display text-[6rem] leading-[0.85] tabular-nums tracking-[-0.07em]">{days}</span>
-                        <span className="mt-2 text-lg font-bold tracking-[-0.02em]">{days === 1 ? 'day left' : 'days left'}</span>
-                        <span className="mt-auto pt-6 text-xl font-extrabold leading-tight tracking-[-0.03em]">{d.label}</span>
+                        <span className="mt-2 text-lg font-semibold tracking-[-0.02em]">{days === 1 ? 'day left' : 'days left'}</span>
+                        <span className="mt-auto pt-6 text-xl font-semibold leading-tight tracking-[-0.03em]">{d.label}</span>
                         <span className="mt-1 line-clamp-2 text-[15px] text-muted-foreground">{d.doc.title}, {whenInText(d.date, false)}</span>
                       </button>
                     </li>

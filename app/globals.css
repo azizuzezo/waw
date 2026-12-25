@@ -95,6 +95,7 @@
   --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
   --radius-3xl: 1.5rem;
+  --radius-4xl: 1.75rem;
   --radius-full: 9999px;
 
   /* Shadows */
@@ -113,97 +114,119 @@
 }
 
 /* ============================================================
-   COLOUR: white page, big blocks of colour
-   Each page is a few large blocks, and each colour keeps one job:
-   blue is the thing to do, yellow is today, coral is a deadline,
-   mint is money, ink is talking to Waw, fog is everything else.
+   COLOUR: a morning sky with panes of glass on it
+   The page is sky, content sits on light panes, text is navy. Blue is
+   the one thing to do now. Amber, peach and mint tell things apart.
+   At night the same sky goes dark.
    ============================================================ */
 :root {
-  --canvas: #FFFFFF;
+  --canvas: #DCEBFB;
   --background: #FFFFFF;
-  --foreground: #0E1116;
+  --foreground: #10213F;
   --card: #FFFFFF;
-  --card-foreground: #0E1116;
+  --card-foreground: #10213F;
   --popover: #FFFFFF;
-  --popover-foreground: #0E1116;
-  --primary: #1257E0;
+  --popover-foreground: #10213F;
+  --primary: #0F62CC;
   --primary-foreground: #FFFFFF;
-  --secondary: #EDEFF3;
-  --secondary-foreground: #0E1116;
-  --muted: #EDEFF3;
-  --muted-foreground: #555C68;
-  --accent: #E3E6EC;
-  --accent-foreground: #0E1116;
-  --destructive: #C4281C;
+  --secondary: #E8F0FA;
+  --secondary-foreground: #10213F;
+  --muted: #EDF3FB;
+  --muted-foreground: #445775;
+  --accent: #DAE6F5;
+  --accent-foreground: #10213F;
+  --destructive: #B3261E;
   --destructive-foreground: #FFFFFF;
-  --border: #DDE1E8;
-  --input: #B9C0CC;
-  --ring: #1257E0;
-  --mark: #FFD23F;
-  --mark-foreground: #0E1116;
-  --sidebar-bg: var(--background);
+  --border: #D8E2EF;
+  --input: #A9BAD1;
+  --ring: #0F62CC;
+  --mark: #FFC44D;
+  --mark-foreground: #10213F;
+  --sidebar-bg: transparent;
   --sidebar-border: var(--border);
   --radius: 0.75rem;
-  --ink-block: #0E1116;
+  --pane: rgb(255 255 255 / 0.62);
+  --pane-edge: rgb(255 255 255 / 0.8);
+  --navy: #10213F;
+  --sky:
+    radial-gradient(62vw 68vh at 94% 108%, #FFD9A0 0, rgb(255 233 201 / 0.85) 32%, transparent 72%),
+    radial-gradient(70vw 78vh at 6% -12%, #7DB8F5 0, transparent 66%),
+    linear-gradient(160deg, #A9D0F8 0, #D6E8FB 46%, #F3F0EA 100%);
 }
 
 .dark {
-  --canvas: #0A0C10;
-  --background: #0A0C10;
-  --foreground: #F4F5F7;
-  --card: #1A1E26;
-  --card-foreground: #F4F5F7;
-  --popover: #1A1E26;
-  --popover-foreground: #F4F5F7;
-  --primary: #6F9BFF;
-  --primary-foreground: #07122B;
-  --secondary: #20252F;
-  --secondary-foreground: #F4F5F7;
-  --muted: #171B22;
-  --muted-foreground: #A5ADBB;
-  --accent: #272D38;
-  --accent-foreground: #F4F5F7;
-  --destructive: #FF8276;
+  --canvas: #0B1428;
+  --background: #15213B;
+  --foreground: #EAF1FC;
+  --card: #1A2847;
+  --card-foreground: #EAF1FC;
+  --popover: #16223D;
+  --popover-foreground: #EAF1FC;
+  --primary: #7DB6FF;
+  --primary-foreground: #071530;
+  --secondary: #223254;
+  --secondary-foreground: #EAF1FC;
+  --muted: #1D2B4A;
+  --muted-foreground: #AABBD8;
+  --accent: #2B3E66;
+  --accent-foreground: #EAF1FC;
+  --destructive: #FF9A90;
   --destructive-foreground: #2A0705;
-  --border: #2A303B;
-  --input: #4A5364;
-  --ring: #6F9BFF;
-  --mark: #FFD23F;
-  --mark-foreground: #0E1116;
-  --ink-block: #1A1E26;
+  --border: #2B3B5E;
+  --input: #52678F;
+  --ring: #7DB6FF;
+  --mark: #FFC44D;
+  --mark-foreground: #10213F;
+  --pane: rgb(120 160 230 / 0.13);
+  --pane-edge: rgb(160 195 255 / 0.16);
+  --navy: #060D1D;
+  --sky:
+    radial-gradient(60vw 60vh at 96% 112%, #8A4B2A 0, rgb(92 52 52 / 0.7) 34%, transparent 72%),
+    radial-gradient(70vw 78vh at 6% -12%, #1D4380 0, transparent 66%),
+    linear-gradient(160deg, #12264A 0, #0D1A34 50%, #14162A 100%);
 }
 
+/* Directly on the sky, quiet surfaces are glass instead of solid. */
+.on-sky { --secondary: rgb(255 255 255 / 0.6); --muted: rgb(255 255 255 / 0.55); --accent: rgb(255 255 255 / 0.85); --border: rgb(16 33 63 / 0.12); }
+.dark .on-sky { --secondary: rgb(140 175 240 / 0.16); --muted: rgb(140 175 240 / 0.13); --accent: rgb(140 175 240 / 0.28); --border: rgb(160 195 255 / 0.17); }
+
 /* A block carries its own set of tokens, so anything placed inside
-   (buttons, lines, quiet text) takes the right contrast by itself.
-   The colours are the same in light and dark. */
+   (buttons, lines, quiet text) takes the right contrast by itself. */
 .tone-blue, .tone-sun, .tone-coral, .tone-mint, .tone-ink, .tone-fog {
   background-color: var(--tone);
   color: var(--foreground);
 }
 .tone-sun, .tone-coral, .tone-mint {
-  --foreground: #0E1116; --card-foreground: #0E1116; --accent-foreground: #0E1116; --secondary-foreground: #0E1116;
-  --primary: #0E1116; --primary-foreground: #FFFFFF; --ring: #0E1116;
-  --border: rgb(14 17 22 / 0.16); --input: rgb(14 17 22 / 0.4);
-  --destructive: #8E1208; --mark: #0E1116; --mark-foreground: #FFFFFF;
+  --foreground: #10213F; --card-foreground: #10213F; --accent-foreground: #10213F; --secondary-foreground: #10213F;
+  --primary: #10213F; --primary-foreground: #FFFFFF; --ring: #10213F;
+  --border: rgb(16 33 63 / 0.15); --input: rgb(16 33 63 / 0.4);
+  --secondary: rgb(255 255 255 / 0.45); --muted: rgb(255 255 255 / 0.4); --accent: rgb(255 255 255 / 0.65);
+  --destructive: #8E1208; --mark: #10213F; --mark-foreground: #FFFFFF;
 }
 .tone-blue {
-  --tone: #1257E0; --shape: #1E63EC;
+  --tone: #0F56BE; --shape: rgb(255 255 255 / 0.13);
   --foreground: #FFFFFF; --card-foreground: #FFFFFF; --accent-foreground: #FFFFFF; --secondary-foreground: #FFFFFF;
-  --muted-foreground: #DCE7FF; --background: #0B45BA; --card: #0B45BA; --muted: #0B45BA; --secondary: #0B45BA; --accent: #093A9E;
-  --primary: #FFD23F; --primary-foreground: #0E1116; --ring: #FFFFFF;
-  --border: rgb(255 255 255 / 0.24); --input: rgb(255 255 255 / 0.45); --destructive: #FFD9D3;
+  --muted-foreground: #DCEAFF; --background: #0A469E; --card: #0A469E; --muted: rgb(255 255 255 / 0.16); --secondary: rgb(255 255 255 / 0.16); --accent: rgb(255 255 255 / 0.26);
+  --primary: #FFFFFF; --primary-foreground: #0A3F94; --ring: #FFFFFF;
+  --border: rgb(255 255 255 / 0.24); --input: rgb(255 255 255 / 0.5); --destructive: #FFD9D3;
+  background-image: radial-gradient(70% 80% at 100% 0, #3B93F2 0, transparent 72%), linear-gradient(165deg, #1468D6, #0A3F94);
 }
-.tone-sun { --tone: #FFD23F; --shape: #F7C423; --muted-foreground: #4E3F06; --background: #FFE48A; --card: #FFE48A; --muted: #F7C423; --secondary: #F7C423; --accent: #F7C423; }
-.tone-coral { --tone: #FF7A59; --shape: #F96843; --muted-foreground: #45140A; --background: #FFA189; --card: #FFA189; --muted: #F96843; --secondary: #F96843; --accent: #F96843; }
-.tone-mint { --tone: #A6E8CC; --shape: #4FBF95; --muted-foreground: #14483A; --background: #CBF4E2; --card: #CBF4E2; --muted: #86D8B5; --secondary: #86D8B5; --accent: #86D8B5; }
+.tone-sun { --tone: #FFC44D; --shape: #F2B02E; --muted-foreground: #4E3B0C; --background: #FFE1A1; --card: #FFE1A1; }
+.tone-coral { --tone: #FFB7A1; --shape: #F79B80; --muted-foreground: #5A2415; --background: #FFD6C9; --card: #FFD6C9; }
+.tone-mint { --tone: #A2E6CD; --shape: #5CC7A0; --muted-foreground: #14483A; --background: #D0F4E6; --card: #D0F4E6; }
 .tone-ink {
-  --tone: var(--ink-block); --shape: #1A1E26;
+  --tone: var(--navy); --shape: #1B3054;
   --foreground: #FFFFFF; --card-foreground: #FFFFFF; --accent-foreground: #FFFFFF; --secondary-foreground: #FFFFFF;
-  --muted-foreground: #A9B1BF; --background: #262B35; --card: #262B35; --muted: #262B35; --secondary: #262B35; --accent: #333A47;
-  --primary: #7EA6FF; --primary-foreground: #07122B; --ring: #7EA6FF; --border: #333A47; --input: #4A5364; --destructive: #FF9A90;
+  --muted-foreground: #B4C3DC; --background: #213659; --card: #213659; --muted: #213659; --secondary: #213659; --accent: #2D4570;
+  --primary: #8CC0FF; --primary-foreground: #071530; --ring: #8CC0FF; --border: #2D4570; --input: #5B739E; --destructive: #FF9A90;
 }
-.tone-fog { --tone: #EDEFF3; --shape: #E1E5EC; --muted: #E1E5EC; --secondary: #E1E5EC; --accent: #DDE1E8; --border: #D5DAE2; }
-.dark .tone-fog { --tone: #171B22; --shape: #20252F; --card: #232934; --muted: #232934; --secondary: #232934; --accent: #2C333F; --border: #2C333F; }
+.tone-fog { --tone: var(--muted); --shape: rgb(16 33 63 / 0.14); }
+.on-sky .tone-fog, .on-sky.tone-fog {
+  --tone: var(--pane); --secondary: rgb(255 255 255 / 0.85); --muted: rgb(255 255 255 / 0.8); --accent: #FFFFFF; --border: rgb(16 33 63 / 0.1);
+  box-shadow: inset 0 0 0 1px var(--pane-edge);
+}
+.dark .tone-fog { --shape: rgb(190 212 255 / 0.2); }
+.dark .on-sky .tone-fog, .dark .on-sky.tone-fog { --secondary: rgb(140 175 240 / 0.18); --muted: rgb(140 175 240 / 0.15); --accent: rgb(140 175 240 / 0.3); --border: rgb(160 195 255 / 0.15); }
 
 /* ============================================================
    BASE STYLES
@@ -236,12 +259,22 @@ html {
 }
 
 body {
-  background-color: var(--background);
+  background-color: var(--canvas);
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   word-spacing: 0.11em; /* Jakarta's word space is narrow at text sizes */
   line-height: 1.6;
+}
+
+/* The sky stays still while pages scroll. A fixed layer, because
+   background-attachment: fixed is slow and ignored on iOS. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--sky);
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -342,7 +375,7 @@ h1, h2, h3, h4, h5, h6 {
 .tiptap-editor .ProseMirror h2,
 .tiptap-editor .ProseMirror h3 {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   margin-top: 1.5em;
   margin-bottom: 0.5em;
@@ -419,18 +452,18 @@ h1, h2, h3, h4, h5, h6 {
 .marker {
   background: var(--mark);
   color: var(--mark-foreground);
-  border-radius: 0.5rem;
-  padding: 0.1em 0.45em;
+  border-radius: 99px;
+  padding: 0.1em 0.6em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 
 /* Page titles and the headline of a block. */
 @utility display {
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  word-spacing: 0.12em;
-  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.042em;
+  word-spacing: 0.1em;
+  line-height: 1.06;
 }
 
 /* Blocks come in one after another. "backwards" leaves no transform
@@ -441,6 +474,11 @@ h1, h2, h3, h4, h5, h6 {
 .rise { animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
 @keyframes grow-up { from { transform: scaleY(0); } }
 .grow-up { transform-origin: bottom; animation: grow-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 18ms + 200ms); }
+
+/* The last screen of the landing page: afternoon, sunset, night. */
+.landing-dusk { background: linear-gradient(to bottom, transparent 0, rgb(255 205 150 / 0.75) 16%, #F2A07C 30%, #A9668C 45%, #3F3F7A 62%, #131F42 82%); }
+.dark .landing-dusk { background: linear-gradient(to bottom, transparent 0, rgb(120 70 60 / 0.55) 18%, #5A3A5C 38%, #1E2450 62%, #0A1228 85%); }
+.landing-foot { --foreground: #FFFFFF; --muted-foreground: #C3CDE6; --ring: #FFFFFF; color: #FFFFFF; }
 
 /* Text areas that grow with their text; older browsers keep min-height. */
 .grow {

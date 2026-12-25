@@ -20,7 +20,7 @@ export function Composer({ onSend, busy, placeholder, autoFocus, className }: {
   return (
     <form
       onSubmit={(e) => { e.preventDefault(); void send(); }}
-      className={cn('flex items-end gap-1 rounded-[1.25rem] border-2 border-transparent bg-secondary p-2 transition-colors focus-within:border-primary', className)}
+      className={cn('flex items-end gap-1 rounded-[1.75rem] border-2 border-transparent bg-card p-1.5 pl-3 transition-colors focus-within:border-primary', className)}
     >
       <textarea
         aria-label="Message to Waw" value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={8000}
@@ -34,7 +34,7 @@ export function Composer({ onSend, busy, placeholder, autoFocus, className }: {
       <MicButton disabled={busy} onText={(said) => setText((t) => (t ? `${t} ${said}` : said))} />
       <button
         type="submit" disabled={busy || !text.trim()} aria-label="Send"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
       >
         {busy ? <Spinner label="Waw is working" /> : <ArrowUp className="h-5 w-5" aria-hidden />}
       </button>

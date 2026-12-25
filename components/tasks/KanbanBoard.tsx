@@ -117,7 +117,7 @@ function TaskCard({ task, done, saving, onClick, onComplete, overlay }: {
         )}
       </div>
 
-      <p className={cn('mt-2 line-clamp-3 text-[17px] font-bold leading-[1.25] tracking-[-0.02em] text-foreground', done && 'text-muted-foreground line-through decoration-muted-foreground/50')}>
+      <p className={cn('mt-2 line-clamp-3 text-[17px] font-semibold leading-[1.25] tracking-[-0.02em] text-foreground', done && 'text-muted-foreground line-through decoration-muted-foreground/50')}>
         {task.title}
       </p>
 
@@ -183,7 +183,7 @@ function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete }: {
       style={{ background: `color-mix(in oklab, ${col.color} 20%, var(--muted))` }}
     >
       <header className="flex items-center gap-2.5 pb-3 pl-5 pr-3 pt-4">
-        <h2 className="min-w-0 truncate text-lg font-extrabold tracking-[-0.03em] text-foreground">{col.name}</h2>
+        <h2 className="min-w-0 truncate text-lg font-semibold tracking-[-0.03em] text-foreground">{col.name}</h2>
         <span className="flex-1 text-lg font-semibold tabular-nums text-foreground/60">{tasks.length}</span>
         {onAdd && (
           <button

@@ -113,7 +113,7 @@ export async function sendPhoneCode(userId: string, workspaceId: string, phone: 
     RETURNING codes_sent`;
   if (row.codes_sent > CODES_PER_DAY) return 'too_many_codes';
 
-  const sent = await sendWhatsApp(phone, `${code} is your Waw code. Enter it in Waw to get reminders here.\n\nIt works for 10 minutes. If you did not ask for it, ignore this message.`);
+  const sent = await sendWhatsApp(phone, `*WAW Reminder*\n\n${code} is your Waw code. Enter it on waw.ai.id to get reminders here.\n\nIt works for 10 minutes. If you did not ask for it, ignore this message.`);
   if (!sent.ok) {
     console.error('[phone code]', sent.error);
     return 'whatsapp_unavailable';

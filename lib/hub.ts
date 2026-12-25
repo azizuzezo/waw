@@ -12,6 +12,8 @@ export interface HubStatus {
   number: string | null;
   pairingCode: string | null;
   qr: string | null;
+  /** Sent through a shared number, which nobody can write back to. */
+  relay?: boolean;
 }
 
 export interface Hub {

@@ -75,7 +75,7 @@ export default function ToolPage() {
             <div className="space-y-3"><Skeleton className="h-4 w-11/12 bg-border" /><Skeleton className="h-4 w-4/5 bg-border" /><Skeleton className="h-4 w-10/12 bg-border" /><Skeleton className="h-4 w-1/2 bg-border" /></div>
           ) : error ? <p role="alert" className="text-[15px]">{error}</p>
             : result ? <ToolOutput key={runs} result={result} title={tool.name} />
-            : <p className="max-w-md text-2xl font-bold leading-tight tracking-[-0.03em] text-muted-foreground">{tool.fields.length ? 'Your result shows up here. It is not saved until you save it.' : 'Uses the open tasks assigned to you, or to nobody.'}</p>}
+            : <p className="max-w-md text-2xl font-semibold leading-tight tracking-[-0.03em] text-muted-foreground">{tool.fields.length ? 'Your result shows up here. It is not saved until you save it.' : 'Uses the open tasks assigned to you, or to nobody.'}</p>}
         </section>
       </div>
     </div>

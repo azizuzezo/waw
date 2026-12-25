@@ -29,7 +29,7 @@ function MethodBadge({ method }: { method: 'GET' | 'POST' | 'PATCH' | 'DELETE' }
     PATCH: 'bg-amber-500/15 text-amber-700',
     DELETE: 'bg-rose-500/15 text-rose-600',
   };
-  return <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-bold', colors[method])}>{method}</span>;
+  return <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-semibold', colors[method])}>{method}</span>;
 }
 
 function Endpoint({ method, path, title, description, request, response }: {
@@ -50,12 +50,12 @@ function Endpoint({ method, path, title, description, request, response }: {
       <p className="mt-1 text-sm text-neutral-600">{description}</p>
       {request && (
         <div className="mt-4">
-          <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-neutral-400">Request</p>
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Request</p>
           <CodeBlock>{request}</CodeBlock>
         </div>
       )}
       <div className="mt-4">
-        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-neutral-400">Response</p>
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Response</p>
         <CodeBlock>{response}</CodeBlock>
       </div>
     </div>

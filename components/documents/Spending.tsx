@@ -29,7 +29,7 @@ export function Spending({ documents, onOpen }: { documents: DocumentRow[]; onOp
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <Button variant="secondary" size="icon" aria-label="Previous month" onClick={() => shift(-1)}><ChevronLeft aria-hidden /></Button>
-          <h2 className="min-w-44 px-2 text-center text-xl font-extrabold tracking-[-0.03em]" aria-live="polite">{label}</h2>
+          <h2 className="min-w-44 px-2 text-center text-xl font-semibold tracking-[-0.03em]" aria-live="polite">{label}</h2>
           <Button variant="secondary" size="icon" aria-label="Next month" onClick={() => shift(1)}><ChevronRight aria-hidden /></Button>
         </div>
         {rows.length > 0 && (
@@ -60,13 +60,13 @@ export function Spending({ documents, onOpen }: { documents: DocumentRow[]; onOp
               </ul>
             </Block>
             <Block tone="fog" as="div" order={1} className="py-3 sm:py-4">
-              <ul className="divide-y-2 divide-border">
+              <ul className="divide-y divide-border">
                 {mine.map((r) => (
                   <li key={r.id}>
                     <button type="button" onClick={() => onOpen(r.id)} className="group flex w-full items-baseline gap-4 rounded-lg py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <span className="w-[5.5rem] shrink-0 text-sm text-muted-foreground">{whenText(r.spent_on!, false)}</span>
                       <span className="min-w-0 flex-1 truncate text-[17px] font-semibold decoration-2 underline-offset-4 group-hover:underline">{r.title}</span>
-                      <span className="shrink-0 text-[17px] font-bold tabular-nums">{money(Number(r.amount), currency)}</span>
+                      <span className="shrink-0 text-[17px] font-semibold tabular-nums">{money(Number(r.amount), currency)}</span>
                     </button>
                   </li>
                 ))}

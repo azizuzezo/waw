@@ -13,7 +13,7 @@ export const marketingPagesDict = {
     privacySection3Title: 'Services Waw relies on',
     privacySection3Body1: 'Neon stores the database, files and sign-in sessions in Singapore. Cloudflare runs the website and delivers email. Google handles sign-in, and Google Calendar if you connect it.',
     privacySection3Body2: 'Sarvam AI provides the AI models. When you use an AI feature, the text, document, photo or voice clip it needs is sent to Sarvam AI, together with the tasks, events and documents needed to answer you. This also happens without a click in two cases: the short plan on the Today page, written once a day when you open it, and the morning plan if you turn it on.',
-    privacySection3Body3: 'If you add a WhatsApp number, reminders and replies travel through WhatsApp, which is run by Meta under its own terms.',
+    privacySection3Body3: 'If you add a WhatsApp number, your number and the reminder text are passed to DuaCincin, a service by the same developer, whose number sends them, and travel through WhatsApp, which is run by Meta under its own terms.',
     privacySection4Title: 'What it is used for',
     privacySection4Body1: 'Only to run Waw for you: showing your work, answering you, and sending the reminders and notifications you chose. Your data is not sold and not used for advertising.',
     privacySection5Title: 'Cookies',

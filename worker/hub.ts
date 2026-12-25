@@ -4,6 +4,9 @@ export interface HubEnv {
   HUB: DurableObjectNamespace<Hub>;
   WORKER_SELF_REFERENCE: Fetcher;
   ENGINE_SECRET: string;
+  /** Set both to send through a shared WhatsApp gateway instead of wa-engine. */
+  WA_RELAY_URL?: string;
+  WA_RELAY_SECRET?: string;
   [key: string]: unknown;
 }
 
@@ -15,6 +18,7 @@ type FromEngine =
 const OFFLINE = { state: 'offline' as const, number: null, pairingCode: null, qr: null };
 const SEND_TIMEOUT_MS = 40_000;
 const RETRY_MS = 60_000;
+const RELAY_STATUS_MS = 60_000;
 
 /**
  * One object with two jobs: hold the WebSocket the WhatsApp engine opens to
@@ -74,12 +78,14 @@ export class Hub extends DurableObject<HubEnv> {
   // ── Called by the app ─────────────────────────────────────────────────────
 
   async status() {
+    if (this.relayed()) return this.relayStatus();
     const saved = (await this.ctx.storage.get<{ state: string }>('state')) ?? OFFLINE;
     const connected = !!this.engine();
     return { ...(connected ? saved : OFFLINE), connected };
   }
 
   async sendWhatsApp(phone: string, text: string): Promise<{ ok: boolean; error?: string }> {
+    if (this.relayed()) return this.relay(phone, text);
     const socket = this.engine();
     const { state } = await this.status();
     if (!socket || state !== 'online') return { ok: false, error: 'WhatsApp is offline' };
@@ -90,6 +96,44 @@ export class Hub extends DurableObject<HubEnv> {
     }).finally(() => this.waiting.delete(id));
     socket.send(JSON.stringify({ type: 'send', id, to: phone, text }));
     return result;
+  }
+
+  // ── Shared gateway: send only, and it has its own daily limit for us ─────
+
+  private relayed = () => !!(this.env.WA_RELAY_URL && this.env.WA_RELAY_SECRET);
+
+  private relayFetch(action: string, init: RequestInit = {}) {
+    const url = new URL(this.env.WA_RELAY_URL!);
+    url.searchParams.set('action', action);
+    return fetch(url, {
+      ...init, signal: AbortSignal.timeout(15_000),
+      headers: { 'Content-Type': 'application/json', 'X-Bot-Secret': this.env.WA_RELAY_SECRET! },
+    });
+  }
+
+  private async relayStatus() {
+    const saved = await this.ctx.storage.get<{ linked: boolean; at: number }>('relay');
+    let linked = saved?.linked ?? false;
+    if (!saved || Date.now() - saved.at > RELAY_STATUS_MS) {
+      try {
+        const response = await this.relayFetch('relay_status');
+        linked = response.ok && (await response.json<{ linked: boolean }>()).linked;
+      } catch (error) {
+        console.error('[hub] relay status', error);
+        linked = false;
+      }
+      await this.ctx.storage.put('relay', { linked, at: Date.now() });
+    }
+    return { ...OFFLINE, state: linked ? 'online' as const : 'offline' as const, connected: linked, relay: true };
+  }
+
+  private async relay(phone: string, text: string): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const response = await this.relayFetch('relay', { method: 'POST', body: JSON.stringify({ phone, text: text.slice(0, 1900) }) });
+      return response.ok ? { ok: true } : { ok: false, error: `The WhatsApp gateway answered ${response.status}` };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'send failed' };
+    }
   }
 
   /** Runs the sender at `at`, unless it already runs earlier. */

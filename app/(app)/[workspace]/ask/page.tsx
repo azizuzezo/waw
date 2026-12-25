@@ -71,7 +71,7 @@ export default function AskPage() {
   return (
     <div className="mx-auto flex h-full max-w-4xl flex-col">
       <header className="flex items-end justify-between gap-4 pb-5">
-        <h1 className="display text-[2.5rem] sm:text-[3.5rem]">Ask Waw</h1>
+        <h1 className="display text-[2.25rem] sm:text-[2.875rem]">Ask Waw</h1>
         {!!messages?.length && <Button variant="ghost" size="sm" onClick={clear} disabled={busy}>Clear conversation</Button>}
       </header>
 
@@ -92,7 +92,7 @@ export default function AskPage() {
                 <li key={example} className="rise" style={{ '--i': i } as React.CSSProperties}>
                   <button
                     type="button" onClick={() => send(example)}
-                    className={cn('flex h-full min-h-32 w-full items-end rounded-3xl p-5 text-left text-xl font-bold leading-tight tracking-[-0.03em] transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:min-h-44 sm:p-6 sm:text-2xl', toneClass(tone))}
+                    className={cn('flex h-full min-h-32 w-full items-end rounded-3xl p-5 text-left text-xl font-semibold leading-tight tracking-[-0.03em] transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:min-h-44 sm:p-6 sm:text-2xl', toneClass(tone))}
                   >
                     {example}
                   </button>

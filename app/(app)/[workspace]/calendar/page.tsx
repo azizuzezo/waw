@@ -171,13 +171,15 @@ export default function CalendarPage() {
       {!events && !failed && <Skeleton className="h-[38rem] rounded-4xl" />}
 
       {events && view === 'day' && (
-        <DayLine day={day} entries={byDay.get(dayKey(day)) ?? []} due={tasks.filter((t) => t.due_date === dayKey(day) && !t.completed_at)}
-          onOpen={(event) => setDialog({ event, day: null })} onAdd={(at) => setDialog({ event: null, day: at })} onTask={(id) => openTask(true, id)} />
+        <DayView
+          day={day} events={(byDay.get(dayKey(day)) ?? []).map((e) => e.event)} due={tasks.filter((t) => t.due_date === dayKey(day) && !t.completed_at)}
+          onOpen={(event) => setDialog({ event, day: null })} onAdd={(at) => setDialog({ event: null, day: at })} onTask={(id) => openTask(true, id)}
+        />
       )}
       {events && view === 'month' && (
         <DndContext sensors={sensors} onDragStart={(e) => setDragging(e.active.data.current as Entry)} onDragCancel={() => setDragging(null)} onDragEnd={drop}>
           <div>
-            <div className="grid grid-cols-7 gap-1.5 text-[15px] font-bold" aria-hidden>
+            <div className="grid grid-cols-7 gap-1.5 text-[15px] font-semibold" aria-hidden>
               {days.slice(0, 7).map((d) => <div key={+d} className="px-1.5 pb-2 text-center sm:px-3 sm:text-left"><span className="sm:hidden">{format(d, 'EEEEE')}</span><span className="hidden sm:inline">{format(d, 'EEE')}</span></div>)}
             </div>
             <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
@@ -191,7 +193,7 @@ export default function CalendarPage() {
                       type="button" onClick={() => setDialog({ event: null, day })} aria-label={`Add an event on ${format(day, 'd MMMM')}`}
                       className={cn('group/day flex w-full items-center gap-1.5 rounded text-left', FOCUS)}
                     >
-                      <span className={cn('px-1 text-lg font-extrabold leading-8 tabular-nums tracking-[-0.03em] decoration-2 underline-offset-4 group-hover/day:underline sm:text-xl', HOLIDAYS[key] && !isToday(day) && 'text-destructive')}>{format(day, 'd')}</span>
+                      <span className={cn('px-1 text-lg font-semibold leading-8 tabular-nums tracking-[-0.03em] decoration-2 underline-offset-4 group-hover/day:underline sm:text-xl', HOLIDAYS[key] && !isToday(day) && 'text-destructive')}>{format(day, 'd')}</span>
                       {HOLIDAYS[key] && <span className="hidden truncate text-xs text-muted-foreground md:inline">{HOLIDAYS[key]}</span>}
                     </button>
                     {entries.slice(0, 3).map((entry) => <Chip key={entry.key} entry={entry} onOpen={() => setDialog({ event: entry.event, day: null })} />)}
@@ -216,6 +218,39 @@ export default function CalendarPage() {
   );
 }
 
+function DayView({ day, events, due, onOpen, onAdd, onTask }: {
+  day: Date; events: CalendarEvent[]; due: DueTask[]; onOpen: (event: CalendarEvent) => void; onAdd: (at: Date) => void; onTask: (id: string) => void;
+}) {
+  const allDay = events.filter((e) => e.all_day);
+  const list = (title: string, items: { id: string; title: string; open: () => void }[]) => items.length > 0 && (
+    <Block tone="fog">
+      <h3 className="text-lg font-semibold">{title}</h3>
+      <ul className="mt-2 divide-y divide-border">
+        {items.map((i) => <li key={i.id}><button type="button" onClick={i.open} className={cn('w-full rounded-lg py-3 text-left text-[17px] font-medium hover:underline', FOCUS)}>{i.title}</button></li>)}
+      </ul>
+    </Block>
+  );
+  return (
+    <div className="space-y-3 sm:space-y-4">
+      <Block tone="fog" className="p-3 sm:p-3.5">
+        <DayLine
+          day={day} rows={6} onAdd={onAdd}
+          items={events.filter((e) => !e.all_day).map((e) => {
+            // A repeat keeps its hours and takes this day's date.
+            const from = new Date(e.start_at);
+            const start = new Date(day); start.setHours(from.getHours(), from.getMinutes());
+            return { key: e.id, title: e.title, detail: e.location, start: start.toISOString(), end: new Date(+start + (+new Date(e.end_at) - +from)).toISOString(), color: e.color, onOpen: () => onOpen(e) };
+          })}
+        />
+      </Block>
+      <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] sm:gap-4">
+        {list('All day', allDay.map((e) => ({ id: e.id, title: e.title, open: () => onOpen(e) })))}
+        {list('Tasks due this day', due.map((t) => ({ id: t.id, title: t.title, open: () => onTask(t.id) })))}
+      </div>
+    </div>
+  );
+}
+
 function Day({ id, outside, today, children }: { id: string; outside: boolean; today: boolean; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   return <div ref={setNodeRef} className={cn('min-h-24 min-w-0 space-y-1 rounded-xl p-1 sm:min-h-32 sm:rounded-2xl sm:p-2', today ? 'tone-sun' : outside ? 'text-muted-foreground opacity-60' : 'tone-fog', isOver && 'ring-2 ring-foreground')}>{children}</div>;
@@ -228,7 +263,7 @@ function Chip({ entry, onOpen }: { entry: Entry; onOpen: () => void }) {
   return (
     <button
       ref={setNodeRef} {...attributes} {...listeners} type="button" role="button" onClick={onOpen} title={event.title}
-      className={cn('flex min-h-7 w-full items-center gap-1.5 rounded-lg px-2 text-left text-[13px] font-semibold', FOCUS, isDragging && 'opacity-40')}
+      className={cn('flex min-h-7 w-full items-center gap-1.5 rounded-lg px-2 text-left text-[13px] font-semibold shadow-[inset_0_0_0_1px_rgb(16_33_63/0.25)]', FOCUS, isDragging && 'opacity-40')}
       style={{ background: event.color, color: textOn(event.color) }}
     >
       {!event.all_day && <span className="hidden shrink-0 font-medium tabular-nums xl:inline">{format(new Date(event.start_at), 'HH:mm')}</span>}
@@ -256,8 +291,8 @@ function Agenda({ month, events, tasks, onEvent, onTask }: {
     <div className="grid gap-3 sm:gap-4">
       {days.map((day, i) => (
         <Block key={day} tone={isToday(new Date(`${day}T00:00`)) ? 'sun' : 'fog'} order={Math.min(i, 8)} className="grid gap-x-8 gap-y-2 sm:grid-cols-[13rem_1fr]">
-          <h3 className="text-2xl font-extrabold tracking-[-0.035em]">{whenText(day, false)}</h3>
-          <ul className="divide-y-2 divide-border">
+          <h3 className="text-2xl font-semibold tracking-[-0.035em]">{whenText(day, false)}</h3>
+          <ul className="divide-y divide-border">
             {rows.filter((r) => r.day === day).map((r) => (
               <li key={r.key}>
                 <button type="button" onClick={r.open} className={cn('group flex w-full items-start gap-3.5 rounded-lg py-2.5 text-left', FOCUS)}>

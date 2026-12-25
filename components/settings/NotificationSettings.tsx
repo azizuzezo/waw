@@ -50,7 +50,7 @@ export function NotificationSettings() {
 
   return (
     <div>
-      <Section title="WhatsApp" description="Reminders and your morning plan, sent by Waw's own number. You can also write to it to add tasks or ask things.">
+      <Section title="WhatsApp" description="Reminders and your morning plan, titled WAW Reminder. They come from the number of DuaCincin, by the same maker. Nobody reads replies there.">
         <Phone data={data} workspaceId={workspaceId} onChange={load} />
         {settings.phoneVerified && <Row id="wa" label="Send to WhatsApp" checked={settings.whatsappEnabled} onChange={(whatsappEnabled) => save({ whatsappEnabled })} />}
       </Section>
@@ -119,7 +119,7 @@ function Phone({ data, workspaceId, onChange }: { data: Loaded; workspaceId?: st
         <div className="mr-auto">
           <p className="text-[15px] font-semibold tabular-nums">{pretty(settings.phone!)}</p>
           <p className="text-sm text-muted-foreground">
-            {whatsapp.number ? <>Connected. <a className="font-semibold text-primary hover:underline" href={`https://wa.me/${whatsapp.number}`} target="_blank" rel="noreferrer">Write to Waw</a></> : 'Connected. Waw on WhatsApp is offline right now.'}
+            {whatsapp.number ? <>Connected. <a className="font-semibold text-primary hover:underline" href={`https://wa.me/${whatsapp.number}`} target="_blank" rel="noreferrer">Write to Waw</a></> : whatsapp.online ? 'Connected. Reminders are sent here.' : 'Connected, but WhatsApp is offline right now.'}
           </p>
         </div>
         <Button variant="outline" size="sm" className="h-9" onClick={() => setEditing(true)}>Change</Button>

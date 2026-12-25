@@ -6,9 +6,9 @@
 
 ## What it does
 
-**Today.** One task in large type, with the reason it comes first. Press start and the whole screen becomes a five-minute clock and one small step. Next to it: the rest of the day, the closest deadline counted in days, and what this month cost.
+**Today.** One task to start with and a first step that takes five minutes. Press start and the whole screen becomes a clock and that one step. Next to it is the day as a line: drag a task onto an hour to give it time. Below are the assistant, the papers with a date coming up, and what this month cost.
 
-**Ask Waw.** One box for everything: "remind me to pay the electricity bill tomorrow at 9", "I have to renew my passport and call mom", "when does my lease end?". It adds tasks, reminders, events and notes, finishes tasks, and answers from your own documents. The same conversation continues on WhatsApp.
+**Ask Waw.** One box for everything: "remind me to pay the electricity bill tomorrow at 9", "I have to renew my passport and call mom", "when does my lease end?". It adds tasks, reminders, events and notes, finishes tasks, and answers from your own documents.
 
 **Documents.** Take a photo of a bill, receipt, lease, ID or handwritten note. Waw names and files it, pulls out the amount, details and dates, and offers a reminder before each one. You can ask a document a question, turn it into tasks, download its tables as CSV, and see what your receipts add up to each month. Papers are private until you share them.
 
@@ -42,7 +42,7 @@ app ── wake(at) ──▶ Hub (Durable Object, one alarm) ── due ──�
                  wa-engine (Go, whatsmeow)
 ```
 
-The hub sleeps until the next reminder, so nothing polls the database. The WhatsApp engine opens the connection itself and needs no public address. If WhatsApp fails, the reminder goes by email. A number is used only after its owner types in the code Waw sent to it.
+The hub sleeps until the next reminder, so nothing polls the database. WhatsApp messages leave through a shared gateway number, or through `wa-engine` if you link a number of your own. The engine opens the connection itself and needs no public address, and with it people can also write back. If WhatsApp fails, the reminder goes by email. A number is used only after its owner types in the code Waw sent to it.
 
 ## Stack
 

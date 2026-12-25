@@ -13,8 +13,8 @@ export function TaskRows({ tasks, columns, onOpen, showProject }: { tasks: Task[
         const rows = tasks.filter((t) => t.status === column.key).sort((a, b) => (a.due_date ?? '9').localeCompare(b.due_date ?? '9'));
         return rows.length > 0 && (
           <section key={column.key} aria-label={column.name} className="rounded-3xl p-5 sm:rounded-4xl sm:p-7" style={{ background: `color-mix(in oklab, ${column.color} 20%, var(--muted))` }}>
-            <h2 className="text-2xl font-extrabold tracking-[-0.035em]">{column.name} <span className="font-semibold tabular-nums text-foreground/60">{rows.length}</span></h2>
-            <ul className="mt-2 divide-y-2 divide-foreground/10">
+            <h2 className="text-2xl font-semibold tracking-[-0.035em]">{column.name} <span className="font-semibold tabular-nums text-foreground/60">{rows.length}</span></h2>
+            <ul className="mt-2 divide-y divide-foreground/10">
               {rows.map((t) => {
                 const days = t.due_date && !column.is_done ? daysUntil(t.due_date) : null;
                 return (

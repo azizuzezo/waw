@@ -59,7 +59,7 @@ function Login() {
         type="button"
         onClick={signIn}
         disabled={loading}
-        className="mt-9 flex h-16 w-full items-center justify-center gap-3.5 rounded-2xl border-2 border-foreground bg-background text-lg font-bold transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60"
+        className="mt-9 flex h-16 w-full items-center justify-center gap-3.5 rounded-2xl border-2 border-foreground bg-background text-lg font-semibold transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60"
       >
         {loading ? <Spinner /> : <GoogleMark />}
         {loading ? t('loginSubmittingLabel') : t('loginSubmitLabel')}

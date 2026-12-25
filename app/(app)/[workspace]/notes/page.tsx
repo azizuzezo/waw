@@ -65,8 +65,8 @@ export default function NotesPage() {
     <div className="grid h-full grid-cols-1 gap-x-4 lg:grid-cols-[21rem_1fr]">
       <section aria-label="All notes" className={cn('flex min-h-0 flex-col', open && 'hidden lg:flex')}>
         <div className="flex items-center justify-between pb-5">
-          <h1 className="display text-[2.5rem] sm:text-[3.5rem]">Notes</h1>
-          <Button size="icon" className="h-13 w-13 rounded-2xl [&_svg]:size-6" onClick={create} loading={creating} aria-label="New note" title="New note">{!creating && <Plus aria-hidden />}</Button>
+          <h1 className="display text-[2.25rem] sm:text-[2.875rem]">Notes</h1>
+          <Button size="icon" className="h-13 w-13 [&_svg]:size-6" onClick={create} loading={creating} aria-label="New note" title="New note">{!creating && <Plus aria-hidden />}</Button>
         </div>
         <div className="relative pb-3">
           <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden />
@@ -80,9 +80,9 @@ export default function NotesPage() {
             <li key={n.id}>
               <button
                 type="button" onClick={() => setOpenId(n.id)} aria-current={n.id === openId || undefined}
-                className={cn('block w-full rounded-2xl bg-muted px-4 py-3.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', n.id === openId && 'tone-sun hover:bg-[#FFD23F]')}
+                className={cn('block w-full rounded-2xl bg-muted px-4 py-3.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', n.id === openId && 'tone-sun hover:bg-[#FFC44D]')}
               >
-                <span className="block truncate text-[17px] font-bold leading-snug tracking-[-0.02em]">{n.title || 'Untitled'}</span>
+                <span className="block truncate text-[17px] font-semibold leading-snug tracking-[-0.02em]">{n.title || 'Untitled'}</span>
                 <span className="block truncate text-sm text-muted-foreground">{n.content_text?.trim() || 'Empty'}</span>
               </button>
             </li>
@@ -93,7 +93,7 @@ export default function NotesPage() {
       {open ? (
         <NoteEditor key={open.id} note={open} onBack={() => setOpenId(null)} onDelete={() => remove(open.id)}
           onSaved={(note) => setNotes((prev) => prev?.map((n) => (n.id === note.id ? { ...n, ...note } : n)) ?? null)} />
-      ) : <div className="tone-fog hidden items-end rounded-4xl p-8 text-3xl font-extrabold tracking-[-0.035em] lg:flex">{notes && 'Pick a note, or start a new one.'}</div>}
+      ) : <div className="tone-fog hidden items-end rounded-4xl p-8 text-3xl font-semibold tracking-[-0.035em] lg:flex">{notes && 'Pick a note, or start a new one.'}</div>}
     </div>
   );
 }

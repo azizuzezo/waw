@@ -85,7 +85,7 @@ export function StepList({ items }: { items: { title: string; detail: string | n
                 onChange={() => setOff((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]))}
               />
               <span className="min-w-0 flex-1">
-                <span className="block text-lg font-bold leading-tight tracking-[-0.02em]">{item.title}</span>
+                <span className="block text-lg font-semibold leading-tight tracking-[-0.02em]">{item.title}</span>
                 {item.detail && <span className="mt-1 block text-[15px] leading-snug text-muted-foreground">{item.detail}</span>}
               </span>
               {item.due_date && <span className="shrink-0 pt-0.5 text-[13px] font-semibold text-muted-foreground">{whenText(item.due_date, false)}</span>}
@@ -169,7 +169,7 @@ export function ToolOutput({ result, title }: { result: ToolResult; title: strin
           <Link href={`/${slug}/tasks/${task.number}`} className="flex gap-4 rounded-2xl bg-card px-5 py-4 hover:shadow-[0_0_0_2px_var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <span className="display w-7 shrink-0 text-3xl tabular-nums">{i + 1}</span>
             <span className="min-w-0 flex-1">
-              <span className="block text-lg font-bold leading-tight tracking-[-0.02em]">{i === 0 ? <span className="marker">{task.title}</span> : task.title}</span>
+              <span className="block text-lg font-semibold leading-tight tracking-[-0.02em]">{i === 0 ? <span className="marker">{task.title}</span> : task.title}</span>
               <span className="block text-sm text-muted-foreground">{task.reason}</span>
             </span>
             {task.due && <span className="shrink-0 text-[13px] font-semibold text-muted-foreground">{whenText(task.due, false)}</span>}

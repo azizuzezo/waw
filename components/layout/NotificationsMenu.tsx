@@ -10,7 +10,7 @@ import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import type { Notification } from '@/types';
 
-export function NotificationsMenu({ className }: { className?: string }) {
+export function NotificationsMenu({ className, side }: { className?: string; side?: 'right' }) {
   const router = useRouter();
   const db = createClient();
   const userId = useWorkspaceStore((s) => s.currentUser?.id);
@@ -40,12 +40,12 @@ export function NotificationsMenu({ className }: { className?: string }) {
       >
         <Bell className="h-5 w-5" aria-hidden />
         {unread > 0 && (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF7A59] px-1 text-[11px] font-bold leading-none text-[#0E1116]">
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FFB7A1] px-1 text-[11px] font-semibold leading-none text-[#10213F]">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[min(22rem,calc(100vw-2rem))] p-0">
+      <DropdownMenuContent align="end" side={side} className="w-[min(22rem,calc(100vw-2rem))] p-0">
         <div className="flex h-12 items-center justify-between border-b px-4">
           <span className="text-sm font-semibold">Notifications</span>
           {unread > 0 && (

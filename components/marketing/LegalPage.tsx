@@ -9,7 +9,7 @@ export function LegalPage({ prefix, updated }: { prefix: 'privacy' | 'terms'; up
   const t = useT('marketingPages');
   const sections = Array.from({ length: 20 }, (_, i) => `${prefix}Section${i + 1}`).filter((key) => t(`${key}Title`) !== `${key}Title`);
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="on-sky flex min-h-dvh flex-col">
       <MarketingHeader />
       <main className="mx-auto w-full max-w-[92rem] flex-1 px-4 pb-24 pt-10 sm:px-8 sm:pt-16">
         <h1 className="text-5xl display sm:text-7xl lg:text-[5.5rem]">{t(`${prefix}Title`)}</h1>
@@ -18,7 +18,7 @@ export function LegalPage({ prefix, updated }: { prefix: 'privacy' | 'terms'; up
         <div className="mt-12 max-w-2xl space-y-10">
           {sections.map((key) => (
             <section key={key}>
-              <h2 className="text-2xl font-extrabold tracking-[-0.035em]">{t(`${key}Title`)}</h2>
+              <h2 className="text-2xl font-semibold tracking-[-0.035em]">{t(`${key}Title`)}</h2>
               {[1, 2, 3].map((n) => `${key}Body${n}`).filter((body) => t(body) !== body).map((body) => <p key={body} className="mt-3 leading-relaxed">{t(body)}</p>)}
             </section>
           ))}

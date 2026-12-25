@@ -22,14 +22,14 @@ export default function ContactPage() {
     }
   };
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="on-sky flex min-h-dvh flex-col">
       <MarketingHeader />
       <main className="mx-auto grid w-full max-w-[92rem] flex-1 content-start gap-x-14 gap-y-10 px-4 pb-24 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-2">
         <div>
           <h1 className="text-5xl display sm:text-7xl lg:text-[5.5rem]">Write to us</h1>
           <p className="mt-5 max-w-md text-[17px] leading-relaxed text-muted-foreground">A bug, an idea or a question. It goes to the person who builds Waw. You can also email <a href="mailto:hello@waw.ai.id" className="font-semibold text-primary hover:underline">hello@waw.ai.id</a>.</p>
         </div>
-        {state === 'sent' ? <p role="status" className="tone-mint self-start rounded-4xl p-8 text-3xl font-extrabold leading-tight tracking-[-0.035em]">Sent. The answer comes to your email.</p> : (
+        {state === 'sent' ? <p role="status" className="tone-mint self-start rounded-4xl p-8 text-3xl font-semibold leading-tight tracking-[-0.035em]">Sent. The answer comes to your email.</p> : (
           <Block tone="sun"><form onSubmit={send} className="space-y-4">
             <Field label="Your name" htmlFor="name"><Input id="name" name="name" required maxLength={100} autoComplete="name" /></Field>
             <Field label="Email for the answer" htmlFor="email"><Input id="email" name="email" type="email" required maxLength={200} autoComplete="email" /></Field>

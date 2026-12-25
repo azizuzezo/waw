@@ -20,7 +20,7 @@ export function Segmented<T extends string>({
 }) {
   const reduce = useReducedMotion();
   return (
-    <div role="radiogroup" className={cn('inline-flex h-11 items-center gap-0.5 rounded-xl bg-muted p-1', className)}>
+    <div role="radiogroup" className={cn('inline-flex h-11 items-center gap-0.5 rounded-full bg-muted p-1', className)}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -31,14 +31,14 @@ export function Segmented<T extends string>({
             aria-checked={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              'relative inline-flex h-full items-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'relative inline-flex h-full items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               active ? 'text-background' : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {active && (
               <motion.span
                 layoutId={`segmented-${id}`}
-                className="absolute inset-0 rounded-lg bg-foreground"
+                className="absolute inset-0 rounded-full bg-foreground"
                 transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
               />
             )}

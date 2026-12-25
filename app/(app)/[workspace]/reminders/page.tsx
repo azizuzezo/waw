@@ -77,7 +77,7 @@ export default function RemindersPage() {
             {next && (
               <>
                 <p className="display mt-4 text-[5.5rem] tabular-nums tracking-[-0.07em] sm:text-[8rem] lg:text-[7rem] xl:text-[8.5rem]">{time(next.remind_at)}</p>
-                <p className="mt-auto break-words pt-6 text-[1.75rem] font-extrabold leading-[1.1] tracking-[-0.035em]">{next.title}</p>
+                <p className="mt-auto break-words pt-6 text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.035em]">{next.title}</p>
                 {next.note && <p className="mt-1.5 text-[17px] text-muted-foreground">{next.note}</p>}
               </>
             )}
@@ -90,7 +90,7 @@ export default function RemindersPage() {
           </Block>
           {reach && (
             <Block tone={reach.phone ? 'mint' : 'ink'} order={1} as="div" className="flex flex-wrap items-center justify-between gap-4">
-              <p className="max-w-sm text-xl font-bold leading-tight tracking-[-0.03em]">{reach.phone ? 'These reach you on WhatsApp.' : reach.email ? 'These reach you by email.' : 'These show up inside Waw only.'}</p>
+              <p className="max-w-sm text-xl font-semibold leading-tight tracking-[-0.03em]">{reach.phone ? 'These reach you on WhatsApp.' : reach.email ? 'These reach you by email.' : 'These show up inside Waw only.'}</p>
               {!reach.phone && <Button asChild size="lg"><Link href={`/${currentWorkspace?.slug}/settings?tab=notifications`}>Get them on WhatsApp</Link></Button>}
             </Block>
           )}
@@ -100,11 +100,11 @@ export default function RemindersPage() {
           {!rows && !failed && [0, 1].map((i) => <Skeleton key={i} className="h-40 rounded-4xl" />)}
           {days.map((day, i) => (
             <Block key={day} tone="fog" order={i + 1} aria-label={whenText(day, false)}>
-              <h2 className="text-2xl font-extrabold tracking-[-0.035em]">{daysUntil(day) <= 0 ? <span className="marker">Today</span> : whenText(day, false)}</h2>
-              <ul className="mt-2 divide-y-2 divide-border">
+              <h2 className="text-2xl font-semibold tracking-[-0.035em]">{daysUntil(day) <= 0 ? <span className="marker">Today</span> : whenText(day, false)}</h2>
+              <ul className="mt-2 divide-y divide-border">
                 {coming.filter((r) => dayOf(r.remind_at) === day).map((r) => (
                   <li key={r.id} className="flex items-center gap-4 py-3">
-                    <time dateTime={r.remind_at} className="w-[4.5rem] shrink-0 text-2xl font-extrabold tabular-nums tracking-[-0.045em]">{time(r.remind_at)}</time>
+                    <time dateTime={r.remind_at} className="w-[4.5rem] shrink-0 text-2xl font-semibold tabular-nums tracking-[-0.045em]">{time(r.remind_at)}</time>
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-[17px] font-semibold leading-tight">{r.title}</p>
                       {(r.note || r.repeat !== 'none') && (
@@ -125,7 +125,7 @@ export default function RemindersPage() {
           ))}
           {sent.length > 0 && (
             <details className="rounded-3xl border-2 border-border p-5 sm:rounded-4xl sm:px-7">
-              <summary className="rounded-lg text-lg font-bold tracking-[-0.02em]">Already sent, {sent.length}</summary>
+              <summary className="rounded-lg text-lg font-semibold tracking-[-0.02em]">Already sent, {sent.length}</summary>
               <ul className="mt-3 divide-y">
                 {sent.map((r) => (
                   <li key={r.id} className="flex flex-wrap justify-between gap-x-4 py-2.5 text-[15px]">

@@ -14,7 +14,7 @@ const ALL = [...NAV, ...LESS_USED, SETTINGS];
 const TABS = ['dashboard', 'tasks', 'ask', 'documents'].map((path) => ALL.find((i) => i.path === path)!);
 const MORE = ALL.filter((i) => !TABS.includes(i));
 
-const TAB = 'flex h-full w-full flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+const TAB = 'flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
 /** Phone navigation: the four daily pages, and everything else under More. */
 export function BottomNav() {
@@ -24,8 +24,8 @@ export function BottomNav() {
   const inMore = MORE.some((i) => isCurrent(pathname, slug, i.path));
 
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <ul className="grid h-[4.5rem] grid-cols-5 gap-1 p-2">
+    <nav aria-label="Main" className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 rounded-full bg-background shadow-[0_12px_36px_-14px_rgb(16_33_63/0.55)] lg:hidden">
+      <ul className="grid h-[4.25rem] grid-cols-5 gap-0.5 p-1.5">
         {TABS.map((item) => {
           const active = isCurrent(pathname, slug, item.path);
           return (

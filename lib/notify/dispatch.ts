@@ -22,7 +22,7 @@ async function deliver(to: Recipient, message: Message): Promise<string> {
   const sent: string[] = [];
   let failed = '';
   if (to.phone && to.whatsapp) {
-    const result = await sendWhatsApp(to.phone, `*${message.title}*\n${message.body ? `${message.body}\n` : ''}\n${url}`);
+    const result = await sendWhatsApp(to.phone, `*WAW Reminder*\n\n*${message.title}*\n${message.body ? `${message.body}\n` : ''}\n${url}`);
     if (result.ok) sent.push('WhatsApp');
     else failed = 'WhatsApp failed';
   }

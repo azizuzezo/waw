@@ -66,7 +66,7 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>((props, 
             index === selectedIndex ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted'
           )}
         >
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-bold text-primary">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-semibold text-primary">
             {item.label[0]?.toUpperCase() ?? '?'}
           </span>
           <span className="truncate font-medium">{item.label}</span>
