@@ -62,28 +62,28 @@ export default function NotesPage() {
   const open = notes?.find((n) => n.id === openId) ?? null;
 
   return (
-    <div className="grid h-full grid-cols-1 gap-x-8 lg:grid-cols-[17rem_1fr]">
-      <section aria-label="All notes" className={cn('flex min-h-0 flex-col lg:border-r lg:pr-5', open && 'hidden lg:flex')}>
-        <div className="flex items-center justify-between pb-4">
-          <h1 className="text-[1.625rem] font-bold leading-tight">Notes</h1>
-          <Button size="icon" onClick={create} loading={creating} aria-label="New note" title="New note">{!creating && <Plus aria-hidden />}</Button>
+    <div className="grid h-full grid-cols-1 gap-x-4 lg:grid-cols-[21rem_1fr]">
+      <section aria-label="All notes" className={cn('flex min-h-0 flex-col', open && 'hidden lg:flex')}>
+        <div className="flex items-center justify-between pb-5">
+          <h1 className="display text-[2.5rem] sm:text-[3.5rem]">Notes</h1>
+          <Button size="icon" className="h-13 w-13 rounded-2xl [&_svg]:size-6" onClick={create} loading={creating} aria-label="New note" title="New note">{!creating && <Plus aria-hidden />}</Button>
         </div>
         <div className="relative pb-3">
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
-          <Input type="search" aria-label="Search notes" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
+          <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden />
+          <Input type="search" aria-label="Search notes" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10" />
         </div>
         {failed && !notes && <p role="alert" className="text-sm">Notes could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
         {!notes && !failed && <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-lg" />)}</div>}
         {notes && list.length === 0 && <p className="py-3 text-sm text-muted-foreground">{notes.length ? 'No note matches.' : 'Write the first one, or save an answer from Tools or Documents here.'}</p>}
-        <ul className="-mx-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-0.5">
+        <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-0.5">
           {list.map((n) => (
             <li key={n.id}>
               <button
                 type="button" onClick={() => setOpenId(n.id)} aria-current={n.id === openId || undefined}
-                className={cn('block w-full rounded-lg px-2.5 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', n.id === openId && 'bg-secondary hover:bg-secondary')}
+                className={cn('block w-full rounded-2xl bg-muted px-4 py-3.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', n.id === openId && 'tone-sun hover:bg-[#FFD23F]')}
               >
-                <span className="block truncate text-[15px] font-semibold">{n.title || 'Untitled'}</span>
-                <span className="block truncate text-[13px] text-muted-foreground">{n.content_text?.trim() || 'Empty'}</span>
+                <span className="block truncate text-[17px] font-bold leading-snug tracking-[-0.02em]">{n.title || 'Untitled'}</span>
+                <span className="block truncate text-sm text-muted-foreground">{n.content_text?.trim() || 'Empty'}</span>
               </button>
             </li>
           ))}
@@ -93,7 +93,7 @@ export default function NotesPage() {
       {open ? (
         <NoteEditor key={open.id} note={open} onBack={() => setOpenId(null)} onDelete={() => remove(open.id)}
           onSaved={(note) => setNotes((prev) => prev?.map((n) => (n.id === note.id ? { ...n, ...note } : n)) ?? null)} />
-      ) : <div className="hidden items-center justify-center text-[15px] text-muted-foreground lg:flex">{notes && 'Pick a note, or start a new one.'}</div>}
+      ) : <div className="tone-fog hidden items-end rounded-4xl p-8 text-3xl font-extrabold tracking-[-0.035em] lg:flex">{notes && 'Pick a note, or start a new one.'}</div>}
     </div>
   );
 }
@@ -129,7 +129,7 @@ function NoteEditor({ note, onBack, onDelete, onSaved }: { note: Note; onBack: (
   }, [save]);
 
   return (
-    <article className="flex min-h-0 min-w-0 flex-col">
+    <article className="tone-fog flex min-h-0 min-w-0 flex-col rounded-3xl p-4 sm:rounded-4xl sm:p-7">
       <div className="flex h-10 items-center gap-2 text-[13px] text-muted-foreground">
         <Button variant="ghost" size="sm" className="-ml-3 lg:hidden" onClick={onBack}><ArrowLeft aria-hidden /> All notes</Button>
         <span aria-live="polite">{state === 'failed' ? <button type="button" onClick={save} className="font-semibold text-destructive hover:underline">Not saved. Try again</button> : state === 'saved' ? `Saved, edited ${formatRelativeTime(note.updated_at)}` : 'Saving'}</span>
@@ -142,9 +142,9 @@ function NoteEditor({ note, onBack, onDelete, onSaved }: { note: Note; onBack: (
       <input
         aria-label="Title" value={title} placeholder="Untitled" maxLength={200}
         onChange={(e) => { setTitle(e.target.value); titleRef.current = e.target.value; changed(); }}
-        className="mb-3 mt-2 w-full bg-transparent text-2xl font-bold tracking-tight outline-none placeholder:text-muted-foreground focus-visible:outline-none sm:text-3xl"
+        className="display mb-5 mt-3 w-full bg-transparent pb-1 text-3xl outline-none placeholder:text-muted-foreground focus-visible:outline-none sm:text-5xl"
       />
-      <RichTextEditor content={note.content} placeholder="Start writing" onChange={(value) => { if (value.text === body.current.text && JSON.stringify(value.json) === JSON.stringify(body.current.json)) return; body.current = value; changed(); }} className="min-h-[50vh] flex-1 text-[15px]" />
+      <RichTextEditor content={note.content} placeholder="Start writing" onChange={(value) => { if (value.text === body.current.text && JSON.stringify(value.json) === JSON.stringify(body.current.json)) return; body.current = value; changed(); }} className="min-h-[50vh] flex-1 text-[17px]" />
     </article>
   );
 }

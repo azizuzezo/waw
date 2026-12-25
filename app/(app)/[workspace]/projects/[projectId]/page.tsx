@@ -96,7 +96,7 @@ export default function ProjectPage() {
     router.replace(back);
   };
 
-  const backLink = <Link href={back} className="-ml-2 mb-3 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="h-4 w-4" aria-hidden /> All projects</Link>;
+  const backLink = <Link href={back} className="-ml-2 mb-2 inline-flex h-11 items-center gap-2 rounded-xl px-2 font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="h-4 w-4" aria-hidden /> All projects</Link>;
   if (project === undefined) return <div>{backLink}<KanbanSkeleton /></div>;
   if (project === null) return <div>{backLink}<EmptyState title="This project does not exist" description="It may have been deleted, or it is in another workspace." /></div>;
   const joinedPeople = joined.map((j) => ({ ...j, person: people.find((p) => p.user_id === j.user_id) })).filter((j) => j.person);
@@ -106,11 +106,11 @@ export default function ProjectPage() {
     <div>
       {backLink}
       <PageHeader
-        title={<span className="flex items-center gap-3"><span className="h-4 w-4 shrink-0 rounded-[5px]" style={{ background: project.color }} aria-hidden />{project.name}</span>}
+        title={<span className="flex items-center gap-4"><span className="h-9 w-9 shrink-0 rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl" style={{ background: project.color }} aria-hidden />{project.name}</span>}
         description={project.description}
         actions={
           <>
-            <button type="button" onClick={() => setPanel('people')} aria-label={`People on this project: ${joinedPeople.length}`} className="flex h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <button type="button" onClick={() => setPanel('people')} aria-label={`People on this project: ${joinedPeople.length}`} className="flex h-11 items-center gap-2 rounded-xl px-2.5 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="flex -space-x-2">{joinedPeople.slice(0, 4).map((j) => <Avatar key={j.id} className="h-7 w-7 border-2 border-background"><AvatarImage src={j.person!.profile?.avatar_url || ''} alt="" /><AvatarFallback className="text-[11px]">{getInitials(nameOf(j.person))}</AvatarFallback></Avatar>)}</span>
               {joinedPeople.length ? 'People' : 'Add people'}
             </button>

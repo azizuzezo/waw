@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ActionCards } from '@/components/assistant/ActionCards';
 import { Composer } from '@/components/assistant/Composer';
+import { toneClass, type Tone } from '@/components/ui/block';
 import { Button } from '@/components/ui/button';
 import { RichLines } from '@/components/ui/rich-lines';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,12 +13,13 @@ import type { AssistantMessage } from '@/lib/assistant/types';
 import { api, errorText, timezone } from '@/lib/client/api';
 import { createClient } from '@/lib/db/client';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { cn } from '@/lib/utils';
 
-const EXAMPLES = [
-  'Remind me to pay the internet bill on the 28th at 9 in the morning',
-  'I have to renew my passport, call mom and buy printer ink this week',
-  'What is still open and due before Friday?',
-  'When does my lease end, and what do I have to do before that?',
+const EXAMPLES: [Tone, string][] = [
+  ['blue', 'Remind me to pay the internet bill on the 28th at 9 in the morning'],
+  ['sun', 'I have to renew my passport, call mom and buy printer ink this week'],
+  ['coral', 'What is still open and due before Friday?'],
+  ['mint', 'When does my lease end, and what do I have to do before that?'],
 ];
 
 export default function AskPage() {
@@ -67,32 +69,32 @@ export default function AskPage() {
   };
 
   return (
-    <div className="mx-auto flex h-full max-w-3xl flex-col">
-      <header className="flex items-center justify-between gap-4 pb-6">
-        <h1 className="text-[1.625rem] font-bold leading-tight">Ask Waw</h1>
+    <div className="mx-auto flex h-full max-w-4xl flex-col">
+      <header className="flex items-end justify-between gap-4 pb-5">
+        <h1 className="display text-[2.5rem] sm:text-[3.5rem]">Ask Waw</h1>
         {!!messages?.length && <Button variant="ghost" size="sm" onClick={clear} disabled={busy}>Clear conversation</Button>}
       </header>
 
-      <div ref={log} className="-mx-2 min-h-0 flex-1 space-y-6 overflow-y-auto px-2 pb-6" role="log" aria-label="Conversation" aria-busy={busy}>
+      <div ref={log} className="-mx-2 min-h-0 flex-1 space-y-4 overflow-y-auto px-2 pb-6 pt-1" role="log" aria-label="Conversation" aria-busy={busy}>
         {failed && (
-          <div role="alert" className="rounded-xl bg-muted p-5 text-sm">
+          <div role="alert" className="rounded-3xl bg-muted p-5 text-sm">
             Your conversation could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button>
           </div>
         )}
         {!messages && !failed && <><Skeleton className="ml-auto h-11 w-2/3 rounded-xl" /><Skeleton className="h-24 w-5/6 rounded-xl" /></>}
         {messages?.length === 0 && !busy && (
-          <section className="pt-4">
-            <p className="max-w-lg text-lg font-medium leading-relaxed text-foreground">
+          <section>
+            <p className="max-w-xl text-xl leading-snug text-muted-foreground">
               Say what is on your mind. Waw knows your tasks, calendar, reminders, notes and documents, and can add to them.
             </p>
-            <ul className="mt-6 space-y-1.5">
-              {EXAMPLES.map((example) => (
-                <li key={example}>
+            <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+              {EXAMPLES.map(([tone, example], i) => (
+                <li key={example} className="rise" style={{ '--i': i } as React.CSSProperties}>
                   <button
                     type="button" onClick={() => send(example)}
-                    className="w-full rounded-lg px-3.5 py-3 text-left text-[15px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto"
+                    className={cn('flex h-full min-h-32 w-full items-end rounded-3xl p-5 text-left text-xl font-bold leading-tight tracking-[-0.03em] transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:min-h-44 sm:p-6 sm:text-2xl', toneClass(tone))}
                   >
-                    &quot;{example}&quot;
+                    {example}
                   </button>
                 </li>
               ))}
@@ -101,11 +103,11 @@ export default function AskPage() {
         )}
         {messages?.map((m) => m.role === 'user' ? (
           <div key={m.id} className="ml-auto w-fit max-w-[85%]">
-            <p className="whitespace-pre-wrap break-words rounded-xl rounded-br-sm bg-secondary px-4 py-2.5 text-[15px] leading-relaxed">{m.content}</p>
+            <p className="whitespace-pre-wrap break-words tone-ink rounded-3xl rounded-br-lg px-5 py-3 text-[17px] leading-snug">{m.content}</p>
             {m.source === 'whatsapp' && <p className="mt-1 text-right text-xs text-muted-foreground">from WhatsApp</p>}
           </div>
         ) : (
-          <div key={m.id}>
+          <div key={m.id} className="tone-fog max-w-[92%] rounded-3xl rounded-bl-lg px-5 py-4">
             <RichLines text={m.content} />
             <ActionCards actions={m.actions} canUndo={m.id === newest} />
           </div>

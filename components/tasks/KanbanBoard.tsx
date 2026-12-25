@@ -74,10 +74,10 @@ function TaskCard({ task, done, saving, onClick, onComplete, overlay }: {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); }
       }}
       className={cn(
-        'group relative cursor-pointer select-none rounded-xl border border-border bg-card p-3.5 transition-colors',
-        'hover:border-primary/50',
+        'group relative cursor-pointer select-none rounded-2xl bg-card p-4 transition-shadow',
+        'hover:shadow-[0_0_0_2px_var(--foreground)]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-        overlay && 'cursor-grabbing border-primary shadow-lg',
+        overlay && 'cursor-grabbing rotate-2 shadow-2xl',
       )}
     >
       <div className="flex items-center gap-2">
@@ -117,7 +117,7 @@ function TaskCard({ task, done, saving, onClick, onComplete, overlay }: {
         )}
       </div>
 
-      <p className={cn('mt-2 line-clamp-3 text-[15px] font-semibold leading-snug text-foreground', done && 'text-muted-foreground line-through decoration-muted-foreground/50')}>
+      <p className={cn('mt-2 line-clamp-3 text-[17px] font-bold leading-[1.25] tracking-[-0.02em] text-foreground', done && 'text-muted-foreground line-through decoration-muted-foreground/50')}>
         {task.title}
       </p>
 
@@ -160,7 +160,7 @@ function SortableTaskCard({ task, done, saving, onClick, onComplete }: { task: T
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(isDragging && 'rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 [&>*]:invisible')}
+      className={cn(isDragging && 'rounded-2xl border-2 border-dashed border-foreground/40 [&>*]:invisible')}
       {...dragAttributes}
       {...listeners}
     >
@@ -179,21 +179,21 @@ function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete }: {
     <section
       id={`kanban-col-${col.key}`}
       aria-label={`${col.name}, ${tasks.length}`}
-      className={cn('flex w-[min(290px,82vw)] shrink-0 snap-start flex-col rounded-2xl bg-muted', isOver && 'ring-2 ring-primary')}
+      className={cn('flex w-[min(20rem,84vw)] shrink-0 snap-start flex-col rounded-3xl lg:w-auto lg:min-w-[15rem] lg:flex-1', isOver && 'ring-2 ring-inset ring-foreground')}
+      style={{ background: `color-mix(in oklab, ${col.color} 20%, var(--muted))` }}
     >
-      <header className="flex items-center gap-2 px-4 pb-2 pt-4">
-        <span className="size-2.5 shrink-0 rounded-[4px]" style={{ background: col.color }} />
-        <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">{col.name}</h2>
-        <span className="flex-1 text-sm tabular-nums text-muted-foreground">{tasks.length}</span>
+      <header className="flex items-center gap-2.5 pb-3 pl-5 pr-3 pt-4">
+        <h2 className="min-w-0 truncate text-lg font-extrabold tracking-[-0.03em] text-foreground">{col.name}</h2>
+        <span className="flex-1 text-lg font-semibold tabular-nums text-foreground/60">{tasks.length}</span>
         {onAdd && (
           <button
             type="button"
             onClick={() => onAdd(col.key)}
             aria-label={t('addToColumn').replace('{column}', col.name)}
             title={t('addToColumn').replace('{column}', col.name)}
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Plus className="size-4" />
+            <Plus className="size-5" />
           </button>
         )}
       </header>
@@ -201,7 +201,7 @@ function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete }: {
       <SortableContext items={tasks.map((task) => task.id)} strategy={verticalListSortingStrategy}>
         <div
           ref={setNodeRef}
-          className="kanban-col-scroll flex min-h-[160px] flex-1 flex-col gap-2.5 overflow-y-auto px-2.5 pb-3 pt-1 lg:max-h-[calc(100dvh-270px)]"
+          className="kanban-col-scroll flex min-h-[160px] flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 pt-0.5 lg:max-h-[calc(100dvh-20rem)]"
         >
           {tasks.map((task) => (
             <SortableTaskCard
@@ -219,8 +219,8 @@ function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete }: {
               onClick={onAdd ? () => onAdd(col.key) : undefined}
               disabled={!onAdd}
               className={cn(
-                'flex h-20 shrink-0 items-center justify-center gap-2 rounded-xl border border-dashed px-3 text-center text-sm text-muted-foreground transition-colors',
-                isOver ? 'border-transparent' : 'border-border hover:border-primary/40 hover:text-foreground',
+                'flex h-20 shrink-0 items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-3 text-center text-sm text-muted-foreground transition-colors',
+                isOver ? 'border-transparent' : 'border-foreground/20 hover:border-foreground/50 hover:text-foreground',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default',
               )}
             >
@@ -380,7 +380,7 @@ export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusC
             {([[-1, canScroll.left, t('scrollLeft'), ChevronLeft], [1, canScroll.right, t('scrollRight'), ChevronRight]] as const).map(([dir, can, label, Icon]) => (
               <button
                 key={dir} type="button" onClick={() => scrollBy(dir)} disabled={!can} aria-label={label} title={label}
-                className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35"
+                className="flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35"
               >
                 <Icon className="size-4" aria-hidden />
               </button>
@@ -391,7 +391,7 @@ export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusC
         <div
           ref={scrollRef}
           className={cn(
-            'kanban-scroll -mx-1 flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto px-1 pb-3 pt-1 sm:snap-proximity',
+            'kanban-scroll -mx-1 flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto px-1 pb-3 pt-1 sm:snap-proximity',
             canScroll.left && canScroll.right ? 'board-fade-both' : canScroll.right ? 'board-fade-right' : canScroll.left ? 'board-fade-left' : '',
           )}
         >
@@ -409,7 +409,7 @@ export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusC
         </div>
       </div>
       <DragOverlay dropAnimation={dropAnimation}>
-        {activeTask ? <div className="w-[min(276px,76vw)]"><TaskCard task={activeTask} done={!!activeDone} overlay /></div> : null}
+        {activeTask ? <div className="w-[min(17rem,76vw)]"><TaskCard task={activeTask} done={!!activeDone} overlay /></div> : null}
       </DragOverlay>
     </DndContext>
   );
@@ -418,11 +418,11 @@ export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusC
 /** Board-shaped placeholder: columns and cards in the same rhythm as the real board. */
 export function KanbanSkeleton() {
   return (
-    <div className="flex gap-4 overflow-hidden" role="status" aria-label="Loading tasks">
+    <div className="flex gap-3 overflow-hidden" role="status" aria-label="Loading tasks">
       {[3, 2, 4, 1].map((cards, i) => (
-        <div key={i} className="w-[min(290px,82vw)] shrink-0 space-y-2.5 rounded-2xl bg-muted p-2.5">
-          <Skeleton className="ml-1.5 mt-2 h-4 w-24 bg-border" />
-          {Array.from({ length: cards }, (_, j) => <Skeleton key={j} className="h-24 rounded-xl bg-border" />)}
+        <div key={i} className="w-[min(20rem,84vw)] shrink-0 space-y-2 rounded-3xl bg-muted p-2 lg:w-auto lg:flex-1">
+          <Skeleton className="mb-4 ml-3 mt-4 h-5 w-28 bg-border" />
+          {Array.from({ length: cards }, (_, j) => <Skeleton key={j} className="h-28 rounded-2xl bg-border" />)}
         </div>
       ))}
     </div>

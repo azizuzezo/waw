@@ -36,11 +36,11 @@ export function NotificationsMenu({ className }: { className?: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
-        className={cn('relative flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', className)}
+        className={cn('relative flex h-11 w-11 items-center justify-center rounded-2xl transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', className)}
       >
-        <Bell className="h-[18px] w-[18px]" aria-hidden />
+        <Bell className="h-5 w-5" aria-hidden />
         {unread > 0 && (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-mark px-1 text-[11px] font-bold leading-none text-mark-foreground">
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF7A59] px-1 text-[11px] font-bold leading-none text-[#0E1116]">
             {unread > 9 ? '9+' : unread}
           </span>
         )}

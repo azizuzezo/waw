@@ -76,17 +76,17 @@ export function StepList({ items }: { items: { title: string; detail: string | n
   };
   return (
     <div>
-      <ol className="space-y-1">
+      <ol className="space-y-2">
         {items.map((item, i) => (
           <li key={i}>
-            <label className={cn('flex cursor-pointer gap-3 rounded-xl bg-card px-4 py-3', off.includes(i) && 'opacity-60')}>
+            <label className={cn('flex cursor-pointer gap-3 rounded-2xl bg-card px-5 py-4', off.includes(i) && 'opacity-60')}>
               <input
                 type="checkbox" checked={!off.includes(i)} disabled={state !== 'idle'} className="mt-1 h-4 w-4 shrink-0 accent-primary"
                 onChange={() => setOff((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]))}
               />
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold">{item.title}</span>
-                {item.detail && <span className="block text-sm text-muted-foreground">{item.detail}</span>}
+                <span className="block text-lg font-bold leading-tight tracking-[-0.02em]">{item.title}</span>
+                {item.detail && <span className="mt-1 block text-[15px] leading-snug text-muted-foreground">{item.detail}</span>}
               </span>
               {item.due_date && <span className="shrink-0 pt-0.5 text-[13px] font-semibold text-muted-foreground">{whenText(item.due_date, false)}</span>}
             </label>
@@ -119,7 +119,7 @@ export function ToolOutput({ result, title }: { result: ToolResult; title: strin
       <div className="space-y-7">
         {parts.map((part, i) => (
           <div key={i}>
-            <RichLines text={part} />
+            <RichLines text={part} className="text-[17px]" />
             <div className="mt-4 flex flex-wrap gap-1.5"><CopyButton text={part} />{parts.length === 1 && <SaveNote title={title} text={part} />}</div>
           </div>
         ))}
@@ -134,14 +134,14 @@ export function ToolOutput({ result, title }: { result: ToolResult; title: strin
     return (
       <div>
         <p className="text-sm text-muted-foreground">Best fit</p>
-        <h2 className="text-xl font-bold">{best.name}</h2>
+        <h2 className="display mt-1 text-4xl">{best.name}</h2>
         <RichLines text={result.reason} className="mt-3" />
         <h3 className="mt-6 text-sm font-semibold">How the options compare</h3>
         <ul className="mt-2.5 space-y-3">
           {result.options.map((o, i) => (
             <li key={o.name}>
               <div className="flex justify-between gap-4 text-sm"><span className="min-w-0 break-words">{o.name}</span><span className="font-semibold tabular-nums">{Math.round(o.share * 100)}%</span></div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-border"><div className={cn('h-full rounded-full', i === 0 ? 'bg-primary' : 'bg-muted-foreground/60')} style={{ width: `${Math.max(1, o.share * 100)}%` }} /></div>
+              <div className="mt-1.5 h-5 overflow-hidden rounded-lg bg-muted"><div className={cn('h-full rounded-lg', i === 0 ? 'bg-primary' : 'bg-muted-foreground/60')} style={{ width: `${Math.max(1, o.share * 100)}%` }} /></div>
             </li>
           ))}
         </ul>
@@ -153,7 +153,7 @@ export function ToolOutput({ result, title }: { result: ToolResult; title: strin
     const verdict = VERDICTS[result.verdict];
     return (
       <div>
-        <h2 className={cn('text-xl font-bold', verdict.tone)}>{verdict.title}</h2>
+        <h2 className={cn('display text-4xl sm:text-5xl', verdict.tone)}>{verdict.title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{Math.round(result.probability * 100)}% likely to be a scam, judged by the text alone.</p>
         <p className="mt-4 text-[15px] font-medium leading-relaxed">{result.advice}</p>
         {result.signs.length > 0 && <><h3 className="mt-5 text-sm font-semibold">What stands out</h3><RichLines className="mt-2" text={result.signs.map((s) => `- ${s}`).join('\n')} /></>}
@@ -163,13 +163,13 @@ export function ToolOutput({ result, title }: { result: ToolResult; title: strin
   }
   if (!result.tasks.length) return <p className="text-[15px]">You have no open tasks. Nothing needs to be first.</p>;
   return (
-    <ol className="space-y-1">
+    <ol className="space-y-2">
       {result.tasks.map((task, i) => (
         <li key={task.number}>
-          <Link href={`/${slug}/tasks/${task.number}`} className="flex gap-4 rounded-xl bg-card px-4 py-3.5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <span className="w-5 shrink-0 text-lg font-bold tabular-nums text-primary">{i + 1}</span>
+          <Link href={`/${slug}/tasks/${task.number}`} className="flex gap-4 rounded-2xl bg-card px-5 py-4 hover:shadow-[0_0_0_2px_var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="display w-7 shrink-0 text-3xl tabular-nums">{i + 1}</span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold">{i === 0 ? <span className="marker">{task.title}</span> : task.title}</span>
+              <span className="block text-lg font-bold leading-tight tracking-[-0.02em]">{i === 0 ? <span className="marker">{task.title}</span> : task.title}</span>
               <span className="block text-sm text-muted-foreground">{task.reason}</span>
             </span>
             {task.due && <span className="shrink-0 text-[13px] font-semibold text-muted-foreground">{whenText(task.due, false)}</span>}

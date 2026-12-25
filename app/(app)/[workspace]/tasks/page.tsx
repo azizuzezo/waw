@@ -81,18 +81,18 @@ export default function TasksPage() {
 
   return (
     <div>
-      <PageHeader title="Tasks" actions={<Button onClick={() => setCreating({})}><Plus aria-hidden /> New task</Button>} />
+      <PageHeader title="Tasks" actions={<Button size="lg" onClick={() => setCreating({})}><Plus aria-hidden /> New task</Button>} />
       <div className="mb-5 flex flex-wrap items-center gap-2.5">
         <div className="relative min-w-44 flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
-          <Input type="search" aria-label="Search tasks" placeholder="Title or number" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
+          <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden />
+          <Input type="search" aria-label="Search tasks" placeholder="Title or number" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10" />
         </div>
         {projects.length > 1 && <select aria-label="Project" value={project} onChange={(e) => setProject(e.target.value)} className={cn(selectClass, 'w-auto max-w-44')}><option value="">All projects</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
         {members.length > 1 && <Segmented id="owner" value={mine ? 'mine' : 'all'} onChange={(v) => setMine(v === 'mine')} options={[{ value: 'all', label: 'Everyone' }, { value: 'mine', label: 'Mine' }]} />}
         <Segmented id="view" className="ml-auto" value={view} onChange={changeView} options={[{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }]} />
       </div>
 
-      {state === 'failed' ? <p role="alert" className="rounded-xl bg-muted p-5 text-sm">Tasks could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>
+      {state === 'failed' ? <p role="alert" className="rounded-3xl bg-muted p-6 text-sm">Tasks could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>
         : state === 'loading' || columnsLoading ? <KanbanSkeleton />
         : tasks.length === 0 ? <EmptyState title="No tasks yet" description="Add one here, or paste a message into Tools and let Waw find them." action={<Button onClick={() => setCreating({})}>Add the first task</Button>} />
         : shown.length === 0 ? <EmptyState title="No task matches" action={<Button variant="outline" onClick={() => { setQuery(''); setMine(false); setProject(''); }}>Show all tasks</Button>} />

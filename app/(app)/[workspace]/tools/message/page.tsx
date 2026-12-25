@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { CopyButton } from '@/components/tools/ToolOutput';
+import { Block } from '@/components/ui/block';
 import { Button } from '@/components/ui/button';
 import { Field, fieldClass, selectClass } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -99,29 +100,29 @@ export default function MessageToTasksPage() {
 
   return (
     <div>
-      <Link href={`/${currentWorkspace?.slug}/tools`} className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <Link href={`/${currentWorkspace?.slug}/tools`} className="-ml-2 inline-flex h-11 items-center gap-2 rounded-xl px-2 font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <ArrowLeft className="h-4 w-4" aria-hidden /> All tools
       </Link>
-      <div className="mt-3 grid grid-cols-1 items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-        <form onSubmit={analyze} className="space-y-5">
+      <div className="mt-2 grid grid-cols-1 items-stretch gap-3 pb-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <Block tone="mint" order={0}><form onSubmit={analyze} className="space-y-5">
           <div>
-            <h1 className="text-[1.625rem] font-bold leading-tight">Message to tasks</h1>
-            <p className="mt-1.5 text-[15px] text-muted-foreground">Finds every task, deadline and owner in a message, and drafts your reply.</p>
+            <h1 className="display text-[2.5rem] sm:text-[3.25rem]">Message to tasks</h1>
+            <p className="mt-3 pb-3 text-[17px] leading-snug text-muted-foreground">Finds every task, deadline and owner in a message, and drafts your reply.</p>
           </div>
           <Field label="Message" htmlFor="message">
-            <textarea id="message" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_TEXT} rows={10} placeholder="Paste an email, a chat or meeting notes" className={`${fieldClass} grow max-h-[32rem] min-h-64 text-[15px] leading-relaxed`} />
+            <textarea id="message" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_TEXT} rows={10} placeholder="Paste an email, a chat or meeting notes" className={`${fieldClass} grow max-h-[32rem] min-h-64 text-[17px] leading-snug`} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="lg" loading={busy} disabled={!text.trim()}>{busy ? 'Reading it' : 'Find the tasks'}</Button>
-            {!text && <Button type="button" variant="ghost" size="lg" onClick={() => setText(EXAMPLE)}>Use an example</Button>}
+            <Button type="submit" size="xl" loading={busy} disabled={!text.trim()}>{busy ? 'Reading it' : 'Find the tasks'}</Button>
+            {!text && <Button type="button" variant="ghost" size="xl" onClick={() => setText(EXAMPLE)}>Use an example</Button>}
           </div>
           <p className="text-sm text-muted-foreground">Is it on paper? <Link href={`/${currentWorkspace?.slug}/documents`} className="font-semibold text-primary hover:underline">Scan it in Documents</Link>.</p>
-        </form>
+        </form></Block>
 
-        <section aria-label="Result" aria-live="polite" aria-busy={busy} className="rounded-2xl bg-muted p-5 sm:p-7 lg:min-h-[24rem]">
+        <section aria-label="Result" aria-live="polite" aria-busy={busy} className="tone-fog rounded-3xl p-5 sm:rounded-4xl sm:p-7 lg:min-h-[32rem]">
           {busy && <div className="space-y-3"><Skeleton className="h-4 w-11/12 bg-border" /><Skeleton className="h-20 bg-border" /><Skeleton className="h-20 bg-border" /></div>}
           {!busy && error && <p role="alert" className="text-[15px]">{error}</p>}
-          {!busy && !error && !result && <p className="text-[15px] text-muted-foreground">The tasks show up here. Nothing goes on your board until you add it.</p>}
+          {!busy && !error && !result && <p className="max-w-md text-2xl font-bold leading-tight tracking-[-0.03em] text-muted-foreground">The tasks show up here. Nothing goes on your board until you add it.</p>}
           {!busy && result && (
             <div className="space-y-6">
               <p className="text-[15px] leading-relaxed">{result.summary}</p>
@@ -133,7 +134,7 @@ export default function MessageToTasksPage() {
                 <div>
                   <ul className="space-y-2">
                     {rows.map((row, i) => (
-                      <li key={i} className={cn('flex gap-3 rounded-xl bg-card p-4', !row.include && 'opacity-60')}>
+                      <li key={i} className={cn('flex gap-3 rounded-2xl bg-card p-4', !row.include && 'opacity-60')}>
                         <input type="checkbox" aria-label={`Include "${row.title}"`} checked={row.include} onChange={(e) => update(i, { include: e.target.checked })} className="mt-3 h-4 w-4 shrink-0 accent-primary" />
                         <div className="min-w-0 flex-1 space-y-2">
                           <Input aria-label="Task title" value={row.title} onChange={(e) => update(i, { title: e.target.value })} className="font-semibold" />

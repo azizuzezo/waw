@@ -9,12 +9,12 @@ import { createClient } from '@/lib/db/client';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { TOOLS } from '@/lib/tools/registry';
-import { NAV, SETTINGS } from './nav';
+import { MORE, NAV, SETTINGS } from './nav';
 
 interface Hit { id: string; label: string; href: string; icon: LucideIcon }
 
-const ITEM = 'flex h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm text-foreground data-[selected=true]:bg-accent';
-const GROUP = '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-muted-foreground';
+const ITEM = 'flex h-12 cursor-pointer items-center gap-3 rounded-xl px-3.5 text-[15px] font-medium text-foreground data-[selected=true]:bg-accent';
+const GROUP = '[&_[cmdk-group-heading]]:px-3.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[13px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-muted-foreground';
 
 /** Ctrl K: jump to a page or tool, or find a task, note or document. */
 export function CommandPalette() {
@@ -52,18 +52,18 @@ export function CommandPalette() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="top-[12vh] max-w-xl translate-y-0 gap-0 overflow-hidden p-0">
+      <DialogContent className="top-[12vh] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 sm:p-0">
         <DialogTitle className="sr-only">Search</DialogTitle>
         <DialogDescription className="sr-only">Find a page, tool, task, note or document</DialogDescription>
         <Command loop filter={(value, query, keywords) => (value.startsWith('hit:') || `${value} ${keywords?.join(' ')}`.toLowerCase().includes(query.toLowerCase()) ? 1 : 0)}>
-          <div className="flex items-center gap-3 border-b pl-4 pr-14">
+          <div className="flex items-center gap-3 border-b pl-5 pr-14">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
             <Command.Input
               value={search} onValueChange={setSearch} placeholder="Find a task, note, document or tool"
-              className="h-14 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+              className="h-16 flex-1 bg-transparent text-lg outline-none placeholder:text-muted-foreground focus-visible:outline-none"
             />
           </div>
-          <Command.List className="max-h-[50vh] overflow-y-auto p-1.5">
+          <Command.List className="max-h-[50vh] overflow-y-auto p-2">
             <Command.Empty className="p-8 text-center text-sm text-muted-foreground">Nothing matches &quot;{search}&quot;.</Command.Empty>
             {hits.length > 0 && (
               <Command.Group heading="Found" className={GROUP}>
@@ -79,7 +79,7 @@ export function CommandPalette() {
               <Command.Item value="New reminder" onSelect={() => go('/reminders?new=1')} className={ITEM}><Plus className="h-4 w-4 text-primary" aria-hidden /> New reminder</Command.Item>
             </Command.Group>
             <Command.Group heading="Go to" className={GROUP}>
-              {[...NAV.flatMap((g) => g.items), SETTINGS].map((i) => (
+              {[...NAV, ...MORE, SETTINGS].map((i) => (
                 <Command.Item key={i.path} value={i.label} keywords={[i.keywords ?? '']} onSelect={() => go(`/${i.path}`)} className={ITEM}>
                   <i.icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> {i.label}
                 </Command.Item>

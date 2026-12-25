@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Logo } from '@/components/brand/Logo';
+import { SplitScreen } from '@/components/marketing/SplitScreen';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -85,24 +85,21 @@ export default function WelcomePage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas p-2">
-      <main className="flex flex-1 flex-col rounded-2xl border bg-background px-6">
-        <div className="flex h-20 items-center"><Logo height={32} priority /></div>
-        <div className="flex flex-1 items-center justify-center pb-24">
+    <SplitScreen>
           {!profile ? <Spinner className="size-6 text-primary" label="Loading" /> : (
-            <div className="w-full max-w-sm">
-              <h1 className="text-3xl font-bold leading-tight">{joining ? 'Join a team' : 'Where should things go?'}</h1>
-              <p className="mt-2 text-[15px] text-muted-foreground">{joining ? 'Paste the link from your invitation.' : 'A space holds your tasks, papers and notes. Use it alone or invite people later.'}</p>
+            <div>
+              <h1 className="display text-5xl sm:text-6xl">{joining ? 'Join a team' : 'Where should things go?'}</h1>
+              <p className="mt-4 text-lg leading-snug text-muted-foreground">{joining ? 'Paste the link from your invitation.' : 'A space holds your tasks, papers and notes. Use it alone or invite people later.'}</p>
               {joining ? (
-                <form onSubmit={join} className="mt-7 space-y-4">
+                <form onSubmit={join} className="mt-8 space-y-4">
                   <Field label="Invitation link" htmlFor="invite"><Input id="invite" value={invite} onChange={(e) => setInvite(e.target.value)} required autoFocus placeholder="https://waw.ai.id/invite/..." /></Field>
-                  <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!invite.trim()}>Join</Button>
+                  <Button type="submit" size="xl" className="w-full" loading={busy} disabled={!invite.trim()}>Join</Button>
                 </form>
               ) : (
-                <form onSubmit={create} className="mt-7 space-y-4">
+                <form onSubmit={create} className="mt-8 space-y-4">
                   <Field label="Your name" htmlFor="name"><Input id="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} autoComplete="name" /></Field>
                   <Field label="Name of your space" htmlFor="space"><Input id="space" value={workspace} onChange={(e) => setWorkspace(e.target.value)} required maxLength={80} /></Field>
-                  <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!name.trim() || !workspace.trim()}>Open my space</Button>
+                  <Button type="submit" size="xl" className="w-full" loading={busy} disabled={!name.trim() || !workspace.trim()}>Open my space</Button>
                 </form>
               )}
               <button type="button" onClick={() => setJoining(!joining)} disabled={busy} className="mt-4 h-11 rounded-lg text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -110,8 +107,6 @@ export default function WelcomePage() {
               </button>
             </div>
           )}
-        </div>
-      </main>
-    </div>
+    </SplitScreen>
   );
 }

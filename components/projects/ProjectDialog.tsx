@@ -6,12 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, fieldClass } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { COLORS } from '@/lib/colors';
 import { createClient } from '@/lib/db/client';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
 import type { Project } from '@/types';
 
-const COLORS = { Blue: '#106CD8', Teal: '#0D9588', Amber: '#B7791F', Violet: '#7C4DDB', Red: '#C8322B', Slate: '#53617A' };
 
 /** Creates a project, or edits the one it is given. */
 export function ProjectDialog({ open, project, onClose, onSaved }: { open: boolean; project?: Project | null; onClose: () => void; onSaved: (p: Project) => void }) {
@@ -48,9 +48,9 @@ export function ProjectDialog({ open, project, onClose, onSaved }: { open: boole
             <legend className="mb-1.5 text-sm font-semibold">Color</legend>
             <div className="flex gap-1">
               {Object.entries(COLORS).map(([label, value]) => (
-                <label key={value} title={label} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+                <label key={value} title={label} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
                   <input type="radio" name="project-color" className="sr-only" checked={color === value} onChange={() => setColor(value)} aria-label={label} />
-                  <span className={cn('h-6 w-6 rounded-md', color === value && 'ring-2 ring-foreground ring-offset-2 ring-offset-card')} style={{ background: value }} />
+                  <span className={cn('h-8 w-8 rounded-[10px]', color === value && 'ring-2 ring-foreground ring-offset-2 ring-offset-popover')} style={{ background: value }} />
                 </label>
               ))}
             </div>

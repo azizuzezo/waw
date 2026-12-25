@@ -5,13 +5,14 @@ import { notFound, useParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { ToolOutput } from '@/components/tools/ToolOutput';
+import { Block } from '@/components/ui/block';
 import { Button } from '@/components/ui/button';
 import { Field, fieldClass, selectClass } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, errorText, timezone } from '@/lib/client/api';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
-import { findTool, type ToolResult } from '@/lib/tools/registry';
+import { findTool, TOOL_CATEGORIES, type ToolResult } from '@/lib/tools/registry';
 
 export default function ToolPage() {
   const { tool: id } = useParams<{ tool: string }>();
@@ -47,34 +48,34 @@ export default function ToolPage() {
 
   return (
     <div>
-      <Link href={`/${currentWorkspace?.slug}/tools`} className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <Link href={`/${currentWorkspace?.slug}/tools`} className="-ml-2 inline-flex h-11 items-center gap-2 rounded-xl px-2 font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <ArrowLeft className="h-4 w-4" aria-hidden /> All tools
       </Link>
-      <div className="mt-3 grid grid-cols-1 items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-        <form onSubmit={run} className="space-y-5">
+      <div className="mt-2 grid grid-cols-1 items-stretch gap-3 pb-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <Block tone={TOOL_CATEGORIES.find((c) => c.id === tool.category)!.tone} order={0}><form onSubmit={run} className="space-y-5">
           <div>
-            <h1 className="text-[1.625rem] font-bold leading-tight">{tool.name}</h1>
-            <p className="mt-1.5 text-[15px] text-muted-foreground">{tool.description}</p>
+            <h1 className="display text-[2.5rem] sm:text-[3.25rem]">{tool.name}</h1>
+            <p className="mt-3 pb-3 text-[17px] leading-snug text-muted-foreground">{tool.description}</p>
           </div>
           {tool.fields.map((f) => {
             const props = { id: `tool-${f.id}`, value: input[f.id], onChange: (e: { target: { value: string } }) => setInput((v) => ({ ...v, [f.id]: e.target.value })) };
             return (
               <Field key={f.id} label={f.label} htmlFor={props.id} optional={f.optional}>
-                {f.kind === 'long' ? <textarea {...props} rows={4} maxLength={20_000} placeholder={f.placeholder} className={`${fieldClass} grow max-h-96 min-h-28 text-[15px] leading-relaxed`} />
+                {f.kind === 'long' ? <textarea {...props} rows={4} maxLength={20_000} placeholder={f.placeholder} className={`${fieldClass} grow max-h-96 min-h-32 text-[17px] leading-snug`} />
                   : f.kind === 'choice' ? <select {...props} className={selectClass}>{f.options!.map((o) => <option key={o}>{o}</option>)}</select>
                   : <Input {...props} type={f.kind === 'date' ? 'date' : 'text'} maxLength={500} placeholder={f.placeholder} />}
               </Field>
             );
           })}
-          <Button type="submit" size="lg" loading={busy} disabled={!ready} className="w-full sm:w-auto">{busy ? 'Working on it' : result ? 'Do it again' : tool.action}</Button>
-        </form>
+          <Button type="submit" size="xl" loading={busy} disabled={!ready} className="w-full sm:w-auto">{busy ? 'Working on it' : result ? 'Do it again' : tool.action}</Button>
+        </form></Block>
 
-        <section ref={output} aria-label="Result" aria-live="polite" aria-busy={busy} className="scroll-mt-4 rounded-2xl bg-muted p-5 sm:p-7 lg:min-h-[24rem]">
+        <section ref={output} aria-label="Result" aria-live="polite" aria-busy={busy} className="tone-fog scroll-mt-4 rounded-3xl p-5 sm:rounded-4xl sm:p-7 lg:min-h-[32rem]">
           {busy ? (
             <div className="space-y-3"><Skeleton className="h-4 w-11/12 bg-border" /><Skeleton className="h-4 w-4/5 bg-border" /><Skeleton className="h-4 w-10/12 bg-border" /><Skeleton className="h-4 w-1/2 bg-border" /></div>
           ) : error ? <p role="alert" className="text-[15px]">{error}</p>
             : result ? <ToolOutput key={runs} result={result} title={tool.name} />
-            : <p className="text-[15px] text-muted-foreground">{tool.fields.length ? 'Your result shows up here. It is not saved until you save it.' : 'Uses the open tasks assigned to you, or to nobody.'}</p>}
+            : <p className="max-w-md text-2xl font-bold leading-tight tracking-[-0.03em] text-muted-foreground">{tool.fields.length ? 'Your result shows up here. It is not saved until you save it.' : 'Uses the open tasks assigned to you, or to nobody.'}</p>}
         </section>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CopyButton } from '@/components/tools/ToolOutput';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Block } from '@/components/ui/block';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, selectClass } from '@/components/ui/field';
@@ -90,46 +91,56 @@ export default function TeamPage() {
   const nameOf = (m: WorkspaceMember) => m.profile?.full_name || m.profile?.email || 'Teammate';
 
   return (
-    <div className="max-w-3xl">
-      <PageHeader title="Team" description={`People who share ${currentWorkspace?.name ?? 'this workspace'}.`} actions={isAdmin && <Button onClick={() => setOpen(true)}><Plus aria-hidden /> Invite someone</Button>} />
-      {failed && !members && <p role="alert" className="rounded-xl bg-muted p-5 text-sm">The team could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
-      {!members && !failed && <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>}
+    <div className="pb-3">
+      <PageHeader title="Team" description={`People who share ${currentWorkspace?.name ?? 'this workspace'}.`} />
+      {failed && !members && <p role="alert" className="rounded-3xl bg-muted p-6">The team could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
+      {!members && !failed && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-64 rounded-4xl" />)}</div>}
       {members && (
-        <ul className="divide-y border-y">
-          {members.map((m) => {
-            const here = m.user_id === currentUser?.id || online.some((o) => o.userId === m.user_id);
-            const editable = isAdmin && m.role !== 'owner' && m.user_id !== currentUser?.id;
+        <ul className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(19rem,1fr))] sm:gap-4">
+          {members.map((m, i) => {
+            const me = m.user_id === currentUser?.id;
+            const here = me || online.some((o) => o.userId === m.user_id);
+            const editable = isAdmin && m.role !== 'owner' && !me;
             return (
-              <li key={m.id} className="flex items-center gap-3 py-3">
-                <span className="relative">
-                  <Avatar className="h-10 w-10"><AvatarImage src={m.profile?.avatar_url || ''} alt="" /><AvatarFallback className="text-sm">{getInitials(nameOf(m))}</AvatarFallback></Avatar>
-                  {here && <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background bg-primary"><span className="sr-only">Online</span></span>}
-                </span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{nameOf(m)}{m.user_id === currentUser?.id && ' (you)'}</span><span className="block truncate text-sm text-muted-foreground">{m.profile?.email}</span></span>
-                {editable ? (
-                  <>
-                    <select aria-label={`Role of ${nameOf(m)}`} value={m.role} onChange={(e) => changeRole(m, e.target.value as WorkspaceRole)} className={cn(selectClass, 'w-28')}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-                    <Button size="icon" variant="ghost" aria-label={`Remove ${nameOf(m)}`} onClick={() => setRemoving(m)}><Trash2 aria-hidden /></Button>
-                  </>
-                ) : <span className="text-sm capitalize text-muted-foreground">{m.role}</span>}
-              </li>
+              <Block key={m.id} as="li" tone={me ? 'sun' : 'fog'} order={Math.min(i, 8)} className="flex min-h-64 flex-col">
+                <div className="flex items-start justify-between gap-3">
+                  <Avatar className="h-20 w-20 rounded-3xl"><AvatarImage src={m.profile?.avatar_url || ''} alt="" /><AvatarFallback className="rounded-3xl bg-foreground text-2xl font-extrabold text-background">{getInitials(nameOf(m))}</AvatarFallback></Avatar>
+                  {here && <span className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full bg-[#1E9E6A]" aria-hidden />Here now</span>}
+                </div>
+                <p className="mt-auto truncate pt-6 text-2xl font-extrabold tracking-[-0.035em]">{nameOf(m)}{me && ' (you)'}</p>
+                <p className="truncate text-[15px] text-muted-foreground">{m.profile?.email}</p>
+                <div className="mt-4 flex h-11 items-center gap-1.5">
+                  {editable ? (
+                    <>
+                      <select aria-label={`Role of ${nameOf(m)}`} value={m.role} onChange={(e) => changeRole(m, e.target.value as WorkspaceRole)} className={cn(selectClass, 'w-32')}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                      <Button size="icon" variant="ghost" aria-label={`Remove ${nameOf(m)}`} onClick={() => setRemoving(m)}><Trash2 aria-hidden /></Button>
+                    </>
+                  ) : <span className="font-semibold capitalize">{m.role}</span>}
+                </div>
+              </Block>
             );
           })}
+          {isAdmin && (
+            <Block as="li" tone="blue" order={Math.min(members.length, 8)} className="flex min-h-64 flex-col">
+              <p className="display max-w-[9em] text-4xl">Some things go faster with two.</p>
+              <Button size="lg" className="mt-auto self-start" onClick={() => setOpen(true)}><Plus aria-hidden /> Invite someone</Button>
+            </Block>
+          )}
         </ul>
       )}
       {invites.length > 0 && (
-        <section className="mt-10">
-          <h2 className="text-base font-bold">Waiting for an answer</h2>
-          <ul className="mt-2 divide-y border-y">
+        <Block tone="fog" className="mt-3 sm:mt-4">
+          <h2 className="text-2xl font-extrabold tracking-[-0.035em]">Waiting for an answer</h2>
+          <ul className="mt-2 divide-y-2 divide-border">
             {invites.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
                 <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-medium">{i.email}</span><span className="block text-sm capitalize text-muted-foreground">{i.role}</span></span>
                 <CopyButton text={typeof window === 'undefined' ? '' : `${window.location.origin}/invite/${i.token}`} label="Copy link" />
                 {isAdmin && <Button size="sm" variant="ghost" className="h-9" onClick={() => cancel(i.id)}>Cancel</Button>}
               </li>
             ))}
           </ul>
-        </section>
+        </Block>
       )}
       <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
         <DialogContent className="max-w-md">

@@ -32,20 +32,20 @@ export function ActionCards({ actions, canUndo }: { actions: AssistantAction[]; 
   };
 
   return (
-    <ul className="mt-3 max-w-xl divide-y overflow-hidden rounded-xl border bg-card">
+    <ul className="mt-4 max-w-xl space-y-2">
       {shown.map((action, i) => {
         const kind = KINDS[action.kind];
         return (
-          <li key={`${action.id}-${i}`} className="flex items-center gap-3 px-3.5 py-2.5">
-            <kind.icon className="h-[18px] w-[18px] shrink-0 text-primary" aria-hidden />
+          <li key={`${action.id}-${i}`} className="flex items-center gap-3.5 rounded-2xl bg-[#FFD23F] px-4 py-3 text-[#0E1116]">
+            <kind.icon className="h-5 w-5 shrink-0" aria-hidden />
             <Link href={`/${slug}${action.path}`} className="min-w-0 flex-1 rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="block truncate text-sm font-semibold text-foreground">{action.title}</span>
-              <span className="block text-[13px] text-muted-foreground">
+              <span className="block truncate text-[15px] font-bold">{action.title}</span>
+              <span className="block text-[13px] font-medium text-[#4E3F06]">
                 {kind.label}{action.detail && `, ${action.kind === 'task' ? `due ${whenInText(action.detail, false)}` : whenInText(action.detail)}`}
               </span>
             </Link>
             {canUndo && kind.table && (
-              <button type="button" onClick={() => undo(action)} className="h-9 rounded-lg px-2.5 text-[13px] font-semibold text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <button type="button" onClick={() => undo(action)} className="h-10 rounded-xl px-3 text-sm font-semibold hover:bg-[#F7C423] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Undo
               </button>
             )}

@@ -5,7 +5,9 @@ import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, use
 import { addDays, differenceInCalendarDays, format, isSameMonth, isToday, startOfMonth, startOfWeek } from 'date-fns';
 import { ChevronLeft, ChevronRight, Plus, RefreshCw, Repeat } from 'lucide-react';
 import { toast } from 'sonner';
+import { DayLine } from '@/components/calendar/DayLine';
 import { EventDialog, type EventMember } from '@/components/calendar/EventDialog';
+import { Block } from '@/components/ui/block';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
@@ -13,6 +15,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { HOLIDAYS, occurrencesInRange } from '@/lib/calendar';
 import { whenText } from '@/lib/client/dates';
+import { textOn } from '@/lib/colors';
 import { createClient } from '@/lib/db/client';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
 import { useUIStore } from '@/lib/stores/ui-store';
@@ -38,7 +41,8 @@ export default function CalendarPage() {
   const openTask = useUIStore((s) => s.setTaskDetailOpen);
   const workspaceId = currentWorkspace?.id;
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
-  const [view, setView] = useState<'month' | 'agenda'>('month');
+  const [view, setView] = useState<'day' | 'month' | 'agenda'>('month');
+  const [day, setDay] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; });
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
   const [tasks, setTasks] = useState<DueTask[]>([]);
   const [members, setMembers] = useState<EventMember[]>([]);
@@ -51,6 +55,8 @@ export default function CalendarPage() {
 
   // Month cells are too small to read on a phone.
   useEffect(() => { if (window.innerWidth < 640) setView('agenda'); }, []);
+  const goTo = (next: Date) => { setDay(next); setMonth(startOfMonth(next)); };
+  const step = (by: 1 | -1) => (view === 'day' ? goTo(addDays(day, by)) : setMonth(startOfMonth(addDays(month, by > 0 ? 32 : -1))));
 
   const load = useCallback(async () => {
     if (!workspaceId) return;
@@ -135,49 +141,57 @@ export default function CalendarPage() {
   return (
     <div>
       <PageHeader
-        title="Calendar"
+        title={view === 'day' ? <span aria-live="polite">{isToday(day) ? 'Today' : format(day, 'EEEE')}<span className="text-muted-foreground">, {format(day, 'd MMMM')}</span></span>
+          : <span aria-live="polite">{format(month, 'MMMM')} <span className="text-muted-foreground">{format(month, 'yyyy')}</span></span>}
         actions={
           <>
-            {google === null && process.env.NEXT_PUBLIC_GOOGLE_CALENDAR && <Button asChild variant="outline"><a href={`/api/google/connect?workspace=${currentWorkspace?.slug}`}>Connect Google Calendar</a></Button>}
-            {google && (
-              <>
-                <Button variant="outline" onClick={sync} loading={syncing} title={google.google_email ?? undefined}><RefreshCw aria-hidden /> Sync Google</Button>
-                <Button variant="ghost" onClick={disconnect}>Disconnect</Button>
-              </>
-            )}
-            <Button onClick={() => setDialog({ event: null, day: null })}><Plus aria-hidden /> New event</Button>
+            <Segmented id="calendar" value={view} onChange={(v) => { setView(v); if (v === 'day' && !isSameMonth(day, month)) setDay(month); }} options={[{ value: 'day', label: 'Day' }, { value: 'month', label: 'Month' }, { value: 'agenda', label: 'List' }]} />
+            <div className="flex gap-1">
+              <Button variant="secondary" size="icon" aria-label={view === 'day' ? 'Previous day' : 'Previous month'} onClick={() => step(-1)}><ChevronLeft aria-hidden /></Button>
+              <Button variant="secondary" onClick={() => goTo(new Date(new Date().setHours(0, 0, 0, 0)))}>Today</Button>
+              <Button variant="secondary" size="icon" aria-label={view === 'day' ? 'Next day' : 'Next month'} onClick={() => step(1)}><ChevronRight aria-hidden /></Button>
+            </div>
+            <Button onClick={() => setDialog({ event: null, day: view === 'day' ? day : null })}><Plus aria-hidden /> New event</Button>
           </>
         }
       />
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="icon" aria-label="Previous month" className="-ml-2.5" onClick={() => setMonth(startOfMonth(addDays(month, -1)))}><ChevronLeft aria-hidden /></Button>
-        <h2 className="min-w-40 text-center text-lg font-bold" aria-live="polite">{format(month, 'MMMM yyyy')}</h2>
-        <Button variant="ghost" size="icon" aria-label="Next month" onClick={() => setMonth(startOfMonth(addDays(month, 32)))}><ChevronRight aria-hidden /></Button>
-        <Button variant="ghost" size="sm" onClick={() => setMonth(startOfMonth(new Date()))}>This month</Button>
-        <Segmented id="calendar" className="ml-auto" value={view} onChange={setView} options={[{ value: 'month', label: 'Month' }, { value: 'agenda', label: 'List' }]} />
-      </div>
+      {(google || (google === null && process.env.NEXT_PUBLIC_GOOGLE_CALENDAR)) && (
+        <div className="-mt-3 mb-5 flex flex-wrap gap-2">
+          {google === null && <Button asChild variant="outline"><a href={`/api/google/connect?workspace=${currentWorkspace?.slug}`}>Connect Google Calendar</a></Button>}
+          {google && (
+            <>
+              <Button variant="outline" onClick={sync} loading={syncing} title={google.google_email ?? undefined}><RefreshCw aria-hidden /> Sync Google</Button>
+              <Button variant="ghost" onClick={disconnect}>Disconnect</Button>
+            </>
+          )}
+        </div>
+      )}
 
-      {failed && !events && <p role="alert" className="rounded-xl bg-muted p-5 text-sm">The calendar could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
-      {!events && !failed && <Skeleton className="h-[34rem] rounded-2xl" />}
+      {failed && !events && <p role="alert" className="rounded-3xl bg-muted p-6">The calendar could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
+      {!events && !failed && <Skeleton className="h-[38rem] rounded-4xl" />}
 
+      {events && view === 'day' && (
+        <DayLine day={day} entries={byDay.get(dayKey(day)) ?? []} due={tasks.filter((t) => t.due_date === dayKey(day) && !t.completed_at)}
+          onOpen={(event) => setDialog({ event, day: null })} onAdd={(at) => setDialog({ event: null, day: at })} onTask={(id) => openTask(true, id)} />
+      )}
       {events && view === 'month' && (
         <DndContext sensors={sensors} onDragStart={(e) => setDragging(e.active.data.current as Entry)} onDragCancel={() => setDragging(null)} onDragEnd={drop}>
-          <div className="overflow-hidden rounded-2xl border">
-            <div className="grid grid-cols-7 border-b bg-muted text-[13px] font-semibold text-muted-foreground" aria-hidden>
-              {days.slice(0, 7).map((d) => <div key={+d} className="px-1.5 py-2 text-center sm:px-2.5 sm:text-left"><span className="sm:hidden">{format(d, 'EEEEE')}</span><span className="hidden sm:inline">{format(d, 'EEE')}</span></div>)}
+          <div>
+            <div className="grid grid-cols-7 gap-1.5 text-[15px] font-bold" aria-hidden>
+              {days.slice(0, 7).map((d) => <div key={+d} className="px-1.5 pb-2 text-center sm:px-3 sm:text-left"><span className="sm:hidden">{format(d, 'EEEEE')}</span><span className="hidden sm:inline">{format(d, 'EEE')}</span></div>)}
             </div>
-            <div className="grid grid-cols-7">
-              {days.map((day, i) => {
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+              {days.map((day) => {
                 const key = dayKey(day);
                 const entries = byDay.get(key) ?? [];
                 const due = tasks.filter((t) => t.due_date === key && !t.completed_at);
                 return (
-                  <Day key={key} id={key} muted={!isSameMonth(day, month)} className={cn(i % 7 !== 6 && 'border-r', i < days.length - 7 && 'border-b')}>
+                  <Day key={key} id={key} outside={!isSameMonth(day, month)} today={isToday(day)}>
                     <button
                       type="button" onClick={() => setDialog({ event: null, day })} aria-label={`Add an event on ${format(day, 'd MMMM')}`}
                       className={cn('group/day flex w-full items-center gap-1.5 rounded text-left', FOCUS)}
                     >
-                      <span className={cn('flex h-7 min-w-7 items-center justify-center rounded-md text-[13px] font-semibold tabular-nums group-hover/day:bg-accent', isToday(day) && 'bg-mark text-mark-foreground group-hover/day:bg-mark', HOLIDAYS[key] && !isToday(day) && 'text-destructive')}>{format(day, 'd')}</span>
+                      <span className={cn('px-1 text-lg font-extrabold leading-8 tabular-nums tracking-[-0.03em] decoration-2 underline-offset-4 group-hover/day:underline sm:text-xl', HOLIDAYS[key] && !isToday(day) && 'text-destructive')}>{format(day, 'd')}</span>
                       {HOLIDAYS[key] && <span className="hidden truncate text-xs text-muted-foreground md:inline">{HOLIDAYS[key]}</span>}
                     </button>
                     {entries.slice(0, 3).map((entry) => <Chip key={entry.key} entry={entry} onOpen={() => setDialog({ event: entry.event, day: null })} />)}
@@ -186,13 +200,13 @@ export default function CalendarPage() {
                         <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] border-[1.5px] border-current" aria-hidden /><span className="truncate">{t.title}</span>
                       </button>
                     ))}
-                    {entries.length + due.length > 5 && <button type="button" onClick={() => setView('agenda')} className={cn('rounded px-1 text-xs font-semibold text-primary hover:underline', FOCUS)}>More</button>}
+                    {entries.length + due.length > 5 && <button type="button" onClick={() => { setDay(day); setView('day'); }} className={cn('rounded px-1 text-xs font-semibold text-primary hover:underline', FOCUS)}>See all</button>}
                   </Day>
                 );
               })}
             </div>
           </div>
-          <DragOverlay>{dragging && <div className="rounded-md px-2 py-1 text-xs font-semibold text-white" style={{ background: dragging.event.color }}>{dragging.event.title}</div>}</DragOverlay>
+          <DragOverlay>{dragging && <div className="rotate-2 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold shadow-2xl" style={{ background: dragging.event.color, color: textOn(dragging.event.color) }}>{dragging.event.title}</div>}</DragOverlay>
         </DndContext>
       )}
       {events && view === 'agenda' && <Agenda month={month} events={events} tasks={tasks} onEvent={(event) => setDialog({ event, day: null })} onTask={(id) => openTask(true, id)} />}
@@ -202,9 +216,9 @@ export default function CalendarPage() {
   );
 }
 
-function Day({ id, muted, className, children }: { id: string; muted: boolean; className?: string; children: React.ReactNode }) {
+function Day({ id, outside, today, children }: { id: string; outside: boolean; today: boolean; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id });
-  return <div ref={setNodeRef} className={cn('min-h-24 min-w-0 space-y-0.5 p-1 sm:min-h-28 sm:p-1.5', muted && 'bg-muted/60 text-muted-foreground', isOver && 'bg-accent', className)}>{children}</div>;
+  return <div ref={setNodeRef} className={cn('min-h-24 min-w-0 space-y-1 rounded-xl p-1 sm:min-h-32 sm:rounded-2xl sm:p-2', today ? 'tone-sun' : outside ? 'text-muted-foreground opacity-60' : 'tone-fog', isOver && 'ring-2 ring-foreground')}>{children}</div>;
 }
 
 function Chip({ entry, onOpen }: { entry: Entry; onOpen: () => void }) {
@@ -214,10 +228,10 @@ function Chip({ entry, onOpen }: { entry: Entry; onOpen: () => void }) {
   return (
     <button
       ref={setNodeRef} {...attributes} {...listeners} type="button" role="button" onClick={onOpen} title={event.title}
-      className={cn('flex min-h-6 w-full items-center gap-1 rounded-md px-1.5 text-left text-xs font-semibold text-foreground', FOCUS, isDragging && 'opacity-40')}
-      style={{ background: `color-mix(in srgb, ${event.color} 18%, var(--card))` }}
+      className={cn('flex min-h-7 w-full items-center gap-1.5 rounded-lg px-2 text-left text-[13px] font-semibold', FOCUS, isDragging && 'opacity-40')}
+      style={{ background: event.color, color: textOn(event.color) }}
     >
-      {!event.all_day && <span className="hidden shrink-0 font-medium tabular-nums text-muted-foreground lg:inline">{format(new Date(event.start_at), 'HH:mm')}</span>}
+      {!event.all_day && <span className="hidden shrink-0 font-medium tabular-nums xl:inline">{format(new Date(event.start_at), 'HH:mm')}</span>}
       <span className="truncate">{event.title}</span>
     </button>
   );
@@ -239,21 +253,21 @@ function Agenda({ month, events, tasks, onEvent, onTask }: {
   const days = [...new Set(rows.map((r) => r.day))];
   if (!rows.length) return <EmptyState title={`Nothing in ${format(month, 'MMMM')}`} description="Events and tasks with a due date are listed here." />;
   return (
-    <div className="max-w-3xl divide-y border-y">
-      {days.map((day) => (
-        <section key={day} className="grid gap-x-6 py-4 sm:grid-cols-[9rem_1fr]">
-          <h3 className="pt-1 text-sm font-semibold">{isToday(new Date(`${day}T00:00`)) ? <span className="marker">Today</span> : whenText(day, false)}</h3>
-          <ul>
+    <div className="grid gap-3 sm:gap-4">
+      {days.map((day, i) => (
+        <Block key={day} tone={isToday(new Date(`${day}T00:00`)) ? 'sun' : 'fog'} order={Math.min(i, 8)} className="grid gap-x-8 gap-y-2 sm:grid-cols-[13rem_1fr]">
+          <h3 className="text-2xl font-extrabold tracking-[-0.035em]">{whenText(day, false)}</h3>
+          <ul className="divide-y-2 divide-border">
             {rows.filter((r) => r.day === day).map((r) => (
               <li key={r.key}>
-                <button type="button" onClick={r.open} className={cn('group flex w-full items-start gap-3 rounded-lg py-1.5 text-left', FOCUS)}>
-                  <span className={cn('mt-1.5 h-3 w-3 shrink-0 rounded-[4px]', !r.color && 'border-2 border-muted-foreground')} style={r.color ? { background: r.color } : undefined} aria-hidden />
-                  <span className="min-w-0"><span className="block break-words text-[15px] font-medium group-hover:text-primary">{r.title}{r.repeat && <Repeat className="ml-1.5 inline h-3.5 w-3.5 text-muted-foreground" aria-label="Repeats" />}</span><span className="block text-[13px] text-muted-foreground">{r.detail}</span></span>
+                <button type="button" onClick={r.open} className={cn('group flex w-full items-start gap-3.5 rounded-lg py-2.5 text-left', FOCUS)}>
+                  <span className={cn('mt-0.5 h-5 w-5 shrink-0 rounded-[7px]', !r.color && 'border-2 border-current')} style={r.color ? { background: r.color } : undefined} aria-hidden />
+                  <span className="min-w-0"><span className="block break-words text-[17px] font-semibold leading-snug decoration-2 underline-offset-4 group-hover:underline">{r.title}{r.repeat && <Repeat className="ml-1.5 inline h-3.5 w-3.5" aria-label="Repeats" />}</span><span className="block text-sm text-muted-foreground">{r.detail}</span></span>
                 </button>
               </li>
             ))}
           </ul>
-        </section>
+        </Block>
       ))}
     </div>
   );

@@ -6,6 +6,8 @@
 
 ## What it does
 
+**Today.** One task in large type, with the reason it comes first. Press start and the whole screen becomes a five-minute clock and one small step. Next to it: the rest of the day, the closest deadline counted in days, and what this month cost.
+
 **Ask Waw.** One box for everything: "remind me to pay the electricity bill tomorrow at 9", "I have to renew my passport and call mom", "when does my lease end?". It adds tasks, reminders, events and notes, finishes tasks, and answers from your own documents. The same conversation continues on WhatsApp.
 
 **Documents.** Take a photo of a bill, receipt, lease, ID or handwritten note. Waw names and files it, pulls out the amount, details and dates, and offers a reminder before each one. You can ask a document a question, turn it into tasks, download its tables as CSV, and see what your receipts add up to each month. Papers are private until you share them.

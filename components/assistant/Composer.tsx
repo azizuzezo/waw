@@ -20,7 +20,7 @@ export function Composer({ onSend, busy, placeholder, autoFocus, className }: {
   return (
     <form
       onSubmit={(e) => { e.preventDefault(); void send(); }}
-      className={cn('flex items-end gap-1 rounded-xl border-2 border-input bg-background p-1.5 transition-colors focus-within:border-primary', className)}
+      className={cn('flex items-end gap-1 rounded-[1.25rem] border-2 border-transparent bg-secondary p-2 transition-colors focus-within:border-primary', className)}
     >
       <textarea
         aria-label="Message to Waw" value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={8000}
@@ -29,12 +29,12 @@ export function Composer({ onSend, busy, placeholder, autoFocus, className }: {
           // While an input method is composing, Enter picks a word.
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); }
         }}
-        className="grow max-h-48 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2 text-[15px] leading-6 text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+        className="grow max-h-48 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-[17px] leading-6 text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-none"
       />
       <MicButton disabled={busy} onText={(said) => setText((t) => (t ? `${t} ${said}` : said))} />
       <button
         type="submit" disabled={busy || !text.trim()} aria-label="Send"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:bg-muted disabled:text-muted-foreground"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
       >
         {busy ? <Spinner label="Waw is working" /> : <ArrowUp className="h-5 w-5" aria-hidden />}
       </button>

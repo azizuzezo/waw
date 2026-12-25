@@ -1,11 +1,11 @@
 /** The assistant's ready-made tools. Prompts live in ./prompts (server only). */
 export const TOOL_CATEGORIES = [
-  { id: 'plan', name: 'Plan and start', hint: 'Turn a vague thing into a first step' },
-  { id: 'write', name: 'Write', hint: 'Messages, replies and translations' },
-  { id: 'understand', name: 'Understand', hint: 'Make long or hard text short and clear' },
-  { id: 'decide', name: 'Decide and check', hint: 'Compare options, spot scams' },
-  { id: 'home', name: 'Home and study', hint: 'Meals, trips and exams' },
-  { id: 'business', name: 'Small business', hint: 'Sell, follow up and get paid' },
+  { id: 'plan', tone: 'blue', name: 'Plan and start', hint: 'Turn a vague thing into a first step' },
+  { id: 'write', tone: 'sun', name: 'Write', hint: 'Messages, replies and translations' },
+  { id: 'understand', tone: 'mint', name: 'Understand', hint: 'Make long or hard text short and clear' },
+  { id: 'decide', tone: 'coral', name: 'Decide and check', hint: 'Compare options, spot scams' },
+  { id: 'home', tone: 'fog', name: 'Home and study', hint: 'Meals, trips and exams' },
+  { id: 'business', tone: 'ink', name: 'Small business', hint: 'Sell, follow up and get paid' },
 ] as const;
 
 export type ToolCategory = (typeof TOOL_CATEGORIES)[number]['id'];

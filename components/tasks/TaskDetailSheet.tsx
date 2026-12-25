@@ -629,9 +629,9 @@ export function TaskDetailSheet() {
               <SheetTitle className="sr-only">Task {taskRef(task.task_number)}</SheetTitle>
               <textarea
                 aria-label="Title" value={title} rows={1} maxLength={300} onChange={(e) => setTitle(e.target.value.replace(/\n/g, ' '))}
-                className="grow -mx-2 mt-4 w-[calc(100%+1rem)] resize-none rounded-lg bg-transparent px-2 py-1 text-xl font-bold leading-snug tracking-tight outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                className="grow -mx-2 mt-4 w-[calc(100%+1rem)] resize-none rounded-xl bg-transparent px-2 py-1 text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
               />
-              <SheetDescription className="mt-1 text-[13px]">
+              <SheetDescription className="mt-2 text-[15px]">
                 {taskRef(task.task_number)} by {task.creator?.full_name || task.creator?.email || 'someone'}, changed {formatRelativeTime(task.updated_at)}
               </SheetDescription>
             </header>
@@ -655,7 +655,7 @@ export function TaskDetailSheet() {
             </div>
 
             <section>
-              <h3 className="mb-1.5 text-sm font-semibold">Description</h3>
+              <h3 className="mb-2 text-xl font-extrabold tracking-[-0.03em]">Description</h3>
               <RichTextEditor key={`desc-${task.id}`} content={task.description ?? null} placeholder="What does done look like?" onChange={(value) => { descriptionRef.current = value; }} mentionUsers={mentionUsers} className="text-[15px]" />
               <Button onClick={handleSave} loading={saving} className="mt-4">Save changes</Button>
             </section>
@@ -664,7 +664,7 @@ export function TaskDetailSheet() {
 
             <section>
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold">Also working on this</h3>
+                <h3 className="text-xl font-extrabold tracking-[-0.03em]">Also working on this</h3>
                 <Button type="button" size="sm" variant="ghost" className="-mr-3 h-9" onClick={() => setAddCollabOpen(true)}><Plus aria-hidden /> Add someone</Button>
               </div>
               {collaborators.length === 0 ? <p className="text-sm text-muted-foreground">Nobody else yet.</p> : (
@@ -682,7 +682,7 @@ export function TaskDetailSheet() {
 
             <section>
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold">Files</h3>
+                <h3 className="text-xl font-extrabold tracking-[-0.03em]">Files</h3>
                 <Button type="button" variant="ghost" size="sm" className="-mr-3 h-9" onClick={() => fileInputRef.current?.click()} loading={uploading}><Plus aria-hidden /> Attach a file</Button>
                 <input ref={fileInputRef} type="file" className="hidden" onChange={handleUploadAttachment} />
               </div>
@@ -702,7 +702,7 @@ export function TaskDetailSheet() {
             </section>
 
             <section>
-              <h3 className="text-sm font-semibold">Comments</h3>
+              <h3 className="text-xl font-extrabold tracking-[-0.03em]">Comments</h3>
               <ul className="mt-2 space-y-4">
                 {comments.map((c) => (
                   <li key={c.id} className="flex gap-3">
@@ -770,9 +770,9 @@ function Unstuck({ task }: { task: Task }) {
       setBusy(false);
     }
   };
-  if (result) return <section aria-live="polite" className="rounded-2xl bg-muted p-5"><p className="mb-4 text-[15px]">{result.intro}</p><StepList items={result.items} /></section>;
+  if (result) return <section aria-live="polite" className="tone-sun rounded-3xl p-5"><p className="mb-4 text-[15px]">{result.intro}</p><StepList items={result.items} /></section>;
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-muted px-5 py-4">
+    <section className="flex flex-wrap items-center justify-between gap-3 tone-sun rounded-3xl px-5 py-4">
       <p className="text-sm"><span className="font-semibold">Not getting to it?</span> <span className="text-muted-foreground">Get a first step that takes five minutes.</span></p>
       <Button type="button" variant="outline" size="sm" className="h-9" onClick={ask} loading={busy}>Find my first step</Button>
     </section>

@@ -57,11 +57,11 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
       aria-label={state === 'recording' ? 'Stop and use what I said' : 'Speak instead of typing'}
       title={state === 'recording' ? 'Stop' : 'Speak (English and Indian languages)'}
       className={cn(
-        'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
-        state === 'recording' ? 'bg-destructive text-destructive-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
+        state === 'recording' ? 'bg-destructive text-destructive-foreground' : 'text-foreground hover:bg-accent',
       )}
     >
-      {state === 'reading' ? <Spinner label="Turning speech into text" /> : state === 'recording' ? <Square className="h-4 w-4 fill-current" aria-hidden /> : <Mic className="h-[18px] w-[18px]" aria-hidden />}
+      {state === 'reading' ? <Spinner label="Turning speech into text" /> : state === 'recording' ? <Square className="h-4 w-4 fill-current" aria-hidden /> : <Mic className="h-5 w-5" aria-hidden />}
     </button>
   );
 }

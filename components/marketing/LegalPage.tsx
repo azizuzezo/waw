@@ -11,14 +11,14 @@ export function LegalPage({ prefix, updated }: { prefix: 'privacy' | 'terms'; up
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <MarketingHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-10 sm:px-6 sm:pt-16">
-        <h1 className="text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">{t(`${prefix}Title`)}</h1>
+      <main className="mx-auto w-full max-w-[92rem] flex-1 px-4 pb-24 pt-10 sm:px-8 sm:pt-16">
+        <h1 className="text-5xl display sm:text-7xl lg:text-[5.5rem]">{t(`${prefix}Title`)}</h1>
         <p className="mt-4 max-w-2xl text-[17px] leading-relaxed">{t(`${prefix}Intro`)}</p>
         <p className="mt-2 text-sm text-muted-foreground">Last updated {updated}</p>
         <div className="mt-12 max-w-2xl space-y-10">
           {sections.map((key) => (
             <section key={key}>
-              <h2 className="text-xl font-bold">{t(`${key}Title`)}</h2>
+              <h2 className="text-2xl font-extrabold tracking-[-0.035em]">{t(`${key}Title`)}</h2>
               {[1, 2, 3].map((n) => `${key}Body${n}`).filter((body) => t(body) !== body).map((body) => <p key={body} className="mt-3 leading-relaxed">{t(body)}</p>)}
             </section>
           ))}

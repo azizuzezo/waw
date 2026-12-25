@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { daysUntil } from '@/lib/client/dates';
+import { textOn } from '@/lib/colors';
 import { createClient } from '@/lib/db/client';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
 import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
@@ -45,16 +46,20 @@ export default function ProjectsPage() {
     const mine = tasks.filter((t) => t.project_id === p.id);
     const done = mine.filter((t) => doneKeys.has(t.status)).length;
     const late = mine.filter((t) => !doneKeys.has(t.status) && t.due_date && daysUntil(t.due_date) < 0).length;
+    const share = mine.length ? done / mine.length : 0;
     return (
-      <li key={p.id}>
-        <Link href={`/${currentWorkspace?.slug}/projects/${p.id}`} className="group grid items-center gap-x-8 gap-y-2 rounded py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[1fr_15rem]">
-          <span className="flex min-w-0 items-start gap-3">
-            <span className="mt-1.5 h-3.5 w-3.5 shrink-0 rounded-[4px]" style={{ background: p.color }} aria-hidden />
-            <span className="min-w-0"><span className="block truncate text-base font-semibold group-hover:text-primary">{p.name}</span>{p.description && <span className="block truncate text-sm text-muted-foreground">{p.description}</span>}</span>
-          </span>
-          <span className="pl-[1.625rem] sm:pl-0">
-            <span className="flex justify-between text-[13px] text-muted-foreground"><span>{mine.length ? `${done} of ${mine.length} done` : 'No tasks yet'}</span>{late > 0 && <span className="font-semibold text-destructive">{late} late</span>}</span>
-            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: mine.length ? `${(done / mine.length) * 100}%` : 0 }} /></span>
+      <li key={p.id} className="rise">
+        <Link
+          href={`/${currentWorkspace?.slug}/projects/${p.id}`} style={{ background: p.color, color: textOn(p.color) }}
+          className="relative flex min-h-72 flex-col overflow-hidden rounded-3xl p-5 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:rounded-4xl sm:p-7"
+        >
+          {/* The colour fills up as tasks get done. */}
+          <span aria-hidden className="absolute inset-y-0 left-0 bg-black/15 transition-[width] duration-700" style={{ width: `${share * 100}%` }} />
+          <span className="display relative break-words text-[2.25rem] sm:text-[2.75rem]">{p.name}</span>
+          {p.description && <span className="relative mt-3 line-clamp-2 text-[17px] leading-snug">{p.description}</span>}
+          <span className="relative mt-auto flex items-end justify-between gap-4 pt-8">
+            <span className="text-lg font-bold">{mine.length ? `${done} of ${mine.length} done` : 'No tasks yet'}{late > 0 && <span className="block">{late} late</span>}</span>
+            {mine.length > 0 && <span className="display text-6xl tabular-nums">{Math.round(share * 100)}<span className="text-3xl">%</span></span>}
           </span>
         </Link>
       </li>
@@ -65,12 +70,12 @@ export default function ProjectsPage() {
 
   return (
     <div>
-      <PageHeader title="Projects" actions={<Button onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button>} />
-      {failed && !projects && <p role="alert" className="rounded-xl bg-muted p-5 text-sm">Projects could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
-      {!projects && !failed && <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>}
+      <PageHeader title="Projects" actions={<Button size="lg" onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button>} />
+      {failed && !projects && <p role="alert" className="rounded-3xl bg-muted p-6">Projects could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
+      {!projects && !failed && <div className="grid gap-3 pb-3 sm:grid-cols-[repeat(auto-fit,minmax(21rem,1fr))] sm:gap-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 rounded-4xl" />)}</div>}
       {projects && active.length === 0 && <EmptyState title="No projects yet" description="Group tasks that belong together, like a house move or a product launch." action={<Button onClick={() => setCreating(true)}>Create a project</Button>} />}
-      {active.length > 0 && <ul className="divide-y border-y">{active.map(row)}</ul>}
-      {archived.length > 0 && <details className="mt-8"><summary className="w-fit rounded text-sm font-semibold text-muted-foreground hover:text-foreground">Archived ({archived.length})</summary><ul className="mt-2 divide-y border-y">{archived.map(row)}</ul></details>}
+      {active.length > 0 && <ul className="grid gap-3 pb-3 sm:grid-cols-[repeat(auto-fit,minmax(21rem,1fr))] sm:gap-4">{active.map(row)}</ul>}
+      {archived.length > 0 && <details className="mt-8"><summary className="w-fit rounded-lg text-lg font-bold">Archived ({archived.length})</summary><ul className="mt-4 grid gap-3 pb-3 sm:grid-cols-[repeat(auto-fit,minmax(21rem,1fr))] sm:gap-4">{archived.map(row)}</ul></details>}
       <ProjectDialog open={creating} onClose={() => setCreating(false)} onSaved={(p) => setProjects((prev) => [...(prev ?? []), p])} />
     </div>
   );

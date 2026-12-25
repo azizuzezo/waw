@@ -25,15 +25,15 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={isDark ? 'Use light theme' : 'Use dark theme'}
       title={isDark ? 'Light theme' : 'Dark theme'}
       className={cn(
-        'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ',
-        'text-muted-foreground transition-all duration-150 active:scale-95',
-        'hover:bg-accent hover:text-foreground',
+        'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl',
+        'text-foreground transition-all duration-150 active:scale-95',
+        'hover:bg-accent',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         className
       )}
     >
       {mounted ? (
-        isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />
+        isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />
       ) : (
         <span className="h-4 w-4" aria-hidden="true" />
       )}

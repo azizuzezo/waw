@@ -1,35 +1,12 @@
-import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-interface EmptyStateProps {
-  icon?: LucideIcon;
-  title: string;
-  description?: string;
-  action?: React.ReactNode;
-  className?: string;
-}
-
-/**
- * Shared empty-state pattern so "no data" screens look consistent everywhere.
- */
-export function EmptyState({ icon: Icon, title, description, action, className }: EmptyStateProps) {
+/** What a page says when there is nothing in it yet. */
+export function EmptyState({ title, description, action, className }: { title: string; description?: string; action?: React.ReactNode; className?: string }) {
   return (
-    <div
-      className={cn(
-        'flex flex-col items-center justify-center rounded-2xl bg-muted px-6 py-12 text-center',
-        className
-      )}
-    >
-      {Icon && (
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-background text-primary">
-          <Icon className="h-6 w-6" />
-        </div>
-      )}
-      <h3 className="text-base font-semibold text-foreground">{title}</h3>
-      {description && (
-        <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">{description}</p>
-      )}
-      {action && <div className="mt-5">{action}</div>}
+    <div className={cn('tone-fog flex min-h-64 flex-col items-start justify-end rounded-3xl p-6 sm:rounded-4xl sm:p-8', className)}>
+      <h3 className="display max-w-xl text-3xl sm:text-4xl">{title}</h3>
+      {description && <p className="mt-3 max-w-lg text-[17px] leading-snug text-muted-foreground">{description}</p>}
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }

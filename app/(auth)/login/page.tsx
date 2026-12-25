@@ -53,13 +53,13 @@ function Login() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold leading-tight">{t('loginHeading')}</h1>
-      <p className="mt-2 text-[15px] text-muted-foreground">{t('loginSubheading')}</p>
+      <h1 className="display text-5xl sm:text-6xl">{t('loginHeading')}</h1>
+      <p className="mt-4 text-lg leading-snug text-muted-foreground">{t('loginSubheading')}</p>
       <button
         type="button"
         onClick={signIn}
         disabled={loading}
-        className="mt-7 flex h-12 w-full items-center justify-center gap-3 rounded-lg border-2 border-input bg-background text-base font-semibold transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60"
+        className="mt-9 flex h-16 w-full items-center justify-center gap-3.5 rounded-2xl border-2 border-foreground bg-background text-lg font-bold transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60"
       >
         {loading ? <Spinner /> : <GoogleMark />}
         {loading ? t('loginSubmittingLabel') : t('loginSubmitLabel')}

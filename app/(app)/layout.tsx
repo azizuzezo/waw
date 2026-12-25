@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { useUIStore } from '@/lib/stores/ui-store';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { TopBar } from '@/components/layout/TopBar';
+import { WMark } from '@/components/ui/block';
 import { MobileBar } from '@/components/layout/MobileBar';
 import { CommandPalette } from '@/components/layout/CommandPalette';
 import { TaskDetailSheet } from '@/components/tasks/TaskDetailSheet';
@@ -13,10 +13,10 @@ import { PageTransition } from '@/components/layout/PageTransition';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { RouteProgress } from '@/components/layout/NavFeedback';
 import { createClient } from '@/lib/db/client';
-import { Loader2 } from 'lucide-react';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
 import type { Workspace } from '@/types';
 import { useT } from '@/lib/i18n/useT';
+import { cn } from '@/lib/utils';
 
 export default function AppLayout({
   children,
@@ -25,6 +25,7 @@ export default function AppLayout({
 }) {
   const t = useT('appLayout');
   const router = useRouter();
+  const pathname = usePathname();
   const {
     currentWorkspace,
     currentUser,
@@ -134,27 +135,21 @@ export default function AppLayout({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-canvas text-foreground gap-4">
-        <Image src="/logo.png" alt={t('layoutLogoAlt')} width={48} height={48} className="rounded-xl animate-pulse" />
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-          <span>{t('layoutLoadingWorkspace')}</span>
-        </div>
+      <div role="status" aria-label={t('layoutLoadingWorkspace')} className="tone-blue flex min-h-dvh items-center justify-center overflow-hidden">
+        <WMark className="w-40 animate-pulse text-white" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-canvas">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <RouteProgress />
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col lg:p-2 lg:pl-0">
-        <MobileBar />
-        {/* The page is one sheet of paper on the canvas. */}
-        <main className="relative flex-1 overflow-y-auto rounded-t-2xl bg-background px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:rounded-2xl lg:border lg:px-10 lg:pb-10 lg:pt-8">
-          <div className="mx-auto h-full max-w-6xl"><PageTransition>{children}</PageTransition></div>
-        </main>
-      </div>
+      <TopBar />
+      <MobileBar />
+      <main className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-2 sm:px-6 lg:px-8 lg:pb-8 lg:pt-3">
+        {/* Ask and Notes scroll inside themselves; the other pages grow. */}
+        <div className={cn('mx-auto max-w-[90rem]', /\/(ask|notes)$/.test(pathname) ? 'h-full' : 'min-h-full')}><PageTransition>{children}</PageTransition></div>
+      </main>
       <BottomNav />
       <CommandPalette />
       <TaskDetailSheet />

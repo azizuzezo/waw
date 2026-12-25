@@ -9,6 +9,7 @@ import { Field, fieldClass, selectClass } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/client/api';
 import { toLocalInput, whenText } from '@/lib/client/dates';
+import { COLORS } from '@/lib/colors';
 import { createClient } from '@/lib/db/client';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
@@ -16,7 +17,6 @@ import type { CalendarEvent, EventRecurrence } from '@/types';
 
 export interface EventMember { user_id: string; profile: { full_name: string | null; email: string } | null }
 
-const COLORS = { Blue: '#106CD8', Teal: '#0D9588', Amber: '#B7791F', Violet: '#7C4DDB', Red: '#C8322B', Slate: '#53617A' };
 const REMIND = [['', 'No reminder'], ['0', 'When it starts'], ['10', '10 minutes before'], ['30', '30 minutes before'], ['60', '1 hour before'], ['1440', '1 day before']];
 
 export function EventDialog({ open, event, day, members, onClose, onSaved }: {
@@ -41,7 +41,7 @@ export function EventDialog({ open, event, day, members, onClose, onSaved }: {
   useEffect(() => {
     if (!open) return;
     let from = new Date(Math.ceil(Date.now() / 36e5) * 36e5);
-    if (day) { from = new Date(day); from.setHours(9, 0, 0, 0); }
+    if (day) { from = new Date(day); if (!from.getHours()) from.setHours(9, 0, 0, 0); }
     if (event) from = new Date(event.start_at);
     setTitle(event?.title ?? '');
     setStart(toLocalInput(from));
@@ -162,7 +162,7 @@ export function EventDialog({ open, event, day, members, onClose, onSaved }: {
           {others.length > 0 && (
             <fieldset>
               <legend className="mb-1.5 text-sm font-semibold">Invite</legend>
-              <div className="max-h-36 overflow-y-auto rounded-lg border px-3 py-1">
+              <div className="max-h-36 overflow-y-auto rounded-xl border px-3.5 py-1">
                 {others.map((m) => (
                   <label key={m.user_id} className="flex min-h-10 items-center gap-2.5 text-sm">
                     <input type="checkbox" className="h-4 w-4 accent-primary" checked={invited.includes(m.user_id)} onChange={(e) => setInvited((p) => (e.target.checked ? [...p, m.user_id] : p.filter((x) => x !== m.user_id)))} />
@@ -176,9 +176,9 @@ export function EventDialog({ open, event, day, members, onClose, onSaved }: {
             <legend className="mb-1.5 text-sm font-semibold">Color</legend>
             <div className="flex gap-1">
               {Object.entries(COLORS).map(([name, value]) => (
-                <label key={value} title={name} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+                <label key={value} title={name} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
                   <input type="radio" name="color" className="sr-only" checked={color === value} onChange={() => setColor(value)} aria-label={name} />
-                  <span className={cn('h-6 w-6 rounded-md', color === value && 'ring-2 ring-foreground ring-offset-2 ring-offset-card')} style={{ background: value }} />
+                  <span className={cn('h-8 w-8 rounded-[10px]', color === value && 'ring-2 ring-foreground ring-offset-2 ring-offset-popover')} style={{ background: value }} />
                 </label>
               ))}
             </div>

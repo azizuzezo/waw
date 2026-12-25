@@ -217,7 +217,7 @@ export function RichTextEditor({
     content: content ?? '',
     editorProps: {
       attributes: {
-        class: 'prose-sm max-w-none text-sm text-foreground leading-relaxed focus:outline-none px-1 py-3',
+        class: 'max-w-none text-base text-foreground leading-relaxed focus:outline-none px-1 py-3',
       },
       handleKeyDown: (_view, event) => {
         if (onSubmit && (event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -277,7 +277,7 @@ export function RichTextEditor({
   }
 
   return (
-    <div className={cn('tiptap-editor rounded-xl', editable && showToolbar && 'border border-border bg-card/40', className)}>
+    <div className={cn('tiptap-editor rounded-xl', editable && showToolbar && 'overflow-hidden rounded-2xl bg-card', className)}>
       {editable && showToolbar && (
         <Toolbar
           editor={editor}

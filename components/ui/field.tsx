@@ -1,9 +1,9 @@
 import { cn } from '@/lib/utils';
 
 export const fieldClass =
-  'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground transition-colors hover:border-ring/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60';
+  'w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-colors hover:border-ring/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60';
 
-export const selectClass = cn(fieldClass, 'h-10');
+export const selectClass = cn(fieldClass, 'h-11 py-2');
 
 /** A labelled form field with an optional hint. */
 export function Field({ label, htmlFor, hint, optional, className, children }: {

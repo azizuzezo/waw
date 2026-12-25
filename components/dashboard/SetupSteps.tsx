@@ -33,19 +33,19 @@ export function SetupSteps() {
 
   if (!steps.length) return null;
   return (
-    <section aria-labelledby="setup" className="mt-10 rounded-2xl bg-muted px-5 pb-2 pt-4">
-      <div className="flex items-center justify-between">
-        <h2 id="setup" className="text-base font-bold">Set up in a few minutes</h2>
-        <button type="button" aria-label="Hide these steps" onClick={() => { localStorage.setItem(key, '1'); setSteps([]); }} className="-mr-2 flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <X className="h-4 w-4" aria-hidden />
+    <section aria-labelledby="setup" className="pt-3">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 id="setup" className="text-2xl font-extrabold tracking-[-0.035em]">Set up in a few minutes</h2>
+        <button type="button" aria-label="Hide these steps" onClick={() => { localStorage.setItem(key, '1'); setSteps([]); }} className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <X className="h-5 w-5" aria-hidden />
         </button>
       </div>
-      <ul className="divide-y">
+      <ul className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] sm:gap-4">
         {steps.map((s) => (
           <li key={s.title}>
-            <Link href={`/${currentWorkspace?.slug}/${s.path}`} className="group flex items-center gap-4 rounded py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold group-hover:text-primary">{s.title}</span><span className="block text-sm text-muted-foreground">{s.hint}</span></span>
-              <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+            <Link href={`/${currentWorkspace?.slug}/${s.path}`} className="group flex h-full items-center gap-4 rounded-3xl border-2 border-border p-5 transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="min-w-0 flex-1"><span className="block text-lg font-bold leading-tight tracking-[-0.02em]">{s.title}</span><span className="mt-1 block text-[15px] leading-snug text-muted-foreground">{s.hint}</span></span>
+              <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden />
             </Link>
           </li>
         ))}

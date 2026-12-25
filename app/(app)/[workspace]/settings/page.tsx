@@ -43,13 +43,13 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader title="Settings" />
-      <nav aria-label="Settings" className="-mx-4 mb-8 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
-        <ul className="flex gap-6">
+      <nav aria-label="Settings" className="-mx-3 mb-4 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0">
+        <ul className="flex gap-1.5">
           {tabs.map(([id, label]) => (
             <li key={id}>
               <button
                 type="button" onClick={() => router.replace(`${pathname}?tab=${id}`, { scroll: false })} aria-current={tab === id ? 'page' : undefined}
-                className={cn('-mb-px h-11 whitespace-nowrap border-b-2 text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', tab === id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}
+                className={cn('h-11 whitespace-nowrap rounded-2xl px-4 text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', tab === id ? 'bg-foreground text-background' : 'bg-secondary hover:bg-accent')}
               >
                 {label}
               </button>

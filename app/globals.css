@@ -113,64 +113,97 @@
 }
 
 /* ============================================================
-   COLOUR: ink, paper and a highlighter
-   Navy ink on a white sheet, brand blue for anything you can act
-   on, and one yellow marker for what matters today. Yellow is
-   never decoration.
+   COLOUR: white page, big blocks of colour
+   Each page is a few large blocks, and each colour keeps one job:
+   blue is the thing to do, yellow is today, coral is a deadline,
+   mint is money, ink is talking to Waw, fog is everything else.
    ============================================================ */
 :root {
-  --canvas: #EDF2F9;
+  --canvas: #FFFFFF;
   --background: #FFFFFF;
-  --foreground: #14213A;
+  --foreground: #0E1116;
   --card: #FFFFFF;
-  --card-foreground: #14213A;
+  --card-foreground: #0E1116;
   --popover: #FFFFFF;
-  --popover-foreground: #14213A;
-  --primary: #106CD8;
+  --popover-foreground: #0E1116;
+  --primary: #1257E0;
   --primary-foreground: #FFFFFF;
-  --secondary: #EEF3FA;
-  --secondary-foreground: #14213A;
-  --muted: #F1F5FA;
-  --muted-foreground: #53617A;
-  --accent: #E9F0F9;
-  --accent-foreground: #14213A;
-  --destructive: #C8322B;
+  --secondary: #EDEFF3;
+  --secondary-foreground: #0E1116;
+  --muted: #EDEFF3;
+  --muted-foreground: #555C68;
+  --accent: #E3E6EC;
+  --accent-foreground: #0E1116;
+  --destructive: #C4281C;
   --destructive-foreground: #FFFFFF;
-  --border: #DDE4EF;
-  --input: #C9D3E2;
-  --ring: #106CD8;
-  --mark: #FFE39A;
-  --mark-foreground: #3D2B00;
-  --sidebar-bg: var(--canvas);
-  --sidebar-border: #D5DEEB;
-  --radius: 0.5rem;
+  --border: #DDE1E8;
+  --input: #B9C0CC;
+  --ring: #1257E0;
+  --mark: #FFD23F;
+  --mark-foreground: #0E1116;
+  --sidebar-bg: var(--background);
+  --sidebar-border: var(--border);
+  --radius: 0.75rem;
+  --ink-block: #0E1116;
 }
 
 .dark {
-  --canvas: #0A101C;
-  --background: #111A2B;
-  --foreground: #E8EEF9;
-  --card: #152034;
-  --card-foreground: #E8EEF9;
-  --popover: #18243A;
-  --popover-foreground: #E8EEF9;
-  --primary: #62A6FF;
-  --primary-foreground: #06162B;
-  --secondary: #1C2942;
-  --secondary-foreground: #DCE6F6;
-  --muted: #1A263C;
-  --muted-foreground: #A3B3CE;
-  --accent: #202E49;
-  --accent-foreground: #E8EEF9;
-  --destructive: #FF7B72;
+  --canvas: #0A0C10;
+  --background: #0A0C10;
+  --foreground: #F4F5F7;
+  --card: #1A1E26;
+  --card-foreground: #F4F5F7;
+  --popover: #1A1E26;
+  --popover-foreground: #F4F5F7;
+  --primary: #6F9BFF;
+  --primary-foreground: #07122B;
+  --secondary: #20252F;
+  --secondary-foreground: #F4F5F7;
+  --muted: #171B22;
+  --muted-foreground: #A5ADBB;
+  --accent: #272D38;
+  --accent-foreground: #F4F5F7;
+  --destructive: #FF8276;
   --destructive-foreground: #2A0705;
-  --border: #26344F;
-  --input: #34456A;
-  --ring: #62A6FF;
-  --mark: #57430F;
-  --mark-foreground: #FFE9AE;
-  --sidebar-border: #1D293F;
+  --border: #2A303B;
+  --input: #4A5364;
+  --ring: #6F9BFF;
+  --mark: #FFD23F;
+  --mark-foreground: #0E1116;
+  --ink-block: #1A1E26;
 }
+
+/* A block carries its own set of tokens, so anything placed inside
+   (buttons, lines, quiet text) takes the right contrast by itself.
+   The colours are the same in light and dark. */
+.tone-blue, .tone-sun, .tone-coral, .tone-mint, .tone-ink, .tone-fog {
+  background-color: var(--tone);
+  color: var(--foreground);
+}
+.tone-sun, .tone-coral, .tone-mint {
+  --foreground: #0E1116; --card-foreground: #0E1116; --accent-foreground: #0E1116; --secondary-foreground: #0E1116;
+  --primary: #0E1116; --primary-foreground: #FFFFFF; --ring: #0E1116;
+  --border: rgb(14 17 22 / 0.16); --input: rgb(14 17 22 / 0.4);
+  --destructive: #8E1208; --mark: #0E1116; --mark-foreground: #FFFFFF;
+}
+.tone-blue {
+  --tone: #1257E0; --shape: #1E63EC;
+  --foreground: #FFFFFF; --card-foreground: #FFFFFF; --accent-foreground: #FFFFFF; --secondary-foreground: #FFFFFF;
+  --muted-foreground: #DCE7FF; --background: #0B45BA; --card: #0B45BA; --muted: #0B45BA; --secondary: #0B45BA; --accent: #093A9E;
+  --primary: #FFD23F; --primary-foreground: #0E1116; --ring: #FFFFFF;
+  --border: rgb(255 255 255 / 0.24); --input: rgb(255 255 255 / 0.45); --destructive: #FFD9D3;
+}
+.tone-sun { --tone: #FFD23F; --shape: #F7C423; --muted-foreground: #4E3F06; --background: #FFE48A; --card: #FFE48A; --muted: #F7C423; --secondary: #F7C423; --accent: #F7C423; }
+.tone-coral { --tone: #FF7A59; --shape: #F96843; --muted-foreground: #45140A; --background: #FFA189; --card: #FFA189; --muted: #F96843; --secondary: #F96843; --accent: #F96843; }
+.tone-mint { --tone: #A6E8CC; --shape: #4FBF95; --muted-foreground: #14483A; --background: #CBF4E2; --card: #CBF4E2; --muted: #86D8B5; --secondary: #86D8B5; --accent: #86D8B5; }
+.tone-ink {
+  --tone: var(--ink-block); --shape: #1A1E26;
+  --foreground: #FFFFFF; --card-foreground: #FFFFFF; --accent-foreground: #FFFFFF; --secondary-foreground: #FFFFFF;
+  --muted-foreground: #A9B1BF; --background: #262B35; --card: #262B35; --muted: #262B35; --secondary: #262B35; --accent: #333A47;
+  --primary: #7EA6FF; --primary-foreground: #07122B; --ring: #7EA6FF; --border: #333A47; --input: #4A5364; --destructive: #FF9A90;
+}
+.tone-fog { --tone: #EDEFF3; --shape: #E1E5EC; --muted: #E1E5EC; --secondary: #E1E5EC; --accent: #DDE1E8; --border: #D5DAE2; }
+.dark .tone-fog { --tone: #171B22; --shape: #20252F; --card: #232934; --muted: #232934; --secondary: #232934; --accent: #2C333F; --border: #2C333F; }
 
 /* ============================================================
    BASE STYLES
@@ -186,6 +219,10 @@
   a[href], button, summary, select, label[for], [role='button'], [role='tab'], [role='switch'], [role='radio'], [role='menuitem'],
   input[type='checkbox'], input[type='radio'], input[type='file'] {
     cursor: pointer;
+  }
+  /* Browsers reset this on form controls. */
+  button, input, select, textarea {
+    word-spacing: inherit;
   }
   :disabled, [aria-disabled='true'] {
     cursor: not-allowed;
@@ -203,13 +240,14 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: 0.9375rem;
-  word-spacing: 0.06em; /* Jakarta's word space is narrow at text sizes */
+  word-spacing: 0.11em; /* Jakarta's word space is narrow at text sizes */
   line-height: 1.6;
 }
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
+  word-spacing: 0.13em;
   text-wrap: balance;
 }
 
@@ -283,11 +321,6 @@ h1, h2, h3, h4, h5, h6 {
 @keyframes skeleton-slide {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(300%); }
-}
-
-/* Sidebar transition */
-.sidebar-transition {
-  transition: width 0.25s var(--ease-smooth), transform 0.25s var(--ease-smooth);
 }
 
 /* Tiptap editor */
@@ -382,32 +415,32 @@ h1, h2, h3, h4, h5, h6 {
    MICRO-INTERACTIONS & MOTION UTILITIES
    ============================================================ */
 
-/* Interactive card lift */
-.card-interactive {
-  transition: transform 0.18s var(--ease-smooth), box-shadow 0.18s var(--ease-smooth), border-color 0.18s ease;
-  will-change: transform;
-}
-.card-interactive:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-}
-
-/* Button press feedback */
-.press-feedback {
-  transition: transform 0.1s var(--ease-bounce);
-  will-change: transform;
-}
-.press-feedback:active {
-  transform: scale(0.96);
-}
-
-/* The marker stroke behind a word: the one decorative gesture in the
-   app, and it always means "today". */
+/* A yellow tag. It always means "today" or "very soon". */
 .marker {
-  background: linear-gradient(100deg, transparent 1%, var(--mark) 3%, var(--mark) 97%, transparent 99%) 0 72% / 100% 62% no-repeat;
-  padding-inline: 0.12em;
-  margin-inline: -0.12em;
+  background: var(--mark);
+  color: var(--mark-foreground);
+  border-radius: 0.5rem;
+  padding: 0.1em 0.45em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
+
+/* Page titles and the headline of a block. */
+@utility display {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  word-spacing: 0.12em;
+  line-height: 1;
+}
+
+/* Blocks come in one after another. "backwards" leaves no transform
+   behind, which would break drag previews. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+}
+.rise { animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes grow-up { from { transform: scaleY(0); } }
+.grow-up { transform-origin: bottom; animation: grow-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 18ms + 200ms); }
 
 /* Text areas that grow with their text; older browsers keep min-height. */
 .grow {
