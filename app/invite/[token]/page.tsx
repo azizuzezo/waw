@@ -51,7 +51,7 @@ export default function InviteAcceptPage({ params }: { params: Promise<{ token: 
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4 relative">
-      <div className="w-full max-w-sm text-center space-y-6 rounded-2xl border border-border bg-card p-8 shadow-sm animate-fade-in-up">
+      <div className="w-full max-w-sm text-center space-y-6 p-8">
         <Image src="/logo.png" alt={t('logoAltText')} width={48} height={48} className="rounded-xl mx-auto" />
 
         {(state.kind === 'loading' || state.kind === 'accepting') && (
@@ -63,7 +63,7 @@ export default function InviteAcceptPage({ params }: { params: Promise<{ token: 
 
         {state.kind === 'needs-auth' && (
           <div className="space-y-4">
-            <h1 className="font-display text-lg font-bold text-foreground">{t('invitedHeading')}</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t('invitedHeading')}</h1>
             <p className="text-sm text-muted-foreground">
               {t('invitedSubtext')}
             </p>
@@ -75,8 +75,8 @@ export default function InviteAcceptPage({ params }: { params: Promise<{ token: 
 
         {state.kind === 'done' && (
           <div className="space-y-3">
-            <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto" />
-            <h1 className="font-display text-lg font-bold text-foreground">{t('joinedSuccessHeading')}</h1>
+            <CheckCircle2 className="h-8 w-8 text-primary mx-auto" />
+            <h1 className="text-2xl font-bold text-foreground">{t('joinedSuccessHeading')}</h1>
             <p className="text-sm text-muted-foreground">{t('redirectingToWorkspaceText')}</p>
           </div>
         )}
@@ -84,7 +84,7 @@ export default function InviteAcceptPage({ params }: { params: Promise<{ token: 
         {state.kind === 'error' && (
           <div className="space-y-4">
             <XCircle className="h-8 w-8 text-destructive mx-auto" />
-            <h1 className="font-display text-lg font-bold text-foreground">{t('inviteInvalidHeading')}</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t('inviteInvalidHeading')}</h1>
             <p className="text-sm text-muted-foreground">{state.message}</p>
             <Link href="/dashboard">
               <Button variant="outline" className="w-full">{t('goToDashboardButton')}</Button>

@@ -1,44 +1,56 @@
 # Waw
 
-**[waw.ai.id](https://waw.ai.id)** · Get everyday tasks done. Waw is a free workspace for small teams: projects, a task board, calendar, notes and meetings in one place, with AI that runs on [Sarvam](https://www.sarvam.ai).
+**[waw.ai.id](https://waw.ai.id)** · The thing you keep putting off, done today. Say what needs doing, and Waw turns it into tasks, reads your paperwork for deadlines, and reminds you on WhatsApp or by email. Free, and built with [Sarvam](https://www.sarvam.ai).
 
-## Inbox to tasks
+![The Today page](public/shots/today.webp)
 
-Paste a message, or drop a PDF, photo or screenshot. Waw reads it, finds what needs doing, and drafts your reply. You check the suggestions, then add them to the board in one click.
+## What it does
 
-1. **Document AI** (Parse) turns the file into text, tables included.
-2. **Clef** decides: does this ask for anything, is the sender waiting for a reply, what is it about?
-3. **DeepSeek V4.1 Flash** pulls out the tasks, deadlines and assignees as JSON, and drafts the reply in the language of the message.
-4. **Clef** ranks how urgent each task is.
+**Ask Waw.** One box for everything: "remind me to pay the electricity bill tomorrow at 9", "I have to renew my passport and call mom", "when does my lease end?". It adds tasks, reminders, events and notes, finishes tasks, and answers from your own documents. The same conversation continues on WhatsApp.
 
-Nothing reaches the board until you approve it.
+**Documents.** Take a photo of a bill, receipt, lease, ID or handwritten note. Waw names and files it, pulls out the amount, details and dates, and offers a reminder before each one. You can ask a document a question, turn it into tasks, download its tables as CSV, and see what your receipts add up to each month. Papers are private until you share them.
 
-## Sarvam
+**Tools.** Nineteen small forms in six groups: get a first step that takes five minutes, break a goal into dated tasks, reply to a message, translate, explain a letter, weigh a decision, check a message for a scam, plan meals or an exam, chase an unpaid invoice.
 
-| Product | Model | Endpoint | Code |
+**Reminders and a morning plan.** Sent by WhatsApp or email at the time you pick, in your time zone.
+
+**A normal workspace around it.** Task board, calendar, notes, projects, team roles, live updates and a REST API.
+
+## How Sarvam is used
+
+| Product | Model | What it does here | Code |
 |---|---|---|---|
-| Document AI | `sarvam-vision-v1` | `POST /doc-ai/v1/job/parse` | `lib/sarvam.ts`, `app/api/inbox/parse` |
-| Decisions API | `clef` | `POST /v2/systemone` | `lib/sarvam.ts`, `lib/inbox/analyze.ts` |
-| Token Factory | `deepseekv4.1-flash-1214` | `POST /v2/chat/completions` | `lib/inbox/analyze.ts`, `app/api/chat` |
+| Document AI | Parse | Turns photos and PDFs into text and tables | `lib/ai/sarvam.ts`, `app/api/documents` |
+| Decisions API | `clef` | Files documents, ranks urgency, weighs options, scores scams, and checks that the assistant did what it says it did | `lib/documents/analyze.ts`, `lib/tools/run.ts`, `lib/ai/message.ts`, `lib/assistant/run.ts` |
+| Token Factory | `deepseekv4.1-flash-1214` | Tool calling for the assistant, extraction as JSON, writing | `lib/assistant`, `lib/tools` |
+| Speech to text | `saaras:v4` | Speaking instead of typing | `app/api/transcribe` |
 
-## Status
+Two details worth a look:
 
-| Feature | State |
-|---|---|
-| Inbox to tasks | Working |
-| Workspaces, projects, board, calendar, notes, team, live updates | Working |
-| Site assistant | Working |
-| Daily briefing | Planned |
+- `lib/assistant/run.ts` replays earlier answers together with their tool calls, and asks Clef whether an answer claims an action. If it does and no tool ran, the model has to call one. Without this it sometimes said "added" and saved nothing.
+- Text inside documents and messages is treated as content. Instructions hidden in a scanned page are not followed.
+
+## How reminders arrive on time
+
+```
+app ── wake(at) ──▶ Hub (Durable Object, one alarm) ── due ──▶ /api/internal/dispatch
+                     ▲        │                                      │
+                     │ WebSocket                                     ├─▶ email (Resend or Cloudflare)
+                     │        ▼                                      └─▶ Hub ─▶ WhatsApp
+                 wa-engine (Go, whatsmeow)
+```
+
+The hub sleeps until the next reminder, so nothing polls the database. The WhatsApp engine opens the connection itself and needs no public address. If WhatsApp fails, the reminder goes by email. A number is used only after its owner types in the code Waw sent to it.
 
 ## Stack
 
-- Next.js 16, React 19, TypeScript, Tailwind CSS 4
-- [Neon](https://neon.com): Postgres 18, Auth (Google sign-in), Data API, Object Storage
+- Next.js 16, React 19, TypeScript and Tailwind CSS 4 on Cloudflare Workers
+- [Neon](https://neon.com): Postgres 18, Auth (Google sign-in), Data API and Object Storage
 - Row level security on every table: the browser queries Postgres directly, and the database decides what each person can see
 
 ## Run it
 
-You need Node 22+, a Sarvam API key, and a Neon project.
+You need Node 22+, a Sarvam API key and a Neon project.
 
 ```bash
 npm install
@@ -55,16 +67,28 @@ npm run db:setup   # creates the tables in an empty database
 npm run dev
 ```
 
-Fill in the remaining values in `.env.local`; each one is explained there. Open http://localhost:3000.
+Fill in the remaining values in `.env.local`; each one is explained there. Open http://localhost:3000. Timed messages, WhatsApp and email need the deployed Worker.
 
 ## Deploy
 
 Waw runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare).
 
-1. Set your own domain in `wrangler.jsonc`.
-2. Put the three `NEXT_PUBLIC_` values in `.env.production.local`.
-3. Run `npm run deploy`.
-4. Upload the other values as secrets: `npx wrangler secret bulk secrets.json`.
+1. Set your own domain in `wrangler.jsonc` and in `worker/hub.ts`.
+2. Put the `NEXT_PUBLIC_` values in `.env.production.local`.
+3. Email: set `RESEND_API_KEY`, or run `npx wrangler email sending enable <domain>` and set `EMAIL_TO_ANYONE=1` (needs the Workers Paid plan).
+4. Run `npm run deploy`, then upload the other values as secrets: `npx wrangler secret bulk secrets.json`.
+
+### WhatsApp
+
+Use a number that is not your personal one. The engine runs anywhere that stays on, and only one copy may run per number.
+
+```bash
+cd wa-engine
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o waw-engine .
+ENGINE_SECRET=... ./waw-engine
+```
+
+Scan the QR code it prints, or the one on `/admin`. The device keys are kept in `./data`.
 
 ## Layout
 
@@ -72,7 +96,9 @@ Waw runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudf
 app/          pages and API routes
 components/   UI
 db/           schema and setup script
-lib/          database, auth, storage and helpers
+lib/          assistant, tools, documents, notifications, database
+worker/       Worker entry and the hub
+wa-engine/    WhatsApp engine (Go)
 ```
 
 ---

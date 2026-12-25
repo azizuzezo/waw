@@ -4,7 +4,7 @@ import { pageMetadata } from '@/lib/seo';
 export const metadata: Metadata = pageMetadata({
   title: 'API Documentation',
   description:
-    'Connect your Waw workspace to other tools through the REST API — create API keys and manage projects and tasks programmatically.',
+    'Connect your Waw workspace to other tools through the REST API: create API keys and manage projects and tasks programmatically.',
   path: '/api-docs',
   keywords: ['Waw API', 'REST API', 'workspace integration', 'developer documentation'],
 });

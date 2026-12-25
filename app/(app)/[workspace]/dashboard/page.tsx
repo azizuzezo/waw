@@ -1,380 +1,270 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Link from 'next/link';
-import { Target, CalendarClock, FolderKanban, Users, Activity, Video, ListTodo, CheckCircle2 } from 'lucide-react';
-import { useWorkspaceStore } from '@/lib/stores/workspace-store';
-import { useUIStore } from '@/lib/stores/ui-store';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
+import { ActionCards } from '@/components/assistant/ActionCards';
+import { Composer } from '@/components/assistant/Composer';
+import { SetupSteps } from '@/components/dashboard/SetupSteps';
+import { RichLines } from '@/components/ui/rich-lines';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { AssistantMessage } from '@/lib/assistant/types';
+import { occurrencesInRange } from '@/lib/calendar';
+import { api, errorText, timezone, today } from '@/lib/client/api';
+import { daysUntil, whenText } from '@/lib/client/dates';
 import { createClient } from '@/lib/db/client';
-import { formatRelativeTime } from '@/lib/utils';
-import { useTour } from '@/components/tour/TourProvider';
-import { usePresence, getPageLabel } from '@/lib/hooks/usePresence';
-import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
-import { useRealtimeTasks } from '@/lib/hooks/useRealtimeTasks';
+import type { DocumentDate } from '@/lib/documents/types';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
-import { useSectionData } from '@/lib/hooks/useSectionData';
-import { notifyCollaborationEmail } from '@/lib/client/notify-email';
-import { notifyWhatsAppUpdate } from '@/lib/client/notify-whatsapp';
-import { useT } from '@/lib/i18n/useT';
-import { dueInfo, PRIORITY_META } from '@/lib/tasks/meta';
-import { DashboardHero } from '@/components/dashboard/DashboardHero';
-import { SectionCard } from '@/components/dashboard/SectionCard';
-import { LinkPendingHint } from '@/components/layout/NavFeedback';
-import {
-  FocusList, DeadlineTimeline, ProjectMomentum, TeamPanel, ActivityFeed,
-  LiveMeetingBanner, UpcomingMeetings, RowsSkeleton,
-  type DeadlineGroup, type MomentumRow, type ActivityItem,
-} from '@/components/dashboard/panels';
-import type { Task, Project, ActivityLog, Meeting } from '@/types';
+import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
+import { usePresence } from '@/lib/hooks/usePresence';
+import { useUIStore } from '@/lib/stores/ui-store';
+import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { cn } from '@/lib/utils';
+import type { CalendarEvent, TaskPriority } from '@/types';
 
-type Member = { role: string; profile: { id: string; full_name: string | null; avatar_url: string | null; email: string } | null };
-
-const STATUS_LABEL_KEYS: Record<string, string> = {
-  backlog: 'statusBacklog', todo: 'statusTodo', in_progress: 'statusInProgress',
-  in_review: 'statusInReview', done: 'statusDone', cancelled: 'statusCancelled',
-};
-
-function greetingFor(hour: number, t: (key: string) => string) {
-  if (hour < 11) return t('greetingMorning');
-  if (hour < 15) return t('greetingAfternoon');
-  if (hour < 18) return t('greetingEvening');
-  return t('greetingNight');
+interface TaskRow {
+  id: string; title: string; status: string; priority: TaskPriority; due_date: string | null; assignee_id: string | null; completed_at: string | null;
+  project: { name: string; color: string } | null;
+}
+interface Data {
+  tasks: TaskRow[];
+  events: CalendarEvent[];
+  reminders: { id: string; title: string; remind_at: string }[];
+  papers: { id: string; title: string; category: string; spent_on: string | null; dates: DocumentDate[] }[];
 }
 
-function activityLabel(a: ActivityLog, t: (key: string) => string, statusName: (key: string) => string | undefined): string {
-  switch (a.action) {
-    case 'task.created': return t('activityTaskCreated');
-    case 'task.status_changed': {
-      const to = (a.metadata as { to?: string })?.to;
-      if (to === 'done') return t('activityTaskCompleted');
-      const label = to ? (statusName(to) ?? (STATUS_LABEL_KEYS[to] ? t(STATUS_LABEL_KEYS[to]) : to)) : t('statusNew');
-      return t('activityTaskMoved').replace('{status}', label);
-    }
-    case 'project.created': return t('activityProjectCreated');
-    case 'member.joined': return t('activityMemberJoined');
-    default: return a.action;
-  }
-}
+const RANK: Record<TaskPriority, number> = { urgent: 0, high: 1, medium: 2, low: 3, no_priority: 4 };
+const FOCUS = 'rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-export default function DashboardPage() {
-  const t = useT('dashboard');
-  const dateLocale = 'en-US';
-  const { currentWorkspace, currentUser } = useWorkspaceStore();
-  const { setTaskDetailOpen } = useUIStore();
-  const { maybeAutoStart } = useTour();
-  const onlineMembers = usePresence('dashboard');
-  const { statuses, doneKeys, loading: statusesLoading } = useTaskStatuses(currentWorkspace?.id);
-  const [completing, setCompleting] = useState<Set<string>>(new Set());
-  const autoStarted = useRef(false);
+export default function TodayPage() {
   const db = createClient();
+  const { currentWorkspace, currentUser } = useWorkspaceStore();
+  const setTaskDetailOpen = useUIStore((s) => s.setTaskDetailOpen);
+  const workspaceId = currentWorkspace?.id;
+  const userId = currentUser?.id;
+  const base = `/${currentWorkspace?.slug}`;
+  const { statuses, doneKeys } = useTaskStatuses(workspaceId);
+  const online = usePresence('dashboard');
+  const [data, setData] = useState<Data | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [answer, setAnswer] = useState<AssistantMessage | null>(null);
 
-  const wsId = currentWorkspace?.id;
-  const ready = !!wsId;
+  const load = useCallback(async () => {
+    if (!workspaceId || !userId) return;
+    const soon = new Date(Date.now() + 8 * 864e5).toISOString();
+    const [tasks, events, reminders, papers] = await Promise.all([
+      db.from('tasks').select('id,title,status,priority,due_date,assignee_id,completed_at,project:projects(name,color)').eq('workspace_id', workspaceId)
+        .or(`assignee_id.eq.${userId},assignee_id.is.null`).order('due_date', { ascending: true, nullsFirst: false }).limit(300),
+      db.from('events').select('*').eq('workspace_id', workspaceId).lt('start_at', soon).limit(300),
+      db.from('reminders').select('id,title,remind_at').eq('workspace_id', workspaceId).eq('status', 'scheduled').lt('remind_at', soon).order('remind_at').limit(20),
+      db.from('documents').select('id,title,category,spent_on,dates').eq('workspace_id', workspaceId).eq('status', 'ready').neq('dates', '[]').limit(200),
+    ]);
+    const bad = tasks.error || events.error || reminders.error || papers.error;
+    setFailed(!!bad);
+    if (!bad) setData({ tasks: tasks.data, events: events.data, reminders: reminders.data, papers: papers.data } as unknown as Data);
+  }, [db, workspaceId, userId]);
+  useEffect(() => { setData(null); void load(); }, [load]);
+  useRealtimeRefresh([
+    { table: 'tasks', filter: `workspace_id=eq.${workspaceId}` }, { table: 'events', filter: `workspace_id=eq.${workspaceId}` },
+    { table: 'reminders', filter: `user_id=eq.${userId}` }, { table: 'documents', filter: `workspace_id=eq.${workspaceId}` },
+  ], load, !!workspaceId);
 
-  // Each section loads on its own: a slow query only holds back its own card.
-  const tasksQ = useSectionData<Task[]>(ready, async () => {
-    const { data, error } = await db
-      .from('tasks')
-      .select('id,title,status,priority,due_date,assignee_id,project_id,completed_at,position, assignee:assignee_id(id,full_name,avatar_url), creator:created_by(id,full_name,avatar_url,email), project:projects(id,name,icon,color)')
-      .eq('workspace_id', wsId)
-      .order('due_date', { ascending: true })
-      .limit(300);
-    if (error) throw error;
-    return (data as unknown as Task[]) || [];
-  }, [wsId], []);
-
-  const projectsQ = useSectionData<Project[]>(ready, async () => {
-    const { data, error } = await db.from('projects').select('id,name,icon,color,status').eq('workspace_id', wsId).eq('status', 'active').limit(20);
-    if (error) throw error;
-    return (data as Project[]) || [];
-  }, [wsId], []);
-
-  const membersQ = useSectionData<{ list: Member[]; count: number }>(ready, async () => {
-    const { data, count, error } = await db.from('workspace_members').select('role, profile:profiles(id,full_name,avatar_url,email)', { count: 'exact' }).eq('workspace_id', wsId).limit(12);
-    if (error) throw error;
-    return { list: (data as unknown as Member[]) || [], count: count || (data?.length ?? 0) };
-  }, [wsId], { list: [], count: 0 });
-
-  const activityQ = useSectionData<ActivityLog[]>(ready, async () => {
-    const { data, error } = await db.from('activity_logs').select('*, user:profiles(full_name,avatar_url)').eq('workspace_id', wsId).order('created_at', { ascending: false }).limit(8);
-    if (error) throw error;
-    return (data as unknown as ActivityLog[]) || [];
-  }, [wsId], []);
-
-  const meetingsQ = useSectionData<Meeting[]>(ready, async () => {
-    const { data, error } = await db.from('meetings').select('id,title,room_name,status,scheduled_at,created_at').eq('workspace_id', wsId).in('status', ['live', 'scheduled']).order('scheduled_at', { ascending: true }).limit(6);
-    if (error) throw error;
-    return (data as Meeting[]) || [];
-  }, [wsId], []);
-
-  const tasks = tasksQ.data;
-  const setTasks = tasksQ.setData;
-  const projects = projectsQ.data;
-
-  // A task created/moved by a teammate updates the numbers and lists here too.
-  useRealtimeTasks(wsId, setTasks as React.Dispatch<React.SetStateAction<Task[]>>);
-
-  // Projects, roster and meetings are live too — no refresh needed.
-  useRealtimeRefresh(
-    [
-      { table: 'projects', filter: `workspace_id=eq.${wsId}` },
-      { table: 'workspace_members', filter: `workspace_id=eq.${wsId}` },
-      { table: 'meetings', filter: `workspace_id=eq.${wsId}` },
-    ],
-    () => { projectsQ.refresh(); membersQ.refresh(); meetingsQ.refresh(); },
-    !!wsId,
-  );
-
-  // Live activity feed: new rows appear without a refresh.
-  useRealtimeRefresh(
-    [{ table: 'activity_logs', filter: `workspace_id=eq.${wsId}` }],
-    () => activityQ.refresh(),
-    !!wsId,
-  );
-
-  useEffect(() => {
-    if (!tasksQ.loading && !autoStarted.current) {
-      autoStarted.current = true;
-      maybeAutoStart();
+  const send = async (text: string) => {
+    setBusy(true);
+    setAnswer(null);
+    try {
+      setAnswer(await api<AssistantMessage>('/api/assistant', { workspaceId, text, timezone: timezone() }));
+      void load();
+      return true;
+    } catch (error) {
+      toast.error(errorText(error));
+      return false;
+    } finally {
+      setBusy(false);
     }
-  }, [tasksQ.loading, maybeAutoStart]);
+  };
 
-  const derived = useMemo(() => {
-    const now = new Date();
-    const weekAgo = new Date(now.getTime() - 7 * 864e5);
-    const isOpen = (x: Task) => !doneKeys.has(x.status) && x.status !== 'cancelled';
-    const open = tasks.filter(isOpen);
-    const doneThisWeek = tasks.filter((x) => doneKeys.has(x.status) && x.completed_at && new Date(x.completed_at) >= weekAgo).length;
+  const complete = async (task: TaskRow) => {
+    const done = statuses.find((s) => s.is_done);
+    if (!done) return;
+    const put = (patch: Partial<TaskRow>) => setData((d) => d && { ...d, tasks: d.tasks.map((t) => (t.id === task.id ? { ...t, ...patch } : t)) });
+    const patch = { status: done.key, completed_at: new Date().toISOString() };
+    put(patch);
+    const { error } = await db.from('tasks').update(patch).eq('id', task.id);
+    if (error) { put({ status: task.status, completed_at: task.completed_at }); toast.error('The task could not be completed.'); return; }
+    toast.success(`Done: ${task.title}`, {
+      action: {
+        label: 'Undo',
+        onClick: async () => {
+          put({ status: task.status, completed_at: null });
+          const undo = await db.from('tasks').update({ status: task.status, completed_at: null }).eq('id', task.id);
+          if (undo.error) { toast.error('That could not be undone.'); void load(); }
+        },
+      },
+    });
+  };
 
-    // Rows being ticked off stay listed for their exit animation.
-    const mine = tasks.filter((x) => x.assignee_id && currentUser && x.assignee_id === currentUser.id && (isOpen(x) || completing.has(x.id)));
-    const rank = (x: Task) => {
-      const d = dueInfo(x.due_date, now);
-      const dueRank = !d ? 5 : d.kind === 'overdue' ? 0 : d.kind === 'today' ? 1 : d.kind === 'tomorrow' ? 2 : d.kind === 'week' ? 3 : 4;
-      const prio = x.priority && x.priority !== 'no_priority' ? PRIORITY_META[x.priority].rank : 4;
-      return dueRank * 10 + prio;
+  const { now, next, doneToday } = useMemo(() => {
+    const open = (data?.tasks ?? []).filter((t) => !doneKeys.has(t.status) && t.status !== 'cancelled')
+      .sort((a, b) => (a.due_date ?? '9').localeCompare(b.due_date ?? '9') || RANK[a.priority] - RANK[b.priority]);
+    const day = today();
+    return {
+      now: open.filter((t) => t.due_date && t.due_date <= day),
+      next: open.filter((t) => !t.due_date || t.due_date > day),
+      doneToday: (data?.tasks ?? []).filter((t) => t.completed_at && new Date(t.completed_at).toLocaleDateString('en-CA') === day).length,
     };
-    const focus = [...mine].sort((a, b) => rank(a) - rank(b)).slice(0, 7);
-    const myOverdue = mine.filter((x) => isOpen(x) && dueInfo(x.due_date, now)?.kind === 'overdue').length;
-    const myToday = mine.filter((x) => isOpen(x) && dueInfo(x.due_date, now)?.kind === 'today').length;
+  }, [data, doneKeys]);
 
-    const byKind = (kind: string) => open.filter((x) => dueInfo(x.due_date, now)?.kind === kind);
-    const groups: DeadlineGroup[] = [
-      { key: 'overdue', label: t('groupOverdue'), dot: 'bg-rose-500', items: byKind('overdue') },
-      { key: 'today', label: t('groupToday'), dot: 'bg-amber-500', items: byKind('today') },
-      { key: 'tomorrow', label: t('groupTomorrow'), dot: 'bg-primary', items: byKind('tomorrow') },
-      { key: 'week', label: t('groupThisWeek'), dot: 'bg-emerald-500', items: byKind('week') },
-    ].filter((g) => g.items.length > 0);
+  const agenda = useMemo(() => {
+    if (!data) return [];
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const end = new Date(start.getTime() + 7 * 864e5 - 1);
+    return [
+      ...data.events.flatMap((e) => occurrencesInRange(e, start, end).map((d) => {
+        const at = new Date(e.start_at);
+        const when = new Date(d.getFullYear(), d.getMonth(), d.getDate(), at.getHours(), at.getMinutes());
+        return { key: `${e.id}${+d}`, title: e.title, at: when.toISOString(), time: !e.all_day, href: '/calendar', kind: e.location || 'Event' };
+      })),
+      ...data.reminders.map((r) => ({ key: r.id, title: r.title, at: r.remind_at, time: true, href: '/reminders', kind: 'Reminder' })),
+      ...data.papers.filter((p) => !(p.category === 'bill' && p.spent_on)).flatMap((p) => p.dates.filter((d) => daysUntil(d.date) >= 0 && daysUntil(d.date) <= 14)
+        .map((d, i) => ({ key: `${p.id}${i}`, title: `${d.label}: ${p.title}`, at: `${d.date}T00:00:00`, time: false, href: `/documents?open=${p.id}`, kind: 'Document' }))),
+    ].sort((a, b) => +new Date(a.at) - +new Date(b.at)).slice(0, 9);
+  }, [data]);
 
-    const flowFor = (list: Task[]) => statuses.map((s) => ({ key: s.key, name: s.name, color: s.color, count: list.filter((x) => x.status === s.key).length }));
-    const flow = flowFor(tasks);
-
-    const momentum: MomentumRow[] = projects.map((p) => {
-      const pTasks = tasks.filter((x) => x.project_id === p.id);
-      return {
-        id: p.id,
-        name: p.name,
-        color: p.color,
-        total: pTasks.length,
-        done: pTasks.filter((x) => doneKeys.has(x.status)).length,
-        overdue: pTasks.filter((x) => isOpen(x) && dueInfo(x.due_date, now)?.kind === 'overdue').length,
-        flow: flowFor(pTasks),
-      };
-    }).sort((a, b) => b.total - a.total).slice(0, 4);
-
-    return { open, doneThisWeek, focus, myOverdue, myToday, groups, flow, momentum };
-  }, [tasks, projects, currentUser, doneKeys, statuses, completing, t]);
-
-  const completeTask = useCallback(async (taskId: string) => {
-    const doneStatus = statuses.find((s) => s.is_done)?.key || 'done';
-    const previous = tasks.find((x) => x.id === taskId);
-    setCompleting((s) => new Set(s).add(taskId));
-    setTasks((prev) => prev.map((x) => (x.id === taskId ? { ...x, status: doneStatus, completed_at: new Date().toISOString() } : x)));
-    const { error: updateError } = await db.from('tasks').update({ status: doneStatus, completed_at: new Date().toISOString() }).eq('id', taskId);
-    if (updateError) {
-      setTasks((prev) => prev.map((x) => (x.id === taskId && previous ? { ...x, status: previous.status, completed_at: previous.completed_at } : x)));
-    } else if (currentWorkspace) {
-      notifyWhatsAppUpdate({ workspaceId: currentWorkspace.id, event: 'task.completed', taskId });
-    }
-    if (!updateError && previous?.creator?.id && previous.creator.id !== currentUser?.id && currentWorkspace) {
-      notifyCollaborationEmail({
-        workspaceId: currentWorkspace.id,
-        taskId,
-        recipientIds: [previous.creator.id],
-        kind: 'status',
-        taskTitle: previous.title,
-        detail: statuses.find((s) => s.is_done)?.name || doneStatus,
-      });
-    }
-    // Hold the ticked row long enough to read the tick, then let it fold away.
-    setTimeout(() => setCompleting((s) => { const n = new Set(s); n.delete(taskId); return n; }), 750);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statuses, tasks, currentUser, currentWorkspace]);
-
-  const now = new Date();
-  const firstName = currentUser?.full_name?.split(' ')[0] || t('defaultUserName');
-  const wsSlug = currentWorkspace?.slug || 'dashboard';
-  const tasksLoading = tasksQ.loading || statusesLoading;
-
-  const summary = tasksLoading
-    ? t('summaryLoading')
-    : derived.myOverdue > 0
-      ? t('summaryOverdue').replace('{today}', String(derived.myToday)).replace('{overdue}', String(derived.myOverdue))
-      : derived.myToday > 0
-        ? t('summaryToday').replace('{today}', String(derived.myToday))
-        : t('summaryClear');
-
-  const statusName = (key: string) => statuses.find((s) => s.key === key)?.name;
-  const activityItems: ActivityItem[] = activityQ.data.map((a) => ({
-    id: a.id,
-    name: a.user?.full_name || t('someoneFallback'),
-    avatar: a.user?.avatar_url || null,
-    action: activityLabel(a, t, statusName),
-    resource: a.action === 'member.joined' ? '' : (a.resource_name || ''),
-    time: formatRelativeTime(a.created_at),
-  }));
-
-  const liveMeetings = meetingsQ.data.filter((m) => m.status === 'live');
-  const upcomingMeetings = meetingsQ.data.filter((m) => m.status === 'scheduled');
-
-  const viewAll = (href: string) => (
-    <Link href={href} className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      {t('viewAll')}
-      <LinkPendingHint />
-    </Link>
-  );
+  const date = new Date();
+  const total = now.length + doneToday;
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
-      <DashboardHero
-        workspaceName={currentWorkspace?.name || ''}
-        greeting={`${greetingFor(now.getHours(), t)}, ${firstName}`}
-        dateLabel={now.toLocaleDateString(dateLocale, { weekday: 'long', day: 'numeric', month: 'long' })}
-        summary={summary}
-        urgent={!tasksLoading && derived.myOverdue > 0}
-        summaryHref={`/${wsSlug}/tasks?mine=1`}
-        wsSlug={wsSlug}
-        flow={derived.flow}
-        flowLoading={tasksLoading}
-        stats={[
-          { label: t('pulseActiveProjects'), value: projectsQ.loading ? null : projects.length, href: `/${wsSlug}/projects`, icon: FolderKanban },
-          { label: t('pulseOpenTasks'), value: tasksLoading ? null : derived.open.length, href: `/${wsSlug}/tasks`, icon: ListTodo },
-          { label: t('pulseDoneThisWeek'), value: tasksLoading ? null : derived.doneThisWeek, href: `/${wsSlug}/tasks`, icon: CheckCircle2 },
-          { label: t('pulseTeamMembers'), value: membersQ.loading ? null : membersQ.data.count, href: `/${wsSlug}/team`, icon: Users },
-        ]}
-      />
+    <div>
+      <header className="mb-6">
+        <h1 className="text-3xl font-bold leading-tight sm:text-4xl">
+          <span className="marker">{date.toLocaleDateString('en-GB', { weekday: 'long' })}</span>, {date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}
+        </h1>
+        <Briefing workspaceId={workspaceId} />
+      </header>
 
-      <LiveMeetingBanner meetings={liveMeetings} wsSlug={wsSlug} />
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-7">
-          <SectionCard
-            tour="focus"
-            order={0}
-            title={t('focusTitle')}
-            icon={Target}
-            subtitle={!tasksLoading && derived.focus.length > 0 ? t('focusSubtitle').replace('{count}', String(derived.focus.length)) : undefined}
-            action={viewAll(`/${wsSlug}/tasks?mine=1`)}
-            loading={tasksLoading}
-            error={tasksQ.error}
-            onRetry={tasksQ.reload}
-            skeleton={<RowsSkeleton rows={5} tall />}
-          >
-            <FocusList
-              tasks={derived.focus}
-              completing={completing}
-              onComplete={completeTask}
-              onOpen={(id) => setTaskDetailOpen(true, id)}
-              wsSlug={wsSlug}
-              locale={dateLocale}
-            />
-          </SectionCard>
-
-          <SectionCard
-            tour="momentum"
-            order={2}
-            title={t('projectsTitle')}
-            icon={FolderKanban}
-            iconClass="bg-violet-500/12 text-violet-600 dark:text-violet-300"
-            subtitle={t('projectsSubtitle')}
-            action={viewAll(`/${wsSlug}/projects`)}
-            loading={projectsQ.loading || tasksLoading}
-            error={projectsQ.error}
-            onRetry={projectsQ.reload}
-            skeleton={<RowsSkeleton rows={3} tall />}
-          >
-            <ProjectMomentum rows={derived.momentum} wsSlug={wsSlug} />
-          </SectionCard>
+      <Composer onSend={send} busy={busy} placeholder="What needs doing? Type it the way you would say it" />
+      {answer && (
+        <div className="mt-4" aria-live="polite">
+          <RichLines text={answer.content} />
+          <ActionCards actions={answer.actions} canUndo />
+          <Link href={`${base}/ask`} className={cn('mt-2.5 inline-block text-sm font-semibold text-primary hover:underline', FOCUS)}>Continue in Ask Waw</Link>
         </div>
+      )}
 
-        <div className="space-y-5 lg:col-span-5">
-          <SectionCard
-            tour="timeline"
-            order={1}
-            title={t('timelineTitle')}
-            icon={CalendarClock}
-            iconClass="bg-amber-500/15 text-amber-700 dark:text-amber-300"
-            subtitle={t('timelineSubtitle')}
-            loading={tasksLoading}
-            error={tasksQ.error}
-            onRetry={tasksQ.reload}
-            skeleton={<RowsSkeleton rows={4} />}
-          >
-            <DeadlineTimeline groups={derived.groups} onOpen={(id) => setTaskDetailOpen(true, id)} />
-          </SectionCard>
+      {failed && !data && <p role="alert" className="mt-8 rounded-xl bg-muted p-5 text-sm">Your day could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
 
-          {(meetingsQ.loading || meetingsQ.error || upcomingMeetings.length > 0) && (
-            <SectionCard
-              order={3}
-              title={t('upcomingMeetingsTitle')}
-              icon={Video}
-              action={viewAll(`/${wsSlug}/meetings`)}
-              loading={meetingsQ.loading}
-              error={meetingsQ.error}
-              onRetry={meetingsQ.reload}
-              skeleton={<RowsSkeleton rows={2} />}
-            >
-              <UpcomingMeetings meetings={upcomingMeetings} wsSlug={wsSlug} locale={dateLocale} />
-            </SectionCard>
+      <div className="mt-10 grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <section aria-labelledby="todo">
+          <div className="flex items-baseline justify-between gap-4 border-b-2 border-foreground pb-2">
+            <h2 id="todo" className="text-lg font-bold">To do today</h2>
+            {data && total > 0 && <p className="text-sm text-muted-foreground">{doneToday} of {total} done</p>}
+          </div>
+          {!data && !failed && <div className="space-y-3 pt-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-11 rounded-lg" />)}</div>}
+          {data && now.length === 0 && (
+            <p className="py-5 text-[15px] text-muted-foreground">{doneToday > 0 ? 'Everything for today is done.' : 'Nothing is due today.'}{next.length > 0 && ' You could start on something below.'}</p>
           )}
+          <TaskList tasks={now} onOpen={(id) => setTaskDetailOpen(true, id)} onComplete={complete} />
+          {next.length > 0 && (
+            <>
+              <h3 className="mt-8 border-b pb-2 text-sm font-semibold text-muted-foreground">Up next</h3>
+              <TaskList tasks={next.slice(0, 7)} onOpen={(id) => setTaskDetailOpen(true, id)} onComplete={complete} />
+              {next.length > 7 && <Link href={`${base}/tasks`} className={cn('mt-3 inline-block text-sm font-semibold text-primary hover:underline', FOCUS)}>See all {next.length} open tasks</Link>}
+            </>
+          )}
+          <SetupSteps />
+        </section>
 
-          <SectionCard
-            tour="activity"
-            order={4}
-            title={t('activityTitle')}
-            icon={Activity}
-            iconClass="bg-teal-500/12 text-teal-700 dark:text-teal-300"
-            subtitle={t('activitySubtitle')}
-            loading={activityQ.loading}
-            error={activityQ.error}
-            onRetry={activityQ.reload}
-            skeleton={<RowsSkeleton rows={4} tall />}
-          >
-            <ActivityFeed items={activityItems} />
-          </SectionCard>
-
-          <SectionCard
-            order={5}
-            title={t('teamTitle')}
-            icon={Users}
-            iconClass="bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
-            subtitle={onlineMembers.length > 0 ? t('onlineCount').replace('{count}', String(onlineMembers.length)) : undefined}
-            action={viewAll(`/${wsSlug}/team`)}
-            loading={membersQ.loading}
-            error={membersQ.error}
-            onRetry={membersQ.reload}
-            skeleton={<RowsSkeleton rows={2} />}
-          >
-            <TeamPanel
-              online={onlineMembers}
-              members={membersQ.data.list.map((m) => ({ id: m.profile?.id || m.role, name: m.profile?.full_name || m.profile?.email || null, avatar: m.profile?.avatar_url || null }))}
-              memberCount={membersQ.data.count}
-              pageLabel={getPageLabel}
-              wsSlug={wsSlug}
-            />
-          </SectionCard>
-        </div>
+        <aside className="space-y-9">
+          <section aria-labelledby="agenda">
+            <h2 id="agenda" className="border-b pb-2 text-base font-bold">Coming up</h2>
+            {!data && !failed && <div className="space-y-3 pt-4">{[0, 1].map((i) => <Skeleton key={i} className="h-10 rounded-lg" />)}</div>}
+            {data && agenda.length === 0 && <p className="py-4 text-sm text-muted-foreground">No events, reminders or paper deadlines this week.</p>}
+            <ul className="divide-y">
+              {agenda.map((item) => (
+                <li key={item.key}>
+                  <Link href={base + item.href} className={cn('group block py-3', FOCUS)}>
+                    <span className="block text-[13px] text-muted-foreground">{whenText(item.at, item.time)}</span>
+                    <span className="block break-words text-[15px] font-medium leading-snug group-hover:text-primary">{item.title}</span>
+                    <span className="block truncate text-[13px] text-muted-foreground">{item.kind}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {online.length > 0 && (
+            <section aria-labelledby="online">
+              <h2 id="online" className="border-b pb-2 text-base font-bold">Here now</h2>
+              <ul className="pt-2">{online.map((m) => <li key={m.userId} className="flex items-center gap-2.5 py-1.5 text-sm"><span className="h-2 w-2 rounded-full bg-primary" aria-hidden />{m.fullName || 'Teammate'}</li>)}</ul>
+            </section>
+          )}
+        </aside>
       </div>
+    </div>
+  );
+}
+
+function TaskList({ tasks, onOpen, onComplete }: { tasks: TaskRow[]; onOpen: (id: string) => void; onComplete: (t: TaskRow) => void }) {
+  return (
+    <ul className="divide-y">
+      {tasks.map((task) => {
+        const days = task.due_date ? daysUntil(task.due_date) : null;
+        return (
+          <li key={task.id} className="flex items-start gap-1">
+            <button
+              type="button" onClick={() => onComplete(task)} aria-label={`Mark "${task.title}" as done`}
+              className="group/check -ml-2.5 flex h-12 w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="flex h-[22px] w-[22px] items-center justify-center rounded-md border-2 border-input text-transparent transition-colors group-hover/check:border-primary group-hover/check:bg-primary group-hover/check:text-primary-foreground"><Check className="h-3.5 w-3.5" strokeWidth={3.5} aria-hidden /></span>
+            </button>
+            <button type="button" onClick={() => onOpen(task.id)} className={cn('group flex min-h-12 min-w-0 flex-1 flex-wrap items-baseline gap-x-3 py-3 text-left', FOCUS)}>
+              <span className="min-w-0 break-words text-[15px] font-medium group-hover:text-primary">{task.title}</span>
+              <span className="ml-auto flex shrink-0 items-baseline gap-3 text-[13px] text-muted-foreground">
+                {task.priority === 'urgent' && <span className="font-semibold text-destructive">Urgent</span>}
+                {days !== null && days !== 0 && <span className={cn(days < 0 && 'font-semibold text-destructive')}>{days < 0 ? `${-days} ${days === -1 ? 'day' : 'days'} late` : whenText(task.due_date!, false)}</span>}
+                <span className="hidden max-w-32 truncate sm:inline">{task.project?.name}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Written once a day and kept in this browser; the button writes a new one. */
+function Briefing({ workspaceId }: { workspaceId?: string }) {
+  const [text, setText] = useState<string | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const key = `waw-briefing:${workspaceId}`;
+
+  const write = useCallback(async () => {
+    setState('loading');
+    try {
+      const { text: fresh } = await api<{ text: string }>('/api/briefing', { workspaceId, timezone: timezone() });
+      localStorage.setItem(key, JSON.stringify({ day: today(), text: fresh }));
+      setText(fresh);
+      setState('ready');
+    } catch {
+      setState('failed');
+    }
+  }, [key, workspaceId]);
+
+  useEffect(() => {
+    if (!workspaceId) return;
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { day: string; text: string } | null;
+    if (saved?.day === today()) { setText(saved.text); setState('ready'); } else void write();
+  }, [key, workspaceId, write]);
+
+  if (state === 'loading') return <div className="mt-4 max-w-2xl space-y-2" aria-label="Writing your briefing" role="status"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /></div>;
+  return (
+    <div className="mt-3 flex max-w-2xl items-start gap-1">
+      <p className="text-base leading-relaxed text-foreground">{state === 'failed' ? 'Your briefing could not be written. Your tasks are below.' : text}</p>
+      <button type="button" onClick={write} aria-label="Write a new briefing" title="Write a new briefing" className="-mt-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <RefreshCw className="h-4 w-4" aria-hidden />
+      </button>
     </div>
   );
 }

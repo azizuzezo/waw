@@ -10,8 +10,11 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "images.unsplash.com" },
     ],
   },
+  async redirects() {
+    return ['/features', '/how-it-works'].map((source) => ({ source, destination: '/', permanent: true }));
+  },
   experimental: {
-    optimizePackageImports: ["lucide-react", "recharts", "@radix-ui/react-icons"],
+    optimizePackageImports: ["lucide-react"],
   },
 };
 

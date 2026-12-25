@@ -3,22 +3,23 @@
 import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { useEffect, useState, useRef } from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { createClient } from '@/lib/db/client';
 import { RichTextEditor, type RichTextValue } from '@/components/editor/RichTextEditor';
 import { RichTextContent } from '@/components/editor/RichTextContent';
 import { notifyCollaborationEmail } from '@/lib/client/notify-email';
-import { notifyWhatsAppUpdate } from '@/lib/client/notify-whatsapp';
 import type { Task, Profile, TaskComment, TaskAttachment, TaskCollaborator } from '@/types';
-import {
-  Loader2, Calendar, CheckSquare, Layers, Trash2,
-  User, MessageSquare, Send, Save, CheckCircle,
-  Paperclip, Download, FileIcon, Plus, UserPlus, X, Link2, RotateCcw,
-} from 'lucide-react';
+import { AlarmClock, Check, Link2, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Field, selectClass } from '@/components/ui/field';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ReminderDialog, type ReminderDraft } from '@/components/reminders/ReminderDialog';
+import { StepList } from '@/components/tools/ToolOutput';
+import { api, errorText, timezone } from '@/lib/client/api';
+import type { ToolResult } from '@/lib/tools/registry';
 import { toast } from 'sonner';
 import { formatRelativeTime, extractMentionIds, formatFileSize, getInitials } from '@/lib/utils';
 import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
@@ -78,7 +79,7 @@ export function TaskDetailSheet() {
   const [attachments, setAttachments] = useState<TaskAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const [deletingAttachmentId, setDeletingAttachmentId] = useState<string | null>(null);
-  const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<string | null>(null);
+  const [reminder, setReminder] = useState<ReminderDraft | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Collaborators — additional people looped in beyond the single assignee.
@@ -328,15 +329,6 @@ export function TaskDetailSheet() {
       }
 
       toast.success(t('saveSuccessToast'));
-      if (currentWorkspace) {
-        notifyWhatsAppUpdate({
-          workspaceId: currentWorkspace.id,
-          event: status !== task.status
-            ? (doneKeys.has(status) ? 'task.completed' : 'task.status_changed')
-            : 'task.updated',
-          taskId: task.id,
-        });
-      }
       // Trigger a window event or update parent list indirectly
       window.dispatchEvent(new Event('task-updated'));
     } catch (err: any) {
@@ -381,13 +373,6 @@ export function TaskDetailSheet() {
       }
 
       toast.success(isDone ? t('reopenToast') : t('markCompleteToast'));
-      if (currentWorkspace) {
-        notifyWhatsAppUpdate({
-          workspaceId: currentWorkspace.id,
-          event: isDone ? 'task.reopened' : 'task.completed',
-          taskId: task.id,
-        });
-      }
       window.dispatchEvent(new Event('task-updated'));
     } catch {
       toast.error(tc('errorContactSupport'));
@@ -499,14 +484,6 @@ export function TaskDetailSheet() {
         }
       }
 
-      if (currentWorkspace) {
-        notifyWhatsAppUpdate({
-          workspaceId: currentWorkspace.id,
-          event: 'task.comment',
-          taskId: task.id,
-          detail: (text || (hasImage ? '[image]' : '')).slice(0, 300),
-        });
-      }
       commentRef.current = { json: null, text: '' };
       setCommentEmpty(true);
       setCommentKey((k) => k + 1); // reset composer
@@ -634,383 +611,170 @@ export function TaskDetailSheet() {
 
   return (
     <Sheet open={taskDetailOpen} onOpenChange={(open) => setTaskDetailOpen(open, null)}>
-      <SheetContent className="w-full sm:max-w-xl overflow-y-auto flex flex-col justify-between">
+      <SheetContent className="w-full overflow-y-auto p-0 sm:max-w-xl">
         {loading ? (
-          <div className="flex-1 flex items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          </div>
-        ) : task ? (
-          <div className="space-y-6">
-            <SheetHeader className="text-left border-b border-border pb-5">
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <CheckSquare className="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <SheetTitle className="flex items-center gap-2 text-base font-bold tracking-tight text-foreground">
-                    {task.task_number ? (
-                      <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-muted-foreground">
-                        {taskRef(task.task_number)}
-                      </span>
-                    ) : null}
-                    {t('sheetTitle')}
-                  </SheetTitle>
-                  <SheetDescription className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-0.5 font-semibold text-foreground">
-                      <Avatar className="h-4 w-4">
-                        <AvatarImage src={task.creator?.avatar_url || ''} />
-                        <AvatarFallback className="text-[7px]">{getInitials(task.creator?.full_name || task.creator?.email)}</AvatarFallback>
-                      </Avatar>
-                      {t('createdByPrefix')} {task.creator?.full_name || task.creator?.email || t('someoneFallback')}
-                    </span>
-                    <span className="text-muted-foreground">{t('detailUpdatedAtPrefix')} {formatRelativeTime(task.updated_at)}</span>
-                  </SheetDescription>
-                </div>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={isDone ? 'outline' : 'default'}
-                  onClick={handleToggleComplete}
-                  loading={completing}
-                  className={isDone ? 'h-8 gap-1.5 text-xs' : 'h-8 gap-1.5 bg-emerald-600 text-xs text-white hover:bg-emerald-700'}
-                >
-                  {isDone ? <RotateCcw /> : <CheckCircle />}
-                  {isDone ? t('reopenButton') : t('markCompleteButton')}
-                </Button>
-                {task.task_number ? (
-                  <Button type="button" size="sm" variant="ghost" onClick={handleCopyLink} className="h-8 gap-1.5 text-xs">
-                    <Link2 /> {t('copyLinkButton')}
-                  </Button>
-                ) : null}
-              </div>
-            </SheetHeader>
-
-            {/* Collaborators — sits at the top of the task, above everything
-                else, since looping someone in is meant to be a one-click
-                action rather than buried under other fields. */}
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-muted/20 px-3 py-2.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t('collaboratorsLabel')}</span>
-              <div className="flex items-center -space-x-2">
-                {collaborators.map((c) => (
-                  <div key={c.id} className="group relative">
-                    {removingCollabId === c.id ? (
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-muted">
-                        <Loader2 className="h-2.5 w-2.5 animate-spin text-muted-foreground" />
-                      </div>
-                    ) : (
-                      <Avatar className="h-6 w-6 border-2 border-background">
-                        <AvatarImage src={c.profile?.avatar_url || ''} />
-                        <AvatarFallback className="text-[8px]">{getInitials(c.profile?.full_name)}</AvatarFallback>
-                      </Avatar>
-                    )}
-                    {removingCollabId !== c.id && (
-                      <button
-                        onClick={() => handleRemoveCollaborator(c)}
-                        title={t('collaboratorRemoveTooltip')}
-                        className="absolute -right-1 -top-1 hidden h-3.5 w-3.5 items-center justify-center rounded-full bg-destructive text-white group-hover:flex"
-                      >
-                        <X className="h-2 w-2" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() => setAddCollabOpen(true)}
-                title={t('collaboratorAddButton')}
-                className="flex h-6 w-6 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-              >
-                <UserPlus className="h-3 w-3" />
-              </button>
-            </div>
-
-            {/* Form editors */}
-            <div className="space-y-4 rounded-2xl border border-border bg-card/50 p-4">
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-muted-foreground uppercase">{t('detailTitleLabel')}</label>
-                <Input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)} 
-                  className="font-bold" 
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-muted-foreground uppercase">{t('statusLabel')}</label>
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    className="w-full rounded-lg border border-input bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
-                  >
-                    {statuses.map((s) => (
-                      <option key={s.key} value={s.key}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-muted-foreground uppercase">{t('priorityLabel')}</label>
-                  <select
-                    value={priority}
-                    onChange={(e) => setPriority(e.target.value)}
-                    className="w-full rounded-lg border border-input bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
-                  >
-                    <option value="no_priority">No Priority</option>
-                    <option value="urgent">Urgent</option>
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-muted-foreground uppercase">{t('dueDateLabel')}</label>
-                  <Input
-                    type="date" 
-                    value={dueDate} 
-                    onChange={(e) => setDueDate(e.target.value)} 
-                    className="h-8 text-xs" 
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-muted-foreground uppercase">{t('assigneeLabel')}</label>
-                  <select
-                    value={assigneeId}
-                    onChange={(e) => setAssigneeId(e.target.value)}
-                    className="w-full rounded-lg border border-input bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
-                  >
-                    <option value="">{t('unassignedOption')}</option>
-                    {members.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.full_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-muted-foreground uppercase">{t('workDescriptionLabel')}</label>
-                <RichTextEditor
-                  key={`desc-${task.id}`}
-                  content={task.description ?? null}
-                  placeholder={t('workDescriptionPlaceholder')}
-                  onChange={(value) => { descriptionRef.current = value; }}
-                  mentionUsers={mentionUsers}
-                />
-              </div>
-
-              {/* Attachments */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
-                    <Paperclip className="h-3.5 w-3.5" /> {t('attachmentsHeader')} ({attachments.length})
-                  </label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 gap-1 text-[10px]"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                  >
-                    {uploading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
-                    {t('attachmentAddButton')}
-                  </Button>
-                  <input ref={fileInputRef} type="file" className="hidden" onChange={handleUploadAttachment} />
-                </div>
-
-                {attachments.length === 0 ? (
-                  <p className="py-1.5 text-[11px] text-muted-foreground/70">{t('attachmentsEmptyState')}</p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {attachments.map((a) => (
-                      <div key={a.id} className="flex items-center gap-2 rounded-lg border border-border bg-card/40 px-2.5 py-2">
-                        <FileIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-semibold text-foreground">{a.name}</p>
-                          <p className="text-[10px] text-muted-foreground">
-                            {formatFileSize(a.size_bytes)} · {a.uploader?.full_name || t('commentAuthorFallback')} · {formatRelativeTime(a.created_at)}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadAttachment(a)}
-                          disabled={downloadingAttachmentId === a.id}
-                          title={t('attachmentDownloadTooltip')}
-                          className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
-                        >
-                          {downloadingAttachmentId === a.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                        </button>
-                        {a.uploaded_by === currentUser?.id && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteAttachment(a)}
-                            disabled={deletingAttachmentId === a.id}
-                            title={t('attachmentDeleteTooltip')}
-                            className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                          >
-                            {deletingAttachmentId === a.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Custom fields — admin-defined per workspace, Settings > Custom Fields */}
-              {customFields.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 border-t border-border pt-4">
-                  {customFields.map((f) => (
-                    <div key={f.id} className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-muted-foreground uppercase">{f.name}</label>
-                      {f.field_type === 'select' ? (
-                        <select
-                          value={fieldValues[f.id] || ''}
-                          onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))}
-                          className="w-full rounded-lg border border-input bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
-                        >
-                          <option value="">{t('selectPlaceholder')}</option>
-                          {f.options.map((opt) => (
-                            <option key={opt} value={opt}>{opt}</option>
-                          ))}
-                        </select>
-                      ) : (
-                        <Input
-                          type={f.field_type === 'number' ? 'number' : f.field_type === 'date' ? 'date' : 'text'}
-                          value={fieldValues[f.id] || ''}
-                          onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))}
-                          className="h-8 text-xs"
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <Button onClick={handleSave} disabled={saving} className="h-10 w-full text-xs font-bold shadow-sm">
-                {saving ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1 h-3.5 w-3.5" />}
-                {t('saveButton')}
-              </Button>
-            </div>
-
-            {/* Comments log */}
-            <div className="space-y-4 rounded-2xl border border-border bg-card/50 p-4">
-              <h4 className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                <MessageSquare className="h-3.5 w-3.5 text-primary" /> {t('commentsHeader')} ({comments.length})
-              </h4>
-
-              <div className="max-h-56 space-y-3 overflow-y-auto pr-1">
-                {comments.length === 0 ? (
-                  <p className="py-4 text-center text-[11px] text-muted-foreground/70">{t('commentPlaceholder')}</p>
-                ) : comments.map((c) => (
-                  <div key={c.id} className="flex gap-2.5 text-xs">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 font-bold text-[9px] text-primary">
-                      {c.user?.full_name ? c.user.full_name[0].toUpperCase() : '?'}
-                    </div>
-                    <div className="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2">
-                      <div className="flex items-center gap-1.5 font-bold text-foreground">
-                        <span>{c.user?.full_name || t('commentAuthorFallback')}</span>
-                        <span className="text-[8px] font-normal text-muted-foreground">{formatRelativeTime(c.created_at)}</span>
-                      </div>
-                      <RichTextContent
-                        content={c.body}
-                        mentionUsers={mentionUsers}
-                        hrefForMention={() => `/${currentWorkspace?.slug || 'dashboard'}/team`}
-                        className="mt-0.5 text-[11px] text-muted-foreground [&_p]:my-0"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Add comment form */}
-              <div className="flex flex-col gap-2">
-                <RichTextEditor
-                  key={`comment-${commentKey}`}
-                  content={null}
-                  placeholder={t('commentPlaceholder')}
-                  showToolbar={false}
-                  onChange={(value) => {
-                    commentRef.current = value;
-                    const empty = !value.text.trim() && !hasImageNode(value.json);
-                    if (empty !== commentEmpty) setCommentEmpty(empty);
-                  }}
-                  onSubmit={() => handlePostComment()}
-                  className="border border-input bg-card"
-                  mentionUsers={mentionUsers}
-                  onImageUpload={uploadCommentImage}
-                  showImageButton
-                />
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => handlePostComment()}
-                    disabled={postingComment || commentEmpty}
-                    className="h-8 text-xs gap-1.5"
-                  >
-                    {postingComment ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                    {t('sendButton')}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <div className="space-y-4 p-7"><SheetTitle className="sr-only">Loading task</SheetTitle><Skeleton className="h-6 w-2/3" /><Skeleton className="h-40" /><Skeleton className="h-24" /></div>
+        ) : !task ? (
+          <div className="p-7"><SheetTitle>Task not found</SheetTitle><p className="mt-2 text-sm text-muted-foreground">It may have been deleted.</p></div>
         ) : (
-          <div className="p-8 text-center text-xs text-muted-foreground">
-            {t('taskNotFound')}
+          <div className="space-y-8 px-5 pb-10 pt-5 sm:px-7">
+            <header>
+              <div className="flex min-h-9 items-center gap-1 pr-12">
+                <Button type="button" size="sm" variant={isDone ? 'outline' : 'default'} onClick={handleToggleComplete} loading={completing} className="h-9">
+                  {isDone ? <RotateCcw aria-hidden /> : <Check aria-hidden />} {isDone ? 'Open again' : 'Mark as done'}
+                </Button>
+                <Button type="button" size="sm" variant="ghost" className="h-9" onClick={() => setReminder({ title: task.title, taskId: task.id })}><AlarmClock aria-hidden /> Remind me</Button>
+                <Button type="button" size="icon" variant="ghost" className="h-9 w-9" onClick={handleCopyLink} aria-label="Copy link to this task" title="Copy link"><Link2 aria-hidden /></Button>
+              </div>
+              <SheetTitle className="sr-only">Task {taskRef(task.task_number)}</SheetTitle>
+              <textarea
+                aria-label="Title" value={title} rows={1} maxLength={300} onChange={(e) => setTitle(e.target.value.replace(/\n/g, ' '))}
+                className="grow -mx-2 mt-4 w-[calc(100%+1rem)] resize-none rounded-lg bg-transparent px-2 py-1 text-xl font-bold leading-snug tracking-tight outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              <SheetDescription className="mt-1 text-[13px]">
+                {taskRef(task.task_number)} by {task.creator?.full_name || task.creator?.email || 'someone'}, changed {formatRelativeTime(task.updated_at)}
+              </SheetDescription>
+            </header>
+
+            <div className="grid grid-cols-2 gap-x-4 gap-y-4">
+              <Field label="Status" htmlFor="task-status"><select id="task-status" value={status} onChange={(e) => setStatus(e.target.value)} className={selectClass}>{statuses.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}</select></Field>
+              <Field label="Due" htmlFor="task-due"><Input id="task-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>
+              <Field label="Priority" htmlFor="task-priority">
+                <select id="task-priority" value={priority} onChange={(e) => setPriority(e.target.value)} className={selectClass}>
+                  <option value="no_priority">None</option><option value="urgent">Urgent</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+                </select>
+              </Field>
+              <Field label="Assignee" htmlFor="task-assignee"><select id="task-assignee" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={selectClass}><option value="">Nobody</option>{members.map((m) => <option key={m.id} value={m.id}>{m.full_name || m.email}</option>)}</select></Field>
+              {customFields.map((f) => (
+                <Field key={f.id} label={f.name} htmlFor={`field-${f.id}`}>
+                  {f.field_type === 'select' ? (
+                    <select id={`field-${f.id}`} value={fieldValues[f.id] || ''} onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))} className={selectClass}><option value="">Not set</option>{f.options.map((o) => <option key={o}>{o}</option>)}</select>
+                  ) : <Input id={`field-${f.id}`} type={f.field_type} value={fieldValues[f.id] || ''} onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))} />}
+                </Field>
+              ))}
+            </div>
+
+            <section>
+              <h3 className="mb-1.5 text-sm font-semibold">Description</h3>
+              <RichTextEditor key={`desc-${task.id}`} content={task.description ?? null} placeholder="What does done look like?" onChange={(value) => { descriptionRef.current = value; }} mentionUsers={mentionUsers} className="text-[15px]" />
+              <Button onClick={handleSave} loading={saving} className="mt-4">Save changes</Button>
+            </section>
+
+            {!isDone && <Unstuck key={`stuck-${task.id}`} task={task} />}
+
+            <section>
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold">Also working on this</h3>
+                <Button type="button" size="sm" variant="ghost" className="-mr-3 h-9" onClick={() => setAddCollabOpen(true)}><Plus aria-hidden /> Add someone</Button>
+              </div>
+              {collaborators.length === 0 ? <p className="text-sm text-muted-foreground">Nobody else yet.</p> : (
+                <ul className="divide-y">
+                  {collaborators.map((c) => (
+                    <li key={c.id} className="flex items-center gap-2.5 py-1 text-sm">
+                      <Avatar className="h-7 w-7"><AvatarImage src={c.profile?.avatar_url || ''} alt="" /><AvatarFallback className="text-[11px]">{getInitials(c.profile?.full_name)}</AvatarFallback></Avatar>
+                      <span className="flex-1 truncate font-medium">{c.profile?.full_name || c.profile?.email}</span>
+                      <SmallButton label={`Remove ${c.profile?.full_name || 'person'}`} disabled={removingCollabId === c.id} onClick={() => handleRemoveCollaborator(c)}><X className="h-4 w-4" aria-hidden /></SmallButton>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section>
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold">Files</h3>
+                <Button type="button" variant="ghost" size="sm" className="-mr-3 h-9" onClick={() => fileInputRef.current?.click()} loading={uploading}><Plus aria-hidden /> Attach a file</Button>
+                <input ref={fileInputRef} type="file" className="hidden" onChange={handleUploadAttachment} />
+              </div>
+              {attachments.length === 0 ? <p className="text-sm text-muted-foreground">Nothing attached. Up to 10 MB per file.</p> : (
+                <ul className="divide-y">
+                  {attachments.map((a) => (
+                    <li key={a.id} className="flex items-center gap-2 py-1.5">
+                      <button type="button" onClick={() => handleDownloadAttachment(a)} className="min-w-0 flex-1 rounded text-left hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <span className="block truncate text-sm font-medium">{a.name}</span>
+                        <span className="block text-[13px] text-muted-foreground">{formatFileSize(a.size_bytes)}, {a.uploader?.full_name || 'a teammate'}, {formatRelativeTime(a.created_at)}</span>
+                      </button>
+                      {a.uploaded_by === currentUser?.id && <SmallButton label={`Delete ${a.name}`} disabled={deletingAttachmentId === a.id} onClick={() => handleDeleteAttachment(a)}><Trash2 className="h-4 w-4" aria-hidden /></SmallButton>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section>
+              <h3 className="text-sm font-semibold">Comments</h3>
+              <ul className="mt-2 space-y-4">
+                {comments.map((c) => (
+                  <li key={c.id} className="flex gap-3">
+                    <Avatar className="mt-0.5 h-7 w-7"><AvatarImage src={c.user?.avatar_url || ''} alt="" /><AvatarFallback className="text-[11px]">{getInitials(c.user?.full_name)}</AvatarFallback></Avatar>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm"><span className="font-semibold">{c.user?.full_name || 'Teammate'}</span> <span className="text-[13px] text-muted-foreground">{formatRelativeTime(c.created_at)}</span></p>
+                      <RichTextContent content={c.body} mentionUsers={mentionUsers} hrefForMention={() => `/${currentWorkspace?.slug || 'dashboard'}/team`} className="text-[15px] [&_p]:my-0" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <RichTextEditor
+                key={`comment-${commentKey}`} content={null} placeholder="Write a comment, @ to mention" showToolbar={false}
+                onChange={(value) => {
+                  commentRef.current = value;
+                  const empty = !value.text.trim() && !hasImageNode(value.json);
+                  if (empty !== commentEmpty) setCommentEmpty(empty);
+                }}
+                onSubmit={() => handlePostComment()} className="mt-4 border border-input bg-background text-[15px]" mentionUsers={mentionUsers} onImageUpload={uploadCommentImage} showImageButton
+              />
+              <Button type="button" variant="outline" className="mt-2" onClick={() => handlePostComment()} loading={postingComment} disabled={commentEmpty}>Post comment</Button>
+            </section>
           </div>
         )}
       </SheetContent>
 
+      <ReminderDialog draft={reminder} onClose={() => setReminder(null)} />
       <Dialog open={addCollabOpen} onOpenChange={setAddCollabOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <UserPlus className="h-5 w-5 text-primary" /> {t('collaboratorDialogTitle')}
-            </DialogTitle>
-            <DialogDescription>{t('collaboratorDialogDescription')}</DialogDescription>
-          </DialogHeader>
-          <div className="max-h-72 space-y-1 overflow-y-auto">
-            {addableCollabMembers.length === 0 ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">{t('collaboratorNoneToAdd')}</p>
-            ) : (
-              addableCollabMembers.map((m) => (
-                <div key={m.id} className="flex items-center justify-between gap-3 rounded-lg p-2 hover:bg-muted/40">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Avatar className="h-7 w-7">
-                      <AvatarImage src={m.avatar_url || ''} />
-                      <AvatarFallback className="text-[9px]">{getInitials(m.full_name)}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-foreground">{m.full_name || m.email}</p>
-                      <p className="truncate text-[10px] text-muted-foreground">{m.email}</p>
-                    </div>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 shrink-0 gap-1 text-[11px]"
-                    disabled={addingCollabId === m.id}
-                    onClick={() => handleAddCollaborator(m.id)}
-                  >
-                    {addingCollabId === m.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
-                    {t('collaboratorAddButton')}
-                  </Button>
-                </div>
-              ))
-            )}
-          </div>
+        <DialogContent className="max-w-sm">
+          <DialogHeader className="text-left"><DialogTitle>Add someone</DialogTitle><DialogDescription>They get a notification and can follow this task.</DialogDescription></DialogHeader>
+          <ul className="max-h-72 divide-y overflow-y-auto">
+            {addableCollabMembers.length === 0 && <li className="py-3 text-sm text-muted-foreground">Everyone in the workspace is already on it.</li>}
+            {addableCollabMembers.map((m) => (
+              <li key={m.id} className="flex items-center gap-3 py-2">
+                <Avatar className="h-8 w-8"><AvatarImage src={m.avatar_url || ''} alt="" /><AvatarFallback className="text-xs">{getInitials(m.full_name)}</AvatarFallback></Avatar>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{m.full_name || m.email}</span>
+                <Button size="sm" variant="outline" className="h-9" loading={addingCollabId === m.id} onClick={() => handleAddCollaborator(m.id)}>Add</Button>
+              </li>
+            ))}
+          </ul>
         </DialogContent>
       </Dialog>
     </Sheet>
+  );
+}
+
+function SmallButton({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">{children}</button>;
+}
+
+/** Offers a five-minute first step for a task that is not moving. */
+function Unstuck({ task }: { task: Task }) {
+  const [result, setResult] = useState<Extract<ToolResult, { type: 'list' }> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const ask = async () => {
+    setBusy(true);
+    try {
+      setResult(await api('/api/tools/run', {
+        workspaceId: task.workspace_id, tool: 'unstuck', timezone: timezone(),
+        input: { task: [task.title, task.description_text].filter(Boolean).join('\n').slice(0, 4000), why: "Don't know where to start" },
+      }));
+    } catch (error) {
+      toast.error(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (result) return <section aria-live="polite" className="rounded-2xl bg-muted p-5"><p className="mb-4 text-[15px]">{result.intro}</p><StepList items={result.items} /></section>;
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-muted px-5 py-4">
+      <p className="text-sm"><span className="font-semibold">Not getting to it?</span> <span className="text-muted-foreground">Get a first step that takes five minutes.</span></p>
+      <Button type="button" variant="outline" size="sm" className="h-9" onClick={ask} loading={busy}>Find my first step</Button>
+    </section>
   );
 }

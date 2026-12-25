@@ -25,9 +25,9 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={isDark ? 'Use light theme' : 'Use dark theme'}
       title={isDark ? 'Light theme' : 'Dark theme'}
       className={cn(
-        'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card/60',
+        'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ',
         'text-muted-foreground transition-all duration-150 active:scale-95',
-        'hover:bg-accent hover:text-foreground hover:border-primary/30',
+        'hover:bg-accent hover:text-foreground',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         className
       )}

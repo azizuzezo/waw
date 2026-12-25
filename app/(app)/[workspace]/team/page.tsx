@@ -1,490 +1,154 @@
 'use client';
 
-import { useWorkspaceStore } from '@/lib/stores/workspace-store';
-import { useState, useEffect } from 'react';
-import {
-  Users, Mail, Plus, ShieldCheck, Trash2,
-  Sparkles, Loader2, Award, UserCheck, Link2, Copy
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { createClient } from '@/lib/db/client';
-import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
-import { notifyWhatsAppUpdate } from '@/lib/client/notify-whatsapp';
+import { useCallback, useEffect, useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { WorkspaceMember, WorkspaceInvitation } from '@/types';
-import { getInitials } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/skeleton';
+import { CopyButton } from '@/components/tools/ToolOutput';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useT } from '@/lib/i18n/useT';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Field, selectClass } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { Skeleton } from '@/components/ui/skeleton';
+import { api } from '@/lib/client/api';
+import { createClient } from '@/lib/db/client';
+import { usePresence } from '@/lib/hooks/usePresence';
+import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
+import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { cn, getInitials } from '@/lib/utils';
+import type { WorkspaceInvitation, WorkspaceMember, WorkspaceRole } from '@/types';
+
+const ROLES = { admin: 'Admin', member: 'Member', viewer: 'Viewer' } as const;
 
 export default function TeamPage() {
-  const t = useT('team');
-  const tc = useT('common');
-  const { currentWorkspace, currentUser } = useWorkspaceStore();
-  const [members, setMembers] = useState<WorkspaceMember[]>([]);
-  const [invitations, setInvitations] = useState<WorkspaceInvitation[]>([]);
-  const [loading, setLoading] = useState(true);
-  // Derived from the already-fetched roster — no extra round trip. Mirrors
-  // is_workspace_admin() server-side: 'owner' and 'admin' both qualify.
-  const myRole = members.find((m) => m.user_id === currentUser?.id)?.role;
-  const isAdmin = myRole === 'admin' || myRole === 'owner';
-
-  // Invite form state
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState<'admin' | 'member' | 'viewer'>('member');
-  const [inviting, setInviting] = useState(false);
-
-  // Per-row busy states — id of the member/invite currently being acted on.
-  const [roleChangingId, setRoleChangingId] = useState<string | null>(null);
-  const [removingId, setRemovingId] = useState<string | null>(null);
-  const [cancelingId, setCancelingId] = useState<string | null>(null);
-
   const db = createClient();
+  const { currentWorkspace, currentUser } = useWorkspaceStore();
+  const workspaceId = currentWorkspace?.id;
+  const online = usePresence('team');
+  const [members, setMembers] = useState<WorkspaceMember[] | null>(null);
+  const [invites, setInvites] = useState<WorkspaceInvitation[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<keyof typeof ROLES>('member');
+  const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<WorkspaceMember | null>(null);
+  const mine = members?.find((m) => m.user_id === currentUser?.id)?.role;
+  const isAdmin = mine === 'admin' || mine === 'owner';
 
-  // Load team data
-  const loadTeamData = async (silent = false) => {
-    if (!currentWorkspace) return;
-    try {
-      if (!silent) setLoading(true);
+  const load = useCallback(async () => {
+    if (!workspaceId) return;
+    const [m, i] = await Promise.all([
+      db.from('workspace_members').select('*, profile:profiles(*)').eq('workspace_id', workspaceId).order('joined_at'),
+      db.from('workspace_invitations').select('*').eq('workspace_id', workspaceId).is('accepted_at', null).order('created_at', { ascending: false }),
+    ]);
+    setFailed(!!m.error);
+    if (m.data) setMembers(m.data as WorkspaceMember[]);
+    setInvites((i.data as WorkspaceInvitation[]) ?? []);
+  }, [db, workspaceId]);
+  useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh([{ table: 'workspace_members', filter: `workspace_id=eq.${workspaceId}` }, { table: 'workspace_invitations', filter: `workspace_id=eq.${workspaceId}` }], load, !!workspaceId);
 
-      // 1. Fetch active members
-      const { data: membersData } = await db
-        .from('workspace_members')
-        .select('*, profile:profiles(*)')
-        .eq('workspace_id', currentWorkspace.id);
-
-      setMembers((membersData as WorkspaceMember[]) || []);
-
-      // 2. Fetch pending invitations
-      const { data: invitesData } = await db
-        .from('workspace_invitations')
-        .select('*, inviter:profiles(*)')
-        .eq('workspace_id', currentWorkspace.id)
-        .is('accepted_at', null);
-
-      setInvitations((invitesData as WorkspaceInvitation[]) || []);
-    } catch (err) {
-      console.error('Error loading team data:', err);
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadTeamData();
-  }, [currentWorkspace]);
-
-  useRealtimeRefresh(
-    [
-      { table: 'workspace_members', filter: `workspace_id=eq.${currentWorkspace?.id}` },
-      { table: 'workspace_invitations', filter: `workspace_id=eq.${currentWorkspace?.id}` },
-    ],
-    () => { loadTeamData(true); },
-    !!currentWorkspace?.id,
-  );
-
-  // Invite member handler
-  const handleInvite = async (e: React.FormEvent) => {
+  const invite = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAdmin || !email.trim() || !currentWorkspace || !currentUser) return;
-    setInviting(true);
-
+    setBusy(true);
     try {
-      const { data, error } = await db
-        .from('workspace_invitations')
-        .insert({
-          workspace_id: currentWorkspace.id,
-          email,
-          role,
-          invited_by: currentUser.id,
-        })
-        .select('*, inviter:profiles(*)')
-        .single();
-
+      const { data, error } = await db.from('workspace_invitations')
+        .insert({ workspace_id: workspaceId, email: email.trim().toLowerCase(), role, invited_by: currentUser!.id }).select('*').single();
       if (error) throw error;
-
-      const created = data as WorkspaceInvitation;
-      setInvitations((prev) => [created, ...prev]);
-      notifyWhatsAppUpdate({
-        workspaceId: currentWorkspace.id,
-        event: 'member.invited',
-        detail: `${email} (${role})`,
-      });
-
-      // Send the invitation email via Resend (best-effort; link is the fallback).
-      fetch('/api/invitations/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          workspaceName: currentWorkspace.name,
-          inviterName: currentUser.full_name || currentUser.email,
-          invitations: [{ email: created.email, token: created.token }],
-        }),
-      })
-        .then((r) => r.json())
-        .then((res) => {
-          if (res?.sent) {
-            toast.success(t('teamInviteEmailSent').replace('{email}', email));
-          } else {
-            const reason = res?.errors?.[0];
-            if (reason) toast.warning(t('teamEmailFailed').replace('{reason}', reason), { duration: 8000 });
-            copyInviteLink(created.token, email);
-          }
-        })
-        .catch(() => copyInviteLink(created.token, email));
-
-      setInviteOpen(false);
+      setInvites((prev) => [data as WorkspaceInvitation, ...prev]);
+      const { sent } = await api<{ sent: number }>('/api/invitations/send', { invitations: [{ token: data.token }] }).catch(() => ({ sent: 0 }));
+      if (sent) toast.success(`Invitation sent to ${data.email}`);
+      else toast.info('The invitation is ready, but the email was not sent. Copy the link below and share it.');
+      setOpen(false);
       setEmail('');
-      setRole('member');
-    } catch (err: any) {
-      toast.error(tc('errorContactSupport'));
-    } finally {
-      setInviting(false);
-    }
-  };
-
-  // Change member role handler
-  const handleChangeRole = async (memberId: string, userId: string, newRole: 'admin' | 'member' | 'viewer') => {
-    if (!isAdmin) return;
-    if (userId === currentUser?.id) {
-      toast.error(t('teamChangeRoleSelfError'));
-      return;
-    }
-    setRoleChangingId(memberId);
-    try {
-      const { error } = await db
-        .from('workspace_members')
-        .update({ role: newRole })
-        .eq('id', memberId);
-      if (error) throw error;
-      toast.success(t('teamRoleUpdateSuccess'));
-      if (currentWorkspace) {
-        const target = members.find((m) => m.id === memberId);
-        notifyWhatsAppUpdate({
-          workspaceId: currentWorkspace.id,
-          event: 'member.role_changed',
-          detail: `${target?.profile?.full_name || target?.profile?.email || 'Member'} → ${newRole}`,
-        });
-      }
-      setMembers((prev) => prev.map((m) => m.id === memberId ? { ...m, role: newRole } : m));
-    } catch (err: any) {
-      toast.error(tc('errorContactSupport'));
-    } finally {
-      setRoleChangingId(null);
-    }
-  };
-
-  // Remove member handler
-  const handleRemoveMember = async (memberId: string, userId: string) => {
-    if (!isAdmin) return;
-    if (userId === currentUser?.id) {
-      toast.error(t('teamRemoveSelfError'));
-      return;
-    }
-
-    setRemovingId(memberId);
-    try {
-      const { error } = await db
-        .from('workspace_members')
-        .delete()
-        .eq('id', memberId);
-
-      if (error) throw error;
-
-      toast.success(t('teamRemoveMemberSuccess'));
-      if (currentWorkspace) {
-        const target = members.find((m) => m.id === memberId);
-        notifyWhatsAppUpdate({
-          workspaceId: currentWorkspace.id,
-          event: 'member.removed',
-          detail: target?.profile?.full_name || target?.profile?.email || undefined,
-        });
-      }
-      setMembers((prev) => prev.filter((m) => m.id !== memberId));
-    } catch (err: any) {
-      toast.error(tc('errorContactSupport'));
-    } finally {
-      setRemovingId(null);
-    }
-  };
-
-  // Copy a shareable invite link to the clipboard.
-  const copyInviteLink = async (token: string, forEmail?: string) => {
-    const link = `${window.location.origin}/invite/${token}`;
-    try {
-      await navigator.clipboard.writeText(link);
-      toast.success(
-        forEmail ? t('teamInviteLinkCreatedForEmail').replace('{email}', forEmail) : t('teamInviteLinkCopied'),
-        { description: link }
-      );
     } catch {
-      toast.info(t('teamInviteLinkToastTitle'), { description: link });
-    }
-  };
-
-  // Cancel invitation handler
-  const handleCancelInvite = async (inviteId: string) => {
-    if (!isAdmin) return;
-    setCancelingId(inviteId);
-    try {
-      const { error } = await db
-        .from('workspace_invitations')
-        .delete()
-        .eq('id', inviteId);
-
-      if (error) throw error;
-
-      toast.success(t('teamInviteCancelSuccess'));
-      setInvitations((prev) => prev.filter((i) => i.id !== inviteId));
-    } catch (err: any) {
-      toast.error(tc('errorContactSupport'));
+      toast.error('The invitation could not be created.');
     } finally {
-      setCancelingId(null);
+      setBusy(false);
     }
   };
-
-  if (loading) return <TeamSkeleton />;
+  const changeRole = async (m: WorkspaceMember, next: WorkspaceRole) => {
+    setMembers((prev) => prev?.map((x) => (x.id === m.id ? { ...x, role: next } : x)) ?? null);
+    const { error } = await db.from('workspace_members').update({ role: next }).eq('id', m.id);
+    if (error) { toast.error('The role could not be changed.'); void load(); }
+  };
+  const remove = async () => {
+    setBusy(true);
+    const { error } = await db.from('workspace_members').delete().eq('id', removing!.id);
+    setBusy(false);
+    if (error) toast.error('They could not be removed.');
+    setRemoving(null);
+    void load();
+  };
+  const cancel = async (id: string) => {
+    setInvites((prev) => prev.filter((i) => i.id !== id));
+    const { error } = await db.from('workspace_invitations').delete().eq('id', id);
+    if (error) { toast.error('The invitation could not be cancelled.'); void load(); }
+  };
+  const nameOf = (m: WorkspaceMember) => m.profile?.full_name || m.profile?.email || 'Teammate';
 
   return (
-    <div className="space-y-6">
-      {/* Header action bar */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-semibold text-foreground tracking-tight sm:text-3xl">
-            {t('teamPageTitle')}
-          </h1>
-          <p className="text-xs text-muted-foreground mt-1">
-            {t('teamPageSubtitle')}
-          </p>
-        </div>
-
-        {isAdmin && (
-        <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-          <DialogTrigger asChild>
-            <Button variant="gradient" size="sm" className="gap-1">
-              <Plus className="h-4 w-4" /> {t('teamInviteButton')}
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Mail className="h-5 w-5 text-primary" />
-                {t('teamInviteDialogTitle')}
-              </DialogTitle>
-              <DialogDescription>
-                {t('teamInviteDialogDescription')}
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleInvite} className="space-y-4 pt-2">
-              <div className="space-y-1.5">
-                <Input
-                  type="email"
-                  placeholder={t('teamEmailPlaceholder')}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={inviting}
-                  required
-                  className="h-10"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground uppercase">{t('teamRoleLabel')}</label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as any)}
-                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                >
-                  <option value="admin">{t('teamRoleAdminOption')}</option>
-                  <option value="member">{t('teamRoleMemberOption')}</option>
-                  <option value="viewer">{t('teamRoleViewerOption')}</option>
-                </select>
-              </div>
-
-              <Button type="submit" className="w-full h-10 mt-2" disabled={inviting || !email.trim()}>
-                {inviting ? (
+    <div className="max-w-3xl">
+      <PageHeader title="Team" description={`People who share ${currentWorkspace?.name ?? 'this workspace'}.`} actions={isAdmin && <Button onClick={() => setOpen(true)}><Plus aria-hidden /> Invite someone</Button>} />
+      {failed && !members && <p role="alert" className="rounded-xl bg-muted p-5 text-sm">The team could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
+      {!members && !failed && <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>}
+      {members && (
+        <ul className="divide-y border-y">
+          {members.map((m) => {
+            const here = m.user_id === currentUser?.id || online.some((o) => o.userId === m.user_id);
+            const editable = isAdmin && m.role !== 'owner' && m.user_id !== currentUser?.id;
+            return (
+              <li key={m.id} className="flex items-center gap-3 py-3">
+                <span className="relative">
+                  <Avatar className="h-10 w-10"><AvatarImage src={m.profile?.avatar_url || ''} alt="" /><AvatarFallback className="text-sm">{getInitials(nameOf(m))}</AvatarFallback></Avatar>
+                  {here && <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background bg-primary"><span className="sr-only">Online</span></span>}
+                </span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{nameOf(m)}{m.user_id === currentUser?.id && ' (you)'}</span><span className="block truncate text-sm text-muted-foreground">{m.profile?.email}</span></span>
+                {editable ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {t('teamInviteSending')}
+                    <select aria-label={`Role of ${nameOf(m)}`} value={m.role} onChange={(e) => changeRole(m, e.target.value as WorkspaceRole)} className={cn(selectClass, 'w-28')}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                    <Button size="icon" variant="ghost" aria-label={`Remove ${nameOf(m)}`} onClick={() => setRemoving(m)}><Trash2 aria-hidden /></Button>
                   </>
-                ) : (
-                  <>
-                    <Plus className="mr-2 h-4 w-4" />
-                    {t('teamInviteSendButton')}
-                  </>
-                )}
-              </Button>
-            </form>
-          </DialogContent>
-        </Dialog>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left: Active members list */}
-        <div className="lg:col-span-2 space-y-4">
-          <Card className="border border-border/80">
-            <CardHeader className="pb-3 border-b border-border">
-              <CardTitle className="text-sm font-bold text-foreground">{t('teamActiveMembersTitle')}</CardTitle>
-              <CardDescription className="text-[11px]">{t('teamActiveMembersDesc')}</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0 divide-y divide-border">
-              {loading ? (
-                <div className="p-6 space-y-3">
-                  {[...Array(3)].map((_, i) => (
-                    <div key={i} className="h-12 bg-muted/40 rounded-xl animate-pulse" />
-                  ))}
-                </div>
-              ) : (
-                members.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between p-4 hover:bg-muted/10 transition-colors">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
-                        {getInitials(m.profile?.full_name)}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-foreground truncate">{m.profile?.full_name || t('teamMemberFallbackName')}</p>
-                        <p className="text-[10px] text-muted-foreground truncate">{m.profile?.email}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      {/* Only an admin/owner can reassign roles or remove someone
-                          — and never the owner's own row (that's a transfer,
-                          handled separately in Settings, not a role edit). */}
-                      {!isAdmin || m.user_id === currentUser?.id || m.role === 'owner' ? (
-                        <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded font-bold capitalize flex items-center gap-1">
-                          <Award className="h-3 w-3" /> {m.role}
-                        </span>
-                      ) : (
-                        <div className="flex items-center gap-1.5">
-                          <select
-                            value={m.role}
-                            onChange={(e) => handleChangeRole(m.id, m.user_id, e.target.value as 'admin' | 'member' | 'viewer')}
-                            disabled={roleChangingId === m.id}
-                            className="text-[10px] bg-primary/5 text-primary border border-primary/20 px-1.5 py-0.5 rounded font-bold capitalize focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer disabled:opacity-50"
-                          >
-                            <option value="admin">Admin</option>
-                            <option value="member">Member</option>
-                            <option value="viewer">Viewer</option>
-                          </select>
-                          {roleChangingId === m.id && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
-                        </div>
-                      )}
-                      {isAdmin && m.user_id !== currentUser?.id && m.role !== 'owner' && (
-                        <button
-                          onClick={() => handleRemoveMember(m.id, m.user_id)}
-                          disabled={removingId === m.id}
-                          className="p-1.5 hover:bg-destructive/10 hover:text-destructive rounded transition-colors text-muted-foreground disabled:opacity-50"
-                          title={t('teamRemoveMemberTooltip')}
-                        >
-                          {removingId === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Right: Pending invitations list */}
-        <div className="space-y-4">
-          <Card className="border border-border/80">
-            <CardHeader className="pb-3 border-b border-border">
-              <CardTitle className="text-sm font-bold text-foreground">{t('teamPendingInvitationsTitle')}</CardTitle>
-              <CardDescription className="text-[11px]">{t('teamPendingInvitationsDesc')}</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0 divide-y divide-border">
-              {loading ? (
-                <div className="p-6 space-y-3">
-                  {[...Array(2)].map((_, i) => (
-                    <div key={i} className="h-10 bg-muted/40 rounded-xl animate-pulse" />
-                  ))}
-                </div>
-              ) : invitations.length === 0 ? (
-                <div className="p-8 text-center text-xs text-muted-foreground">
-                  {t('teamNoPendingInvitations')}
-                </div>
-              ) : (
-                invitations.map((i) => (
-                  <div key={i.id} className="flex items-center justify-between p-4 hover:bg-muted/10 transition-colors">
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-foreground truncate">{i.email}</p>
-                      <p className="text-[9px] text-muted-foreground truncate">{t('teamInvitationRolePrefix')}<span className="capitalize">{i.role}</span></p>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        onClick={() => copyInviteLink(i.token)}
-                        className="p-1 hover:bg-primary/10 hover:text-primary rounded text-muted-foreground transition-colors"
-                        title={t('teamCopyInviteLinkTooltip')}
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                      </button>
-                      {isAdmin && (
-                        <button
-                          onClick={() => handleCancelInvite(i.id)}
-                          disabled={cancelingId === i.id}
-                          className="p-1 hover:bg-destructive/10 hover:text-destructive rounded text-muted-foreground transition-colors disabled:opacity-50"
-                          title={t('teamCancelInviteTooltip')}
-                        >
-                          {cancelingId === i.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TeamSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-56" />
-          <Skeleton className="h-3 w-72" />
-        </div>
-        <Skeleton className="h-8 w-36 rounded-lg" />
-      </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-3">
-          <Skeleton className="h-5 w-32" />
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
-              <Skeleton className="h-10 w-10 rounded-full" />
-              <div className="flex-1 space-y-1.5">
-                <Skeleton className="h-3.5 w-36" />
-                <Skeleton className="h-3 w-48" />
-              </div>
-              <Skeleton className="h-6 w-20 rounded-lg" />
-            </div>
-          ))}
-        </div>
-        <div className="space-y-3">
-          <Skeleton className="h-5 w-28" />
-          {[...Array(2)].map((_, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
-              <div className="flex-1 space-y-1.5">
-                <Skeleton className="h-3 w-40" />
-                <Skeleton className="h-2.5 w-24" />
-              </div>
-              <Skeleton className="h-6 w-6 rounded" />
-            </div>
-          ))}
-        </div>
-      </div>
+                ) : <span className="text-sm capitalize text-muted-foreground">{m.role}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {invites.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-base font-bold">Waiting for an answer</h2>
+          <ul className="mt-2 divide-y border-y">
+            {invites.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+                <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-medium">{i.email}</span><span className="block text-sm capitalize text-muted-foreground">{i.role}</span></span>
+                <CopyButton text={typeof window === 'undefined' ? '' : `${window.location.origin}/invite/${i.token}`} label="Copy link" />
+                {isAdmin && <Button size="sm" variant="ghost" className="h-9" onClick={() => cancel(i.id)}>Cancel</Button>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="text-left"><DialogTitle>Invite someone</DialogTitle><DialogDescription>They sign in with the Google account for this email address.</DialogDescription></DialogHeader>
+          <form onSubmit={invite} className="space-y-4">
+            <Field label="Email" htmlFor="invite-email"><Input id="invite-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></Field>
+            <Field label="Role" htmlFor="invite-role" hint={{ admin: 'Can manage people and settings.', member: 'Can add and change tasks, notes and events.', viewer: 'For people who mostly need to look.' }[role]}>
+              <select id="invite-role" value={role} onChange={(e) => setRole(e.target.value as keyof typeof ROLES)} className={selectClass}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            </Field>
+            <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button><Button type="submit" loading={busy} disabled={!email.trim()}>Send invitation</Button></div>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!removing} onOpenChange={(o) => !o && !busy && setRemoving(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader className="text-left"><DialogTitle>Remove {removing && nameOf(removing)}?</DialogTitle><DialogDescription>They lose access right away. Their tasks stay.</DialogDescription></DialogHeader>
+          <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setRemoving(null)} disabled={busy}>Keep</Button><Button variant="destructive" onClick={remove} loading={busy}>Remove</Button></div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

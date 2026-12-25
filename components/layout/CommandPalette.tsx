@@ -1,83 +1,99 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Command } from 'cmdk';
+import { CheckSquare, NotebookPen, Plus, ScanText, Search, type LucideIcon } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { createClient } from '@/lib/db/client';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
-import { useRouter } from 'next/navigation';
-import {
-  Search, LayoutDashboard, FolderKanban, Inbox, CheckSquare,
-  CalendarDays, StickyNote, Users, Settings
-} from 'lucide-react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { useT } from '@/lib/i18n/useT';
+import { TOOLS } from '@/lib/tools/registry';
+import { NAV, SETTINGS } from './nav';
 
+interface Hit { id: string; label: string; href: string; icon: LucideIcon }
+
+const ITEM = 'flex h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm text-foreground data-[selected=true]:bg-accent';
+const GROUP = '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-muted-foreground';
+
+/** Ctrl K: jump to a page or tool, or find a task, note or document. */
 export function CommandPalette() {
-  const t = useT('appLayout');
   const router = useRouter();
-  const { commandPaletteOpen, setCommandPaletteOpen } = useUIStore();
-  const { currentWorkspace } = useWorkspaceStore();
-
+  const { commandPaletteOpen: open, setCommandPaletteOpen: setOpen } = useUIStore();
+  const workspace = useWorkspaceStore((s) => s.currentWorkspace);
   const [search, setSearch] = useState('');
+  const [hits, setHits] = useState<Hit[]>([]);
+  const base = `/${workspace?.slug}`;
 
-  const activeWorkspaceSlug = currentWorkspace?.slug || 'dashboard';
+  useEffect(() => {
+    // Characters with a meaning in a LIKE pattern or PostgREST filter are dropped.
+    const term = search.replace(/[%_*,()"\\]/g, ' ').trim();
+    if (!workspace || term.length < 2) { setHits([]); return; }
+    let stale = false;
+    const timer = setTimeout(async () => {
+      const db = createClient();
+      const like = `%${term}%`;
+      const [tasks, notes, documents] = await Promise.all([
+        db.from('tasks').select('id,title,task_number').eq('workspace_id', workspace.id).ilike('title', like).limit(6),
+        db.from('notes').select('id,title').eq('workspace_id', workspace.id).ilike('title', like).limit(4),
+        db.from('documents').select('id,title').eq('workspace_id', workspace.id).or(`title.ilike.${like},body.ilike.${like}`).limit(5),
+      ]);
+      if (stale) return;
+      setHits([
+        ...(tasks.data ?? []).map((t) => ({ id: t.id, label: `#${t.task_number} ${t.title}`, href: `/tasks/${t.task_number}`, icon: CheckSquare })),
+        ...(notes.data ?? []).map((n) => ({ id: n.id, label: n.title || 'Untitled', href: `/notes?open=${n.id}`, icon: NotebookPen })),
+        ...(documents.data ?? []).map((d) => ({ id: d.id, label: d.title, href: `/documents?open=${d.id}`, icon: ScanText })),
+      ]);
+    }, 200);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [search, workspace]);
 
-  const commands = [
-    { label: t('commandPaletteOpenDashboard'), icon: LayoutDashboard, action: () => router.push(`/${activeWorkspaceSlug}/dashboard`) },
-    { label: t('commandPaletteOpenInbox'), icon: Inbox, action: () => router.push(`/${activeWorkspaceSlug}/inbox`) },
-    { label: t('commandPaletteViewProjects'), icon: FolderKanban, action: () => router.push(`/${activeWorkspaceSlug}/projects`) },
-    { label: t('commandPaletteViewTasks'), icon: CheckSquare, action: () => router.push(`/${activeWorkspaceSlug}/tasks`) },
-    { label: t('commandPaletteOpenCalendar'), icon: CalendarDays, action: () => router.push(`/${activeWorkspaceSlug}/calendar`) },
-    { label: t('commandPaletteOpenNotes'), icon: StickyNote, action: () => router.push(`/${activeWorkspaceSlug}/notes`) },
-    { label: t('commandPaletteTeamManagement'), icon: Users, action: () => router.push(`/${activeWorkspaceSlug}/team`) },
-    { label: t('commandPaletteWorkspaceSettings'), icon: Settings, action: () => router.push(`/${activeWorkspaceSlug}/settings`) },
-  ];
-
-  const filteredCommands = commands.filter((c) =>
-    c.label.toLowerCase().includes(search.toLowerCase())
-  );
+  const go = (path: string) => { setOpen(false); setSearch(''); router.push(base + path); };
 
   return (
-    <Dialog open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen}>
-      <DialogContent className="max-w-xl p-0 overflow-hidden border border-border shadow-2xl rounded-2xl">
-        <div className="flex items-center gap-2 border-b border-border px-4 py-3 bg-muted/20">
-          <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-          <input
-            type="text"
-            placeholder={t('commandPaletteSearchPlaceholder')}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 bg-transparent border-0 text-sm focus:outline-none focus:ring-0 placeholder:text-muted-foreground text-foreground"
-            autoFocus
-          />
-        </div>
-        <div className="max-h-[300px] overflow-y-auto p-2 divide-y divide-border/20">
-          {filteredCommands.length === 0 ? (
-            <div className="p-8 text-center text-xs text-muted-foreground">
-              {t('commandPaletteNoResults')}
-            </div>
-          ) : (
-            filteredCommands.map((cmd) => {
-              const Icon = cmd.icon;
-              return (
-                <button
-                  key={cmd.label}
-                  onClick={() => {
-                    cmd.action();
-                    setCommandPaletteOpen(false);
-                    setSearch('');
-                  }}
-                  className="w-full text-left flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer text-muted-foreground hover:font-bold"
-                >
-                  <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <span className="flex-1 text-foreground">{cmd.label}</span>
-                  <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground/80 font-mono">
-                    {t('commandPaletteOpenBadge')}
-                  </span>
-                </button>
-              );
-            })
-          )}
-        </div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="top-[12vh] max-w-xl translate-y-0 gap-0 overflow-hidden p-0">
+        <DialogTitle className="sr-only">Search</DialogTitle>
+        <DialogDescription className="sr-only">Find a page, tool, task, note or document</DialogDescription>
+        <Command loop filter={(value, query, keywords) => (value.startsWith('hit:') || `${value} ${keywords?.join(' ')}`.toLowerCase().includes(query.toLowerCase()) ? 1 : 0)}>
+          <div className="flex items-center gap-3 border-b pl-4 pr-14">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            <Command.Input
+              value={search} onValueChange={setSearch} placeholder="Find a task, note, document or tool"
+              className="h-14 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+            />
+          </div>
+          <Command.List className="max-h-[50vh] overflow-y-auto p-1.5">
+            <Command.Empty className="p-8 text-center text-sm text-muted-foreground">Nothing matches &quot;{search}&quot;.</Command.Empty>
+            {hits.length > 0 && (
+              <Command.Group heading="Found" className={GROUP}>
+                {hits.map((h) => (
+                  <Command.Item key={h.id} value={`hit:${h.id}`} onSelect={() => go(h.href)} className={ITEM}>
+                    <h.icon className="h-4 w-4 shrink-0 text-primary" aria-hidden /> <span className="truncate">{h.label}</span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
+            <Command.Group heading="Create" className={GROUP}>
+              <Command.Item value="New task" onSelect={() => go('/tasks?new=1')} className={ITEM}><Plus className="h-4 w-4 text-primary" aria-hidden /> New task</Command.Item>
+              <Command.Item value="New reminder" onSelect={() => go('/reminders?new=1')} className={ITEM}><Plus className="h-4 w-4 text-primary" aria-hidden /> New reminder</Command.Item>
+            </Command.Group>
+            <Command.Group heading="Go to" className={GROUP}>
+              {[...NAV.flatMap((g) => g.items), SETTINGS].map((i) => (
+                <Command.Item key={i.path} value={i.label} keywords={[i.keywords ?? '']} onSelect={() => go(`/${i.path}`)} className={ITEM}>
+                  <i.icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> {i.label}
+                </Command.Item>
+              ))}
+            </Command.Group>
+            <Command.Group heading="Tools" className={GROUP}>
+              {TOOLS.map((tool) => (
+                <Command.Item key={tool.id} value={tool.name} keywords={[tool.description]} onSelect={() => go(`/tools/${tool.id}`)} className={ITEM}>
+                  {tool.name}
+                </Command.Item>
+              ))}
+            </Command.Group>
+          </Command.List>
+        </Command>
       </DialogContent>
     </Dialog>
   );

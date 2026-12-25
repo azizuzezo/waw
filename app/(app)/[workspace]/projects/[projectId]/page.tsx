@@ -1,503 +1,167 @@
 'use client';
 
-import { useWorkspaceStore } from '@/lib/stores/workspace-store';
-import { useUIStore } from '@/lib/stores/ui-store';
-import { useState, useEffect, use } from 'react';
-import {
-  Folder, Calendar, CheckSquare, Layers, Users,
-  ArrowLeft, Plus, Loader2, Sparkles, Kanban, ListTodo,
-  CalendarDays, History, Play, X, UserPlus
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { createClient } from '@/lib/db/client';
-import { toast } from 'sonner';
-import type { Project, Task, Profile, TaskStatus, ProjectMember } from '@/types';
 import Link from 'next/link';
-import { cn, getInitials } from '@/lib/utils';
-import { KanbanBoard } from '@/components/tasks/KanbanBoard';
-import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
-import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
-import { notifyWhatsAppUpdate } from '@/lib/client/notify-whatsapp';
-import { useT } from '@/lib/i18n/useT';
+import { useCallback, useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { ArrowLeft, MoreHorizontal, Plus, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { ProjectDialog } from '@/components/projects/ProjectDialog';
+import { KanbanBoard, KanbanSkeleton } from '@/components/tasks/KanbanBoard';
+import { NewTaskDialog, TASK_SELECT, type TaskMember } from '@/components/tasks/NewTaskDialog';
+import { TaskRows } from '@/components/tasks/TaskRows';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { Segmented } from '@/components/ui/segmented';
+import { createClient } from '@/lib/db/client';
+import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
+import { useTaskMove } from '@/lib/hooks/useTaskMove';
+import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
+import { useUIStore } from '@/lib/stores/ui-store';
+import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { getInitials } from '@/lib/utils';
+import type { Project, Task, WorkspaceRole } from '@/types';
 
-interface ProjectDetailPageProps {
-  params: Promise<{
-    workspace: string;
-    projectId: string;
-  }>;
-}
+type Person = TaskMember & { role: WorkspaceRole };
 
-export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
-  const t = useT('projects');
-  const tc = useT('common');
-  const resolvedParams = use(params);
-  const { currentWorkspace, currentUser } = useWorkspaceStore();
-  const { setTaskDetailOpen } = useUIStore();
-  const { statuses, doneKeys } = useTaskStatuses(currentWorkspace?.id);
-
-  const [project, setProject] = useState<Project | null>(null);
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [members, setMembers] = useState<Profile[]>([]);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  // Project collaborators (project_members) — a subset of workspace members
-  // explicitly added to this project, distinct from the full workspace roster.
-  const [collaborators, setCollaborators] = useState<ProjectMember[]>([]);
-  const [addCollabOpen, setAddCollabOpen] = useState(false);
-  const [addingCollabId, setAddingCollabId] = useState<string | null>(null);
-  const [removingCollabId, setRemovingCollabId] = useState<string | null>(null);
-
+export default function ProjectPage() {
+  const { projectId } = useParams<{ projectId: string }>();
+  const router = useRouter();
   const db = createClient();
-  const activeWsSlug = currentWorkspace?.slug || 'dashboard';
+  const { currentWorkspace, currentUser } = useWorkspaceStore();
+  const openTask = useUIStore((s) => s.setTaskDetailOpen);
+  const workspaceId = currentWorkspace?.id;
+  const { statuses } = useTaskStatuses(workspaceId);
+  const [project, setProject] = useState<Project | null | undefined>();
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [joined, setJoined] = useState<{ id: string; user_id: string }[]>([]);
+  const [view, setView] = useState<'board' | 'list'>('list');
+  const [adding, setAdding] = useState<{ status?: string } | null>(null);
+  const [panel, setPanel] = useState<'people' | 'edit' | 'delete' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const move = useTaskMove(tasks, setTasks, statuses);
+  const isAdmin = people.some((p) => p.user_id === currentUser?.id && (p.role === 'admin' || p.role === 'owner'));
+  const back = `/${currentWorkspace?.slug}/projects`;
 
-  useEffect(() => {
-    if (!currentWorkspace) return;
-    const workspaceId = currentWorkspace.id;
+  const load = useCallback(async () => {
+    if (!workspaceId) return;
+    const [p, t, m, j] = await Promise.all([
+      db.from('projects').select('*').eq('id', projectId).eq('workspace_id', workspaceId).maybeSingle(),
+      db.from('tasks').select(TASK_SELECT).eq('project_id', projectId).order('position'),
+      db.from('workspace_members').select('user_id, role, profile:profiles(full_name, email, avatar_url)').eq('workspace_id', workspaceId),
+      db.from('project_members').select('id, user_id').eq('project_id', projectId),
+    ]);
+    setProject((p.data as Project) ?? null);
+    setTasks((t.data as unknown as Task[]) ?? []);
+    setPeople((m.data as unknown as Person[]) ?? []);
+    setJoined(j.data ?? []);
+  }, [db, workspaceId, projectId]);
+  useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh([
+    { table: 'projects', filter: `id=eq.${projectId}` }, { table: 'tasks', filter: `project_id=eq.${projectId}` }, { table: 'project_members', filter: `project_id=eq.${projectId}` },
+  ], load, !!workspaceId);
 
-    async function loadProjectDetails(silent = false) {
-      try {
-        if (!silent) setLoading(true);
-
-        // 1. Fetch project info
-        const { data: projData, error: projErr } = await db
-          .from('projects')
-          .select('*')
-          .eq('id', resolvedParams.projectId)
-          .single();
-
-        if (projErr) throw projErr;
-        setProject(projData as Project);
-
-        // 2. Fetch project tasks
-        const { data: tasksData } = await db
-          .from('tasks')
-          .select('*, assignee:assignee_id(full_name, avatar_url)')
-          .eq('project_id', resolvedParams.projectId)
-          .order('position', { ascending: true });
-
-        setTasks((tasksData as Task[]) || []);
-
-        // 3. Fetch the full workspace roster — used both for isAdmin and as
-        // the pool of people who can be added as project collaborators.
-        const { data: workspaceMembers } = await db
-          .from('workspace_members')
-          .select('user_id, role, profile:profiles(*)')
-          .eq('workspace_id', workspaceId);
-
-        const wm = (workspaceMembers as any[]) || [];
-        setMembers(wm.map((m) => m.profile).filter(Boolean) as Profile[]);
-        const myRole = wm.find((m) => m.user_id === currentUser?.id)?.role;
-        setIsAdmin(myRole === 'admin' || myRole === 'owner');
-
-        // 4. Fetch this project's collaborators.
-        const { data: pm } = await db
-          .from('project_members')
-          .select('*, profile:profiles(*)')
-          .eq('project_id', resolvedParams.projectId);
-        setCollaborators((pm as ProjectMember[]) || []);
-      } catch (err: any) {
-        console.error('Error loading project details:', err);
-        if (!silent) toast.error(t('detailLoadErrorToast'));
-      } finally {
-        if (!silent) setLoading(false);
-      }
-    }
-
-    if (resolvedParams.projectId) {
-      loadProjectDetails();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolvedParams.projectId, currentWorkspace]);
-
-  // Live-sync the project row, its tasks, collaborators and the roster.
-  useRealtimeRefresh(
-    [
-      { table: 'projects', filter: `id=eq.${resolvedParams.projectId}` },
-      { table: 'tasks', filter: `project_id=eq.${resolvedParams.projectId}` },
-      { table: 'project_members', filter: `project_id=eq.${resolvedParams.projectId}` },
-      { table: 'workspace_members', filter: `workspace_id=eq.${currentWorkspace?.id}` },
-    ],
-    () => {
-      if (!currentWorkspace) return;
-      // Re-run the same loader silently.
-      (async () => {
-        const { data: projData } = await db.from('projects').select('*').eq('id', resolvedParams.projectId).single();
-        if (projData) setProject(projData as Project);
-        const { data: tasksData } = await db
-          .from('tasks')
-          .select('*, assignee:assignee_id(full_name, avatar_url)')
-          .eq('project_id', resolvedParams.projectId)
-          .order('position', { ascending: true });
-        setTasks((tasksData as Task[]) || []);
-        const { data: workspaceMembers } = await db
-          .from('workspace_members')
-          .select('user_id, role, profile:profiles(*)')
-          .eq('workspace_id', currentWorkspace.id);
-        const wm = (workspaceMembers as any[]) || [];
-        setMembers(wm.map((m) => m.profile).filter(Boolean) as Profile[]);
-        const myRole = wm.find((m) => m.user_id === currentUser?.id)?.role;
-        setIsAdmin(myRole === 'admin' || myRole === 'owner');
-        const { data: pm } = await db
-          .from('project_members')
-          .select('*, profile:profiles(*)')
-          .eq('project_id', resolvedParams.projectId);
-        setCollaborators((pm as ProjectMember[]) || []);
-      })();
-    },
-    !!currentWorkspace?.id && !!resolvedParams.projectId,
-  );
-
-  // Persist a Kanban drag (optimistic state already applied inside the board).
-  const handleMove = async (taskId: string, status: TaskStatus, position: number) => {
-    const previous = tasks.find((t) => t.id === taskId);
-    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status, position } : t)));
-    const { error } = await db
-      .from('tasks')
-      .update({
-        status,
-        position,
-        completed_at: doneKeys.has(status) ? new Date().toISOString() : null,
-      })
-      .eq('id', taskId);
-    if (error) {
-      toast.error(t('detailMoveErrorToast'));
-      return;
-    }
-    if (previous && previous.status !== status && currentWorkspace) {
-      notifyWhatsAppUpdate({
-        workspaceId: currentWorkspace.id,
-        event: doneKeys.has(status) ? 'task.completed' : 'task.status_changed',
-        taskId,
+  const addPerson = async (userId: string) => {
+    const { error } = await db.from('project_members').insert({ project_id: projectId, user_id: userId, role: 'member' });
+    if (error) { toast.error('They could not be added.'); return; }
+    if (userId !== currentUser?.id) {
+      await db.from('notifications').insert({
+        user_id: userId, type: 'project_invite', title: `You were added to ${project!.name}`, body: `By ${currentUser!.full_name || currentUser!.email}`,
+        link: `${back}/${projectId}`, actor_id: currentUser!.id, workspace_id: workspaceId,
       });
     }
+    void load();
+  };
+  const removePerson = async (id: string) => {
+    const { error } = await db.from('project_members').delete().eq('id', id);
+    if (error) toast.error('They could not be removed.');
+    void load();
+  };
+  const archive = async () => {
+    const status = project!.status === 'archived' ? 'active' : 'archived';
+    const { data, error } = await db.from('projects').update({ status }).eq('id', projectId).select().maybeSingle();
+    if (error || !data) { toast.error('The project could not be changed.'); return; }
+    setProject(data as Project);
+    toast.success(status === 'archived' ? 'Project archived' : 'Project is active again');
+  };
+  const remove = async () => {
+    setBusy(true);
+    const { data, error } = await db.from('projects').delete().eq('id', projectId).select('id');
+    setBusy(false);
+    if (error || !data?.length) { toast.error('Only an admin can delete a project.'); return; }
+    router.replace(back);
   };
 
-  // Add a workspace member as a project collaborator + notify them.
-  const handleAddCollaborator = async (userId: string) => {
-    if (!project || !currentWorkspace || !currentUser) return;
-    setAddingCollabId(userId);
-    try {
-      const { data, error } = await db
-        .from('project_members')
-        .insert({ project_id: project.id, user_id: userId, role: 'member' })
-        .select('*, profile:profiles(*)')
-        .single();
-      if (error) throw error;
-
-      setCollaborators((prev) => [...prev, data as ProjectMember]);
-
-      if (userId !== currentUser.id) {
-        await db.from('notifications').insert({
-          user_id: userId,
-          type: 'project_invite',
-          title: t('collaboratorNotificationTitle'),
-          body: t('collaboratorNotificationBody')
-            .replace('{name}', currentUser.full_name || currentUser.email)
-            .replace('{project}', project.name),
-          link: `/${currentWorkspace.slug}/projects/${project.id}`,
-          actor_id: currentUser.id,
-          workspace_id: currentWorkspace.id,
-        });
-      }
-
-      toast.success(t('collaboratorAddedToast'));
-      if (currentWorkspace) {
-        const added = members.find((m) => m.id === userId);
-        notifyWhatsAppUpdate({
-          workspaceId: currentWorkspace.id,
-          event: 'project.updated',
-          projectId: project.id,
-          detail: `Collaborator: ${added?.full_name || added?.email || 'member'}`,
-        });
-      }
-    } catch (err: any) {
-      toast.error(tc('errorContactSupport'));
-    } finally {
-      setAddingCollabId(null);
-    }
-  };
-
-  // Remove a project collaborator.
-  const handleRemoveCollaborator = async (member: ProjectMember) => {
-    setRemovingCollabId(member.id);
-    try {
-      const { error } = await db.from('project_members').delete().eq('id', member.id);
-      if (error) throw error;
-      setCollaborators((prev) => prev.filter((c) => c.id !== member.id));
-      if (currentWorkspace && project) {
-        notifyWhatsAppUpdate({ workspaceId: currentWorkspace.id, event: 'project.updated', projectId: project.id });
-      }
-      toast.success(t('collaboratorRemovedToast'));
-    } catch (err: any) {
-      toast.error(tc('errorContactSupport'));
-    } finally {
-      setRemovingCollabId(null);
-    }
-  };
-
-  const addableMembers = members.filter((m) => !collaborators.some((c) => c.user_id === m.id));
-
-  if (loading) {
-    return (
-      <div className="space-y-6 animate-pulse">
-        <div className="flex items-center gap-4">
-          <div className="h-8 w-8 rounded-full bg-muted/60" />
-          <div className="h-8 w-48 rounded bg-muted/60" />
-        </div>
-        <div className="h-10 w-full rounded bg-muted/30" />
-        <div className="h-64 rounded-xl bg-muted/40" />
-      </div>
-    );
-  }
-
-  if (!project) {
-    return (
-      <div className="text-center p-12 space-y-4">
-        <h3 className="text-lg font-bold text-foreground">{t('detailNotFoundTitle')}</h3>
-        <p className="text-sm text-muted-foreground">{t('detailNotFoundDesc')}</p>
-        <Link href={`/${activeWsSlug}/projects`}>
-          <Button variant="outline" className="gap-2">
-            <ArrowLeft className="h-4 w-4" /> {t('detailBackButton')}
-          </Button>
-        </Link>
-      </div>
-    );
-  }
+  const backLink = <Link href={back} className="-ml-2 mb-3 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="h-4 w-4" aria-hidden /> All projects</Link>;
+  if (project === undefined) return <div>{backLink}<KanbanSkeleton /></div>;
+  if (project === null) return <div>{backLink}<EmptyState title="This project does not exist" description="It may have been deleted, or it is in another workspace." /></div>;
+  const joinedPeople = joined.map((j) => ({ ...j, person: people.find((p) => p.user_id === j.user_id) })).filter((j) => j.person);
+  const nameOf = (p?: Person) => p?.profile?.full_name || p?.profile?.email || 'Teammate';
 
   return (
-    <div className="space-y-6">
-      {/* Back button & title */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <Link href={`/${activeWsSlug}/projects`}>
-            <button className="p-2 hover:bg-accent rounded-lg border border-border transition-colors text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="h-4 w-4" />
+    <div>
+      {backLink}
+      <PageHeader
+        title={<span className="flex items-center gap-3"><span className="h-4 w-4 shrink-0 rounded-[5px]" style={{ background: project.color }} aria-hidden />{project.name}</span>}
+        description={project.description}
+        actions={
+          <>
+            <button type="button" onClick={() => setPanel('people')} aria-label={`People on this project: ${joinedPeople.length}`} className="flex h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="flex -space-x-2">{joinedPeople.slice(0, 4).map((j) => <Avatar key={j.id} className="h-7 w-7 border-2 border-background"><AvatarImage src={j.person!.profile?.avatar_url || ''} alt="" /><AvatarFallback className="text-[11px]">{getInitials(nameOf(j.person))}</AvatarFallback></Avatar>)}</span>
+              {joinedPeople.length ? 'People' : 'Add people'}
             </button>
-          </Link>
-          <div className="flex items-center gap-2.5">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: project.color || '#106CD8' }} />
-            <div>
-              <h1 className="font-display text-xl font-bold text-foreground leading-tight tracking-tight sm:text-2xl">
-                {project.name}
-              </h1>
-              {project.description && (
-                <p className="text-xs text-muted-foreground mt-0.5">{project.description}</p>
-              )}
-            </div>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Link href={`/${activeWsSlug}/tasks`}>
-            <Button size="sm" variant="gradient" className="gap-1">
-              <Plus className="h-4 w-4" /> {t('detailAddTaskButton')}
-            </Button>
-          </Link>
-        </div>
-      </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="More"><MoreHorizontal aria-hidden /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setPanel('edit')}>Edit project</DropdownMenuItem>
+                <DropdownMenuItem onSelect={archive}>{project.status === 'archived' ? 'Make active again' : 'Archive'}</DropdownMenuItem>
+                {isAdmin && <DropdownMenuItem onSelect={() => setPanel('delete')} className="text-destructive focus:text-destructive">Delete</DropdownMenuItem>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button onClick={() => setAdding({})}><Plus aria-hidden /> New task</Button>
+          </>
+        }
+      />
+      {tasks.length === 0 ? (
+        <EmptyState title="No tasks in this project" description='Add the first one, or use "Break it down" in Tools to plan the whole thing.' action={<Button onClick={() => setAdding({})}>Add a task</Button>} />
+      ) : (
+        <>
+          <div className="mb-5"><Segmented id="project" value={view} onChange={setView} options={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }]} /></div>
+          {view === 'list' ? <TaskRows tasks={tasks} columns={statuses} onOpen={(id) => openTask(true, id)} />
+            : <KanbanBoard tasks={tasks} columns={statuses} onTaskClick={(id) => openTask(true, id)} onMove={move} onAdd={(status) => setAdding({ status })} />}
+        </>
+      )}
 
-      {/* Collaborators */}
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-          <Users className="h-3.5 w-3.5" /> {t('collaboratorsLabel')}
-        </span>
-        <div className="flex items-center -space-x-2">
-          {collaborators.map((c) => (
-            <div key={c.id} className="group relative">
-              {removingCollabId === c.id ? (
-                <div className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-muted">
-                  <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                <Avatar className="h-7 w-7 border-2 border-background">
-                  <AvatarImage src={c.profile?.avatar_url || ''} />
-                  <AvatarFallback className="text-[9px]">{getInitials(c.profile?.full_name)}</AvatarFallback>
-                </Avatar>
-              )}
-              {isAdmin && removingCollabId !== c.id && (
-                <button
-                  onClick={() => handleRemoveCollaborator(c)}
-                  title={t('collaboratorRemoveTooltip')}
-                  className="absolute -right-1 -top-1 hidden h-4 w-4 items-center justify-center rounded-full bg-destructive text-white group-hover:flex"
-                >
-                  <X className="h-2.5 w-2.5" />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-        {collaborators.length === 0 && (
-          <span className="text-[11px] text-muted-foreground/70">{t('collaboratorsEmptyState')}</span>
-        )}
-        {isAdmin && (
-          <button
-            onClick={() => setAddCollabOpen(true)}
-            title={t('collaboratorAddButton')}
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-          </button>
-        )}
-      </div>
-
-      {/* Tabs */}
-      <Tabs defaultValue="list" className="w-full space-y-4">
-        <TabsList className="bg-muted p-1 border">
-          <TabsTrigger value="list" className="gap-1.5 text-xs"><ListTodo className="h-3.5 w-3.5" /> {t('detailTabList')}</TabsTrigger>
-          <TabsTrigger value="kanban" className="gap-1.5 text-xs"><Kanban className="h-3.5 w-3.5" /> {t('detailTabKanban')}</TabsTrigger>
-          <TabsTrigger value="calendar" className="gap-1.5 text-xs"><CalendarDays className="h-3.5 w-3.5" /> {t('detailTabCalendar')}</TabsTrigger>
-          <TabsTrigger value="timeline" className="gap-1.5 text-xs"><History className="h-3.5 w-3.5" /> {t('detailTabTimeline')}</TabsTrigger>
-        </TabsList>
-
-        {/* 1. List Tab */}
-        <TabsContent value="list" className="space-y-4">
-          <Card className="border border-border/80">
-            <CardContent className="p-0">
-              <div className="divide-y divide-border">
-                {tasks.length === 0 ? (
-                  <div className="p-12 text-center text-xs text-muted-foreground">
-                    {t('detailEmptyTasksList')}
-                  </div>
-                ) : (
-                  tasks.map((task) => (
-                    <div 
-                      key={task.id}
-                      onClick={() => setTaskDetailOpen(true, task.id)}
-                      className="flex items-center justify-between p-4 hover:bg-muted/30 transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <CheckSquare className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-xs font-bold text-foreground truncate">{task.title}</span>
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        {(() => {
-                          const s = statuses.find((x) => x.key === task.status);
-                          return (
-                            <span
-                              className="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase"
-                              style={{ background: `${s?.color || '#6B7280'}1A`, color: s?.color || '#6B7280' }}
-                            >
-                              {s?.name || task.status}
-                            </span>
-                          );
-                        })()}
-                        {task.assignee?.avatar_url && (
-                          <img 
-                            src={task.assignee.avatar_url} 
-                            alt={task.assignee.full_name || ''} 
-                            className="h-5 w-5 rounded-full border" 
-                          />
-                        )}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* 2. Kanban Tab */}
-        <TabsContent value="kanban" className="space-y-4">
-          <KanbanBoard
-            tasks={tasks}
-            columns={statuses}
-            onTaskClick={(id) => setTaskDetailOpen(true, id)}
-            onMove={handleMove}
-          />
-        </TabsContent>
-
-        {/* 3. Calendar Tab */}
-        <TabsContent value="calendar" className="space-y-4">
-          <Card className="border border-border/80 p-6">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">{t('detailCalendarHeading')}</h3>
-            <div className="space-y-3">
-              {tasks.filter(task => task.due_date).map((task) => (
-                <div key={task.id} className="flex gap-4 p-3 border border-border rounded-xl items-center bg-card">
-                  <span className="text-xs font-bold text-foreground min-w-[80px]">
-                    {task.due_date ? new Date(task.due_date).toLocaleDateString() : ''}
-                  </span>
-                  <span className="h-2 w-2 rounded-full bg-primary" />
-                  <span 
-                    onClick={() => setTaskDetailOpen(true, task.id)}
-                    className="text-xs font-semibold text-foreground hover:text-primary transition-colors cursor-pointer truncate flex-1"
-                  >
-                    {task.title}
-                  </span>
-                </div>
-              ))}
-              {tasks.filter(task => task.due_date).length === 0 && (
-                <div className="text-center text-xs text-muted-foreground py-8">
-                  {t('detailCalendarEmpty')}
-                </div>
-              )}
-            </div>
-          </Card>
-        </TabsContent>
-
-        {/* 4. Timeline Tab */}
-        <TabsContent value="timeline" className="space-y-4">
-          <Card className="border border-border/80 p-6">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-6">{t('detailTimelineHeading')}</h3>
-            <div className="space-y-6 relative border-l-2 border-border pl-6 ml-3">
-              {tasks.map((task) => (
-                <div key={task.id} className="relative space-y-1">
-                  <span className="absolute -left-[31px] top-0 h-4 w-4 rounded-full border-2 border-primary bg-background flex items-center justify-center text-[8px] font-bold text-primary">
-                    ✓
-                  </span>
-                  <h4 className="text-xs font-bold text-foreground">{task.title}</h4>
-                  <p className="text-[10px] text-muted-foreground">
-                    {t('detailStatusLabel')} <span className="capitalize">{task.status}</span>
-                  </p>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      <Dialog open={addCollabOpen} onOpenChange={setAddCollabOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <UserPlus className="h-5 w-5 text-primary" /> {t('collaboratorDialogTitle')}
-            </DialogTitle>
-            <DialogDescription>{t('collaboratorDialogDescription')}</DialogDescription>
-          </DialogHeader>
-          <div className="max-h-72 space-y-1 overflow-y-auto">
-            {addableMembers.length === 0 ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">{t('collaboratorNoneToAdd')}</p>
-            ) : (
-              addableMembers.map((m) => (
-                <div key={m.id} className="flex items-center justify-between gap-3 rounded-lg p-2 hover:bg-muted/40">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Avatar className="h-7 w-7">
-                      <AvatarImage src={m.avatar_url || ''} />
-                      <AvatarFallback className="text-[9px]">{getInitials(m.full_name)}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-foreground">{m.full_name || m.email}</p>
-                      <p className="truncate text-[10px] text-muted-foreground">{m.email}</p>
-                    </div>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 shrink-0 gap-1 text-[11px]"
-                    disabled={addingCollabId === m.id}
-                    onClick={() => handleAddCollaborator(m.id)}
-                  >
-                    {addingCollabId === m.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
-                    {t('collaboratorAddButton')}
-                  </Button>
-                </div>
-              ))
-            )}
-          </div>
+      <NewTaskDialog open={!!adding} status={adding?.status} projectId={projectId} projects={[project]} members={people} onClose={() => setAdding(null)} onCreated={() => void load()} />
+      <ProjectDialog open={panel === 'edit'} project={project} onClose={() => setPanel(null)} onSaved={setProject} />
+      <Dialog open={panel === 'people'} onOpenChange={(o) => !o && setPanel(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader className="text-left"><DialogTitle>People on this project</DialogTitle><DialogDescription>{isAdmin ? 'Everyone in the workspace can see it. People here are the ones working on it.' : 'Ask an admin to add or remove people.'}</DialogDescription></DialogHeader>
+          <ul className="max-h-80 divide-y overflow-y-auto">
+            {people.map((p) => {
+              const link = joined.find((j) => j.user_id === p.user_id);
+              if (!link && !isAdmin) return null;
+              return (
+                <li key={p.user_id} className="flex min-h-12 items-center gap-3 py-1.5">
+                  <Avatar className="h-8 w-8"><AvatarImage src={p.profile?.avatar_url || ''} alt="" /><AvatarFallback className="text-xs">{getInitials(nameOf(p))}</AvatarFallback></Avatar>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{nameOf(p)}</span>
+                  {isAdmin && (link
+                    ? <Button size="icon" variant="ghost" aria-label={`Remove ${nameOf(p)}`} onClick={() => removePerson(link.id)}><X aria-hidden /></Button>
+                    : <Button size="sm" variant="outline" className="h-9" onClick={() => addPerson(p.user_id)}>Add</Button>)}
+                </li>
+              );
+            })}
+          </ul>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={panel === 'delete'} onOpenChange={(o) => !o && !busy && setPanel(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader className="text-left"><DialogTitle>Delete {project.name}?</DialogTitle><DialogDescription>{tasks.length ? `Its ${tasks.length} ${tasks.length === 1 ? 'task is' : 'tasks are'} deleted too. ` : ''}This cannot be undone.</DialogDescription></DialogHeader>
+          <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setPanel(null)} disabled={busy}>Keep it</Button><Button variant="destructive" onClick={remove} loading={busy}>Delete project</Button></div>
         </DialogContent>
       </Dialog>
     </div>

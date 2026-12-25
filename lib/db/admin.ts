@@ -8,5 +8,9 @@ import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 let client: NeonQueryFunction<false, false> | undefined;
 
 // Connects on first use, so a build does not need the database URL.
-export const sql = (strings: TemplateStringsArray, ...values: unknown[]) =>
-  (client ??= neon(process.env.DATABASE_URL!))(strings, ...values);
+const connect = () => (client ??= neon(process.env.DATABASE_URL!));
+
+export const sql = Object.assign(
+  (strings: TemplateStringsArray, ...values: unknown[]) => connect()(strings, ...values),
+  { transaction: (queries: ReturnType<NeonQueryFunction<false, false>>[]) => connect().transaction(queries) },
+);

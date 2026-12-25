@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/db/client';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 
-export type PresenceStatus = 'online' | 'away' | 'in_meeting' | 'editing' | 'viewing';
+export type PresenceStatus = 'online' | 'away';
 
 export interface PresenceMember {
   userId: string;
@@ -13,24 +13,6 @@ export interface PresenceMember {
   status: PresenceStatus;
   page: string;
   lastSeen: string;
-}
-
-const PAGE_LABELS: Record<string, string> = {
-  dashboard: 'On Dashboard',
-  tasks: 'Working on Tasks',
-  projects: 'Viewing Projects',
-  calendar: 'Viewing Calendar',
-  meetings: 'On Meetings Page',
-  notes: 'Writing Notes',
-  team: 'Viewing Team',
-  settings: 'Settings',
-};
-
-export function getPageLabel(page: string): string {
-  for (const [key, label] of Object.entries(PAGE_LABELS)) {
-    if (page.includes(key)) return label;
-  }
-  return 'Online';
 }
 
 const HEARTBEAT_MS = 25_000;

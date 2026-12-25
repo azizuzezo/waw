@@ -20,7 +20,7 @@ CREATE TYPE project_role AS ENUM ('lead', 'member', 'viewer');
 CREATE TYPE task_priority AS ENUM ('no_priority', 'urgent', 'high', 'medium', 'low');
 CREATE TYPE notification_type AS ENUM (
   'task_assigned', 'task_comment', 'task_due_soon', 'task_overdue',
-  'project_invite', 'workspace_invite', 'mention', 'task_collaborator'
+  'project_invite', 'workspace_invite', 'mention', 'task_collaborator', 'reminder'
 );
 
 -- ── People and workspaces ───────────────────────────────────────────────────
@@ -43,8 +43,6 @@ CREATE TABLE workspaces (
   logo_url text,
   owner_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   default_assignee_id uuid REFERENCES profiles(id) ON DELETE SET NULL,
-  whatsapp_notifications_enabled boolean NOT NULL DEFAULT false,
-  whatsapp_group_jid text,
   created_at timestamptz DEFAULT now(),
   updated_at timestamptz DEFAULT now()
 );
@@ -219,7 +217,7 @@ CREATE TABLE task_custom_field_values (
   UNIQUE (task_id, field_id)
 );
 
--- ── Notes, meetings, calendar ───────────────────────────────────────────────
+-- ── Notes and calendar ──────────────────────────────────────────────────────
 
 CREATE TABLE notes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -237,33 +235,6 @@ CREATE TABLE notes (
 );
 CREATE INDEX ON notes (workspace_id, updated_at DESC);
 
-CREATE TABLE meetings (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-  project_id uuid REFERENCES projects(id) ON DELETE SET NULL,
-  title text NOT NULL,
-  description text,
-  room_name text UNIQUE NOT NULL,
-  status text NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'live', 'ended')),
-  scheduled_at timestamptz,
-  started_at timestamptz,
-  ended_at timestamptz,
-  created_by uuid REFERENCES profiles(id) ON DELETE SET NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX ON meetings (workspace_id, status);
-
-CREATE TABLE meeting_participants (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  meeting_id uuid NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
-  user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-  role text NOT NULL DEFAULT 'participant' CHECK (role IN ('host', 'participant')),
-  invited boolean NOT NULL DEFAULT false,
-  joined_at timestamptz,
-  left_at timestamptz,
-  UNIQUE (meeting_id, user_id)
-);
-
 CREATE TABLE events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
@@ -276,8 +247,6 @@ CREATE TABLE events (
   all_day boolean NOT NULL DEFAULT false,
   recurrence text NOT NULL DEFAULT 'none' CHECK (recurrence IN ('none', 'daily', 'weekly', 'monthly')),
   recurrence_until date,
-  reminder_minutes integer,
-  meeting_id uuid REFERENCES meetings(id) ON DELETE SET NULL,
   google_event_id text,
   synced_at timestamptz,
   created_by uuid REFERENCES profiles(id) ON DELETE SET NULL,
@@ -309,6 +278,95 @@ CREATE TABLE google_calendar_connections (
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, workspace_id)
 );
+
+-- ── Documents, reminders, assistant ─────────────────────────────────────────
+
+-- Papers people keep (bills, contracts, IDs). Private unless shared.
+CREATE TABLE documents (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  created_by uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  shared boolean NOT NULL DEFAULT false,
+  status text NOT NULL DEFAULT 'reading' CHECK (status IN ('reading', 'ready', 'failed')),
+  title text NOT NULL,
+  category text NOT NULL DEFAULT 'other' CHECK (category IN (
+    'bill', 'receipt', 'contract', 'identity', 'insurance', 'health', 'school', 'travel', 'note', 'other'
+  )),
+  summary text,
+  facts jsonb NOT NULL DEFAULT '[]',
+  dates jsonb NOT NULL DEFAULT '[]',
+  tables jsonb NOT NULL DEFAULT '[]',
+  amount numeric(16, 2),
+  currency text,
+  spent_on date,
+  spend_category text,
+  body text,
+  job text, -- signed Document AI job while status is 'reading'
+  file_name text NOT NULL,
+  mime_type text,
+  size_bytes bigint,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ON documents (workspace_id, created_at DESC);
+CREATE INDEX ON documents (created_by);
+
+CREATE TABLE reminders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  note text,
+  remind_at timestamptz NOT NULL,
+  repeat text NOT NULL DEFAULT 'none' CHECK (repeat IN ('none', 'daily', 'weekly', 'monthly')),
+  status text NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'done')),
+  document_id uuid REFERENCES documents(id) ON DELETE CASCADE,
+  task_id uuid REFERENCES tasks(id) ON DELETE CASCADE,
+  event_id uuid REFERENCES events(id) ON DELETE CASCADE,
+  last_sent_at timestamptz,
+  last_result text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ON reminders (remind_at) WHERE status = 'scheduled';
+CREATE INDEX ON reminders (user_id, remind_at);
+
+-- One conversation with the assistant per person and workspace, shared by the
+-- app and WhatsApp.
+CREATE TABLE chat_messages (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('user', 'assistant')),
+  content text NOT NULL,
+  actions jsonb NOT NULL DEFAULT '[]',
+  source text NOT NULL DEFAULT 'app' CHECK (source IN ('app', 'whatsapp')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ON chat_messages (user_id, workspace_id, id DESC);
+
+-- Where a person wants to be reached. Server only: a phone number counts
+-- once its owner has typed the code Waw sent to it.
+CREATE TABLE notification_settings (
+  user_id uuid PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
+  workspace_id uuid REFERENCES workspaces(id) ON DELETE SET NULL,
+  timezone text NOT NULL DEFAULT 'Asia/Jakarta',
+  phone text,
+  phone_verified_at timestamptz,
+  whatsapp_enabled boolean NOT NULL DEFAULT true,
+  email_enabled boolean NOT NULL DEFAULT true,
+  briefing_enabled boolean NOT NULL DEFAULT false,
+  briefing_time time NOT NULL DEFAULT '07:00',
+  briefing_next_at timestamptz,
+  code_hash text,
+  code_expires_at timestamptz,
+  code_attempts integer NOT NULL DEFAULT 0,
+  codes_sent integer NOT NULL DEFAULT 0,
+  codes_day date,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX ON notification_settings (phone) WHERE phone_verified_at IS NOT NULL;
+CREATE INDEX ON notification_settings (briefing_next_at) WHERE briefing_enabled;
 
 -- ── Activity, notifications, presence, live updates ─────────────────────────
 
@@ -407,7 +465,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
   END LOOP;
 END $$;
--- workspace_task_counters, change_counters and ai_usage have no policies on purpose:
+-- workspace_task_counters, change_counters, ai_usage and notification_settings have no policies on purpose:
 -- only SECURITY DEFINER functions and the server touch them.
 
 CREATE POLICY read ON profiles FOR SELECT
@@ -517,13 +575,22 @@ CREATE POLICY edit ON notes FOR UPDATE USING (is_workspace_member(workspace_id, 
 CREATE POLICY remove ON notes FOR DELETE
   USING (created_by = current_user_id() OR is_workspace_admin(workspace_id, current_user_id()));
 
-CREATE POLICY read ON meetings FOR SELECT USING (is_workspace_member(workspace_id, current_user_id()));
-CREATE POLICY add ON meetings FOR INSERT
+CREATE POLICY read ON documents FOR SELECT USING (
+  is_workspace_member(workspace_id, current_user_id()) AND (shared OR created_by = current_user_id())
+);
+CREATE POLICY add ON documents FOR INSERT
   WITH CHECK (created_by = current_user_id() AND is_workspace_member(workspace_id, current_user_id()));
-CREATE POLICY edit ON meetings FOR UPDATE USING (is_workspace_member(workspace_id, current_user_id()));
-CREATE POLICY manage ON meeting_participants FOR ALL
-  USING (EXISTS (SELECT 1 FROM meetings m WHERE m.id = meeting_id))
-  WITH CHECK (EXISTS (SELECT 1 FROM meetings m WHERE m.id = meeting_id));
+CREATE POLICY edit ON documents FOR UPDATE
+  USING (created_by = current_user_id())
+  WITH CHECK (created_by = current_user_id() AND is_workspace_member(workspace_id, current_user_id()));
+CREATE POLICY remove ON documents FOR DELETE USING (created_by = current_user_id());
+
+CREATE POLICY own ON reminders FOR ALL
+  USING (user_id = current_user_id())
+  WITH CHECK (user_id = current_user_id() AND is_workspace_member(workspace_id, current_user_id()));
+
+CREATE POLICY read ON chat_messages FOR SELECT USING (user_id = current_user_id());
+CREATE POLICY remove ON chat_messages FOR DELETE USING (user_id = current_user_id());
 
 CREATE POLICY manage ON events FOR ALL
   USING (is_workspace_member(workspace_id, current_user_id()))
@@ -628,9 +695,9 @@ CREATE FUNCTION bump_change_counter() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   r jsonb := to_jsonb(COALESCE(NEW, OLD));
-  scopes uuid[] := ARRAY[r->>'workspace_id', r->>'user_id', r->>'task_id', r->>'project_id', r->>'meeting_id', r->>'event_id']::uuid[];
+  scopes uuid[] := ARRAY[r->>'workspace_id', r->>'user_id', r->>'task_id', r->>'project_id', r->>'event_id']::uuid[];
 BEGIN
-  IF TG_TABLE_NAME IN ('workspaces', 'profiles', 'projects', 'tasks', 'meetings') THEN
+  IF TG_TABLE_NAME IN ('workspaces', 'profiles', 'projects', 'tasks') THEN
     scopes := scopes || (r->>'id')::uuid;
   END IF;
   IF TG_TABLE_NAME = 'event_attendees' THEN
@@ -648,8 +715,8 @@ BEGIN
   FOREACH t IN ARRAY ARRAY[
     'profiles', 'workspaces', 'workspace_members', 'workspace_invitations', 'api_keys', 'projects',
     'project_members', 'task_statuses', 'tasks', 'task_comments', 'task_attachments', 'task_collaborators',
-    'task_custom_fields', 'task_custom_field_values', 'notes', 'meetings', 'meeting_participants',
-    'events', 'event_attendees', 'activity_logs', 'notifications'
+    'task_custom_fields', 'task_custom_field_values', 'notes', 'documents',
+    'reminders', 'events', 'event_attendees', 'activity_logs', 'notifications'
   ] LOOP
     EXECUTE format('CREATE TRIGGER bump_change_counter AFTER INSERT OR UPDATE OR DELETE ON %I
                     FOR EACH ROW EXECUTE FUNCTION bump_change_counter()', t);
@@ -724,7 +791,7 @@ END $$;
 
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
-REVOKE ALL ON workspace_task_counters, change_counters, ai_usage FROM authenticated;
+REVOKE ALL ON workspace_task_counters, change_counters, ai_usage, notification_settings FROM authenticated;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
 REVOKE EXECUTE ON FUNCTION ensure_profile(uuid) FROM authenticated;

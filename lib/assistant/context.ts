@@ -1,0 +1,82 @@
+import 'server-only';
+import { sql } from '@/lib/db/admin';
+import { addDays, localDate, localTime } from '@/lib/notify/settings';
+
+interface OpenTask {
+  number: number;
+  title: string;
+  due: string | null;
+  priority: string;
+  status: string;
+  project: string;
+  assignee: string | null;
+}
+
+/**
+ * What the assistant knows about one person's work. Everything is read for a
+ * user who has been checked as a member, and documents only if they may see
+ * them.
+ */
+export async function loadContext(userId: string, workspaceId: string, timezone: string) {
+  const now = new Date();
+  const today = localDate(now, timezone);
+  const [[person], team, projects, tasks, events, reminders, sentReminders, documents, notes] = await Promise.all([
+    sql`SELECT COALESCE(NULLIF(full_name, ''), split_part(email, '@', 1)) AS name FROM profiles WHERE id = ${userId}`,
+    sql`SELECT p.id, COALESCE(NULLIF(p.full_name, ''), p.email) AS name FROM workspace_members m
+        JOIN profiles p ON p.id = m.user_id WHERE m.workspace_id = ${workspaceId} LIMIT 50`,
+    sql`SELECT id, name FROM projects WHERE workspace_id = ${workspaceId} AND status = 'active' ORDER BY created_at LIMIT 40`,
+    sql`SELECT t.task_number AS number, t.title, t.due_date::text AS due, t.priority, s.name AS status, pr.name AS project,
+          CASE WHEN t.assignee_id = ${userId} THEN 'me' ELSE COALESCE(a.full_name, a.email) END AS assignee
+        FROM tasks t JOIN task_statuses s ON s.workspace_id = t.workspace_id AND s.key = t.status
+        JOIN projects pr ON pr.id = t.project_id LEFT JOIN profiles a ON a.id = t.assignee_id
+        WHERE t.workspace_id = ${workspaceId} AND NOT s.is_done AND t.status <> 'cancelled'
+        ORDER BY (t.assignee_id = ${userId}) DESC NULLS LAST, t.due_date NULLS LAST, t.created_at DESC LIMIT 60`,
+    sql`SELECT title, start_at, end_at, all_day, location, recurrence FROM events
+        WHERE workspace_id = ${workspaceId} AND (
+          (recurrence = 'none' AND end_at >= now() - interval '12 hours' AND start_at < now() + interval '14 days')
+          OR (recurrence <> 'none' AND start_at < now() + interval '14 days' AND (recurrence_until IS NULL OR recurrence_until >= current_date))
+        ) ORDER BY start_at LIMIT 40`,
+    sql`SELECT id, title, remind_at, repeat FROM reminders
+        WHERE user_id = ${userId} AND workspace_id = ${workspaceId} AND status = 'scheduled' ORDER BY remind_at LIMIT 30`,
+    sql`SELECT r.title, r.last_sent_at, t.task_number FROM reminders r LEFT JOIN tasks t ON t.id = r.task_id
+        WHERE r.user_id = ${userId} AND r.workspace_id = ${workspaceId} AND r.last_sent_at > now() - interval '24 hours'
+        ORDER BY r.last_sent_at DESC LIMIT 5`,
+    sql`SELECT id, title, category, summary, dates, amount, currency, spent_on::text FROM documents
+        WHERE workspace_id = ${workspaceId} AND status = 'ready' AND (shared OR created_by = ${userId})
+        ORDER BY created_at DESC LIMIT 40`,
+    sql`SELECT id, title FROM notes WHERE workspace_id = ${workspaceId} ORDER BY updated_at DESC LIMIT 30`,
+  ]);
+  return {
+    name: person?.name as string,
+    today,
+    clock: localTime(now, timezone),
+    team: team as { id: string; name: string }[],
+    projects: projects as { id: string; name: string }[],
+    tasks: tasks as OpenTask[],
+    events: events.map((e) => ({
+      title: e.title,
+      start: e.all_day ? localDate(e.start_at, timezone) : localTime(e.start_at, timezone),
+      end: e.all_day ? undefined : localTime(e.end_at, timezone),
+      location: e.location ?? undefined,
+      repeats: e.recurrence === 'none' ? undefined : e.recurrence,
+    })),
+    reminders: reminders.map((r) => ({
+      id: r.id, title: r.title, at: localTime(r.remind_at, timezone), repeat: r.repeat === 'none' ? undefined : r.repeat,
+    })),
+    sentReminders: sentReminders.map((r) => ({
+      title: r.title, sent: localTime(r.last_sent_at, timezone), task: r.task_number ?? undefined,
+    })),
+    documents,
+    notes,
+  };
+}
+
+export type AssistantContext = Awaited<ReturnType<typeof loadContext>>;
+
+/** A 14-day calendar, because models miscount weekdays. */
+export const dayTable = (today: string) =>
+  Array.from({ length: 14 }, (_, i) => {
+    const date = addDays(today, i);
+    const weekday = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+    return `${weekday} ${date}${i === 0 ? ' (today)' : i === 1 ? ' (tomorrow)' : ''}`;
+  }).join(', ');

@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
 /* ============================================================
@@ -32,8 +31,11 @@
   --color-ring: var(--ring);
   --color-sidebar-bg: var(--sidebar-bg);
   --color-sidebar-border: var(--sidebar-border);
-  --color-hero: var(--hero);
-  --color-hero-foreground: var(--hero-foreground);
+  --color-canvas: var(--canvas);
+  --color-mark: var(--mark);
+  --color-mark-foreground: var(--mark-foreground);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* ============================================================
@@ -83,10 +85,7 @@
   --color-neutral-900: oklch(0.14 0.006 264);
   --color-neutral-950: oklch(0.09 0.004 264);
 
-  /* Fonts — Poppins (single family, weight/scale carries the contrast) */
-  --font-sans: 'Poppins', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Poppins', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
   /* Radius */
   --radius-xs: 0.25rem;
@@ -114,97 +113,63 @@
 }
 
 /* ============================================================
-   CSS VARIABLES — Light Mode
+   COLOUR: ink, paper and a highlighter
+   Navy ink on a white sheet, brand blue for anything you can act
+   on, and one yellow marker for what matters today. Yellow is
+   never decoration.
    ============================================================ */
 :root {
-  /* A faint cool tint keeps the light shell from reading as flat grey. */
-  --background: oklch(0.985 0.004 250);
-  --foreground: oklch(0.13 0.01 264);
-
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.13 0.01 264);
-
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.13 0.01 264);
-
+  --canvas: #EDF2F9;
+  --background: #FFFFFF;
+  --foreground: #14213A;
+  --card: #FFFFFF;
+  --card-foreground: #14213A;
+  --popover: #FFFFFF;
+  --popover-foreground: #14213A;
   --primary: #106CD8;
   --primary-foreground: #FFFFFF;
-
-  --secondary: oklch(0.96 0.004 264);
-  --secondary-foreground: oklch(0.20 0.01 264);
-
-  --muted: oklch(0.96 0.004 264);
-  --muted-foreground: oklch(0.50 0.010 264);
-
-  --accent: oklch(0.96 0.004 264);
-  --accent-foreground: oklch(0.20 0.01 264);
-
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(0.98 0 0);
-
-  --border: oklch(0.91 0.004 264);
-  --input: oklch(0.91 0.004 264);
+  --secondary: #EEF3FA;
+  --secondary-foreground: #14213A;
+  --muted: #F1F5FA;
+  --muted-foreground: #53617A;
+  --accent: #E9F0F9;
+  --accent-foreground: #14213A;
+  --destructive: #C8322B;
+  --destructive-foreground: #FFFFFF;
+  --border: #DDE4EF;
+  --input: #C9D3E2;
   --ring: #106CD8;
-
-  --sidebar-bg: oklch(0.975 0.004 250);
-  --sidebar-border: oklch(0.91 0.004 264);
-
+  --mark: #FFE39A;
+  --mark-foreground: #3D2B00;
+  --sidebar-bg: var(--canvas);
+  --sidebar-border: #D5DEEB;
   --radius: 0.5rem;
-
-  /* Dashboard hero panel: the brand blue at full strength, white text
-     (5.0:1). Kept as its own token so dark mode can deepen it. */
-  --hero: #106CD8;
-  --hero-foreground: #FFFFFF;
 }
 
-/* ============================================================
-   CSS VARIABLES — Dark Mode
-   A deliberate deep-navy scale, not near-black grey. The blue is
-   carried by the surfaces themselves so the theme has identity and
-   text/accents stay legible (antislop R-21, R-25, R-29).
-   ============================================================ */
 .dark {
-  --background: #0A1120;
+  --canvas: #0A101C;
+  --background: #111A2B;
   --foreground: #E8EEF9;
-
-  --card: #121C2E;
+  --card: #152034;
   --card-foreground: #E8EEF9;
-
-  --popover: #162135;
+  --popover: #18243A;
   --popover-foreground: #E8EEF9;
-
-  --primary: #4C9AFF;
-  --primary-foreground: #061223;
-
-  --secondary: #1A2740;
-  --secondary-foreground: #D7E2F4;
-
-  --muted: #1A2740;
-  --muted-foreground: #9CAECB;
-
-  --accent: #1D2B45;
+  --primary: #62A6FF;
+  --primary-foreground: #06162B;
+  --secondary: #1C2942;
+  --secondary-foreground: #DCE6F6;
+  --muted: #1A263C;
+  --muted-foreground: #A3B3CE;
+  --accent: #202E49;
   --accent-foreground: #E8EEF9;
-
-  --destructive: #FF6B6B;
-  --destructive-foreground: #1A0B0B;
-
-  --border: #263650;
-  --input: #263650;
-  --ring: #4C9AFF;
-
-  --sidebar-bg: #0D1627;
-  --sidebar-border: #1E2C44;
-
-  /* Deep brand blue: white text stays above 9:1 on the dark shell. */
-  --hero: #0E3C78;
-  --hero-foreground: #FFFFFF;
-}
-
-/* One restrained brand wash on the shell gives the dark theme depth
-   without the all-over glow/gradient slop pattern. */
-.dark body {
-  background-image: radial-gradient(70rem 34rem at 50% -12rem, rgb(76 154 255 / 0.10), transparent 62%);
-  background-attachment: fixed;
+  --destructive: #FF7B72;
+  --destructive-foreground: #2A0705;
+  --border: #26344F;
+  --input: #34456A;
+  --ring: #62A6FF;
+  --mark: #57430F;
+  --mark-foreground: #FFE9AE;
+  --sidebar-border: #1D293F;
 }
 
 /* ============================================================
@@ -218,6 +183,13 @@
     box-sizing: border-box;
     border-color: var(--border);
   }
+  a[href], button, summary, select, label[for], [role='button'], [role='tab'], [role='switch'], [role='radio'], [role='menuitem'],
+  input[type='checkbox'], input[type='radio'], input[type='file'] {
+    cursor: pointer;
+  }
+  :disabled, [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
 }
 
 html {
@@ -230,26 +202,28 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
+  word-spacing: 0.06em; /* Jakarta's word space is narrow at text sizes */
   line-height: 1.6;
 }
 
-/* Poppins for headings — weight carries the display/body contrast */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
-  font-feature-settings: 'kern' 1, 'liga' 1;
-  text-rendering: optimizeLegibility;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
-/* Focus rings */
-:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+/* Focus rings. Layered, so a component can draw its own instead. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
 /* Selection */
 ::selection {
-  background-color: oklch(0.50 0.25 270 / 0.15);
+  background-color: color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
 /* Scrollbar */
@@ -271,71 +245,6 @@ h1, h2, h3, h4, h5, h6 {
 /* ============================================================
    UTILITY CLASSES
    ============================================================ */
-
-/* Glass morphism */
-.glass {
-  background: oklch(1 0 0 / 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid oklch(1 0 0 / 0.2);
-}
-
-.dark .glass {
-  background: rgb(18 28 46 / 0.7);
-  border: 1px solid rgb(152 174 203 / 0.12);
-}
-
-/* Gradient text */
-.gradient-text {
-  background: linear-gradient(135deg, oklch(0.58 0.25 270), oklch(0.60 0.25 292), oklch(0.62 0.28 316));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* Brand gradient background */
-/* Primary CTA weight: a shallow ramp inside the brand blue, never
-   the old blue-to-purple wash (off-brand, antislop R-01). */
-.gradient-brand {
-  background: linear-gradient(135deg, #2480E0, #0D59B4);
-}
-
-/* Glow effect */
-.glow {
-  box-shadow: var(--shadow-glow);
-}
-
-.glow-lg {
-  box-shadow: var(--shadow-glow-lg);
-}
-
-/* Animated gradient border */
-@keyframes gradient-rotate {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.gradient-border {
-  position: relative;
-  z-index: 0;
-}
-
-.gradient-border::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, oklch(0.58 0.25 270), oklch(0.62 0.28 316), oklch(0.65 0.19 160));
-  background-size: 300% 300%;
-  animation: gradient-rotate 4s ease infinite;
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  z-index: -1;
-}
 
 /* Slim, theme-aware scrollbar for the Kanban board */
 .kanban-scroll {
@@ -376,93 +285,16 @@ h1, h2, h3, h4, h5, h6 {
   100% { transform: translateX(300%); }
 }
 
-/* Shimmer effect */
-@keyframes shimmer {
-  from { background-position: -200% 0; }
-  to { background-position: 200% 0; }
-}
-
-.shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--muted) 25%,
-    oklch(0.93 0.004 264) 50%,
-    var(--muted) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-.dark .shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--muted) 25%,
-    #263650 50%,
-    var(--muted) 75%
-  );
-  background-size: 200% 100%;
-}
-
-/* Floating animation */
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-
-.float { animation: float 3s ease-in-out infinite; }
-
-/* Pulse ring */
-@keyframes pulse-ring {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 oklch(0.58 0.25 270 / 0.4); }
-  70% { transform: scale(1); box-shadow: 0 0 0 8px oklch(0.58 0.25 270 / 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 oklch(0.58 0.25 270 / 0); }
-}
-
-.pulse-ring { animation: pulse-ring 2s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite; }
-
-/* Fade in up */
-@keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-fade-in-up {
-  animation: fade-in-up 0.4s var(--ease-smooth) forwards;
-}
-
 /* Sidebar transition */
 .sidebar-transition {
   transition: width 0.25s var(--ease-smooth), transform 0.25s var(--ease-smooth);
-}
-
-/* Task status colors */
-.status-backlog { background-color: oklch(0.70 0.01 264); }
-.status-todo { background-color: oklch(0.70 0.10 210); }
-.status-in_progress { background-color: oklch(0.65 0.18 75); }
-.status-in_review { background-color: oklch(0.65 0.22 292); }
-.status-done { background-color: oklch(0.65 0.19 160); }
-.status-cancelled { background-color: oklch(0.60 0.22 27); }
-
-/* Priority colors */
-.priority-urgent { color: oklch(0.60 0.22 27); }
-.priority-high { color: oklch(0.65 0.22 50); }
-.priority-medium { color: oklch(0.65 0.18 75); }
-.priority-low { color: oklch(0.68 0.18 210); }
-.priority-no_priority { color: var(--muted-foreground); }
-
-/* Kanban card hover */
-.kanban-card {
-  transition: transform 0.15s var(--ease-bounce), box-shadow 0.15s ease;
-}
-.kanban-card:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
 }
 
 /* Tiptap editor */
 .tiptap-editor .ProseMirror {
   outline: none;
   min-height: 120px;
+  padding: 0.75rem 0.875rem;
 }
 
 .tiptap-editor .ProseMirror p.is-editor-empty:first-child::before {
@@ -492,7 +324,10 @@ h1, h2, h3, h4, h5, h6 {
   padding-left: 1.5rem;
 }
 
+.tiptap-editor .ProseMirror ul { list-style: disc; }
+.tiptap-editor .ProseMirror ol { list-style: decimal; }
 .tiptap-editor .ProseMirror li { margin-bottom: 0.25rem; }
+.tiptap-editor .ProseMirror > :first-child { margin-top: 0; }
 
 .tiptap-editor .ProseMirror code {
   background-color: var(--muted);
@@ -529,6 +364,7 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Task list checkboxes */
 .tiptap-editor .ProseMirror ul[data-type="taskList"] {
+  list-style: none;
   padding-left: 0;
 }
 
@@ -565,55 +401,29 @@ h1, h2, h3, h4, h5, h6 {
   transform: scale(0.96);
 }
 
-/* Stagger children animation */
-.stagger-children > * {
-  animation: fade-in-up 0.35s var(--ease-smooth) both;
-}
-.stagger-children > *:nth-child(1) { animation-delay: 0.05s; }
-.stagger-children > *:nth-child(2) { animation-delay: 0.10s; }
-.stagger-children > *:nth-child(3) { animation-delay: 0.15s; }
-.stagger-children > *:nth-child(4) { animation-delay: 0.20s; }
-.stagger-children > *:nth-child(5) { animation-delay: 0.25s; }
-.stagger-children > *:nth-child(6) { animation-delay: 0.30s; }
-
-/* Entrance animation */
-@keyframes slide-in-bottom {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.animate-enter {
-  animation: slide-in-bottom 0.3s var(--ease-smooth) both;
+/* The marker stroke behind a word: the one decorative gesture in the
+   app, and it always means "today". */
+.marker {
+  background: linear-gradient(100deg, transparent 1%, var(--mark) 3%, var(--mark) 97%, transparent 99%) 0 72% / 100% 62% no-repeat;
+  padding-inline: 0.12em;
+  margin-inline: -0.12em;
 }
 
-/* Number counter shimmer (billing, dashboard stats) */
-.stat-card {
-  position: relative;
-  overflow: hidden;
-}
-.stat-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 40%, oklch(1 0 0 / 0.04) 50%, transparent 60%);
-  transform: translateX(-100%);
-  transition: transform 0.6s var(--ease-smooth);
-}
-.stat-card:hover::after {
-  transform: translateX(100%);
+/* Text areas that grow with their text; older browsers keep min-height. */
+.grow {
+  field-sizing: content;
 }
 
-/* Reduced motion — honor user preference */
 @media (prefers-reduced-motion: reduce) {
-  .card-interactive:hover,
-  .press-feedback:active {
-    transform: none;
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-  .stagger-children > *,
-  .animate-enter {
-    animation: none;
-    opacity: 1;
-  }
-  .stat-card::after {
-    display: none;
+  /* Loading spinners are information, so they keep turning, slowly. */
+  [data-spinner] svg, .animate-spin {
+    animation-duration: 1.6s !important;
+    animation-iteration-count: infinite !important;
   }
 }

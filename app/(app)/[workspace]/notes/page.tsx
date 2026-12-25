@@ -1,332 +1,150 @@
 'use client';
 
-import { useWorkspaceStore } from '@/lib/stores/workspace-store';
-import { useState, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { ArrowLeft, Plus, Search, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { RichTextEditor, type RichTextValue } from '@/components/editor/RichTextEditor';
-import { 
-  FileText, Search, Plus, Trash2, Edit3, Globe,
-  BookOpen, Sparkles, Loader2, Save
-} from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { createClient } from '@/lib/db/client';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
-import { notifyWhatsAppUpdate } from '@/lib/client/notify-whatsapp';
-import { toast } from 'sonner';
+import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { cn, formatRelativeTime } from '@/lib/utils';
 import type { Note } from '@/types';
-import { Separator } from '@/components/ui/separator';
-import { useT } from '@/lib/i18n/useT';
+
+const SAVE_AFTER_MS = 900;
 
 export default function NotesPage() {
-  const t = useT('notes');
-  const tc = useT('common');
-  const { currentWorkspace, currentUser } = useWorkspaceStore();
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [selectedNote, setSelectedNote] = useState<Note | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [deletingNoteId, setDeletingNoteId] = useState<string | null>(null);
-
-  // Editor states
-  const [editorTitle, setEditorTitle] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  // Latest rich-text value lives in a ref so typing doesn't re-render the page;
-  // the editor is remounted per-note via `key`, so it stays in sync on select.
-  const editorValueRef = useRef<RichTextValue>({ json: null, text: '' });
-
   const db = createClient();
+  const { currentWorkspace, currentUser } = useWorkspaceStore();
+  const workspaceId = currentWorkspace?.id;
+  const wanted = useSearchParams().get('open');
+  const [notes, setNotes] = useState<Note[] | null>(null);
+  const [openId, setOpenId] = useState<string | null>(wanted);
+  const [query, setQuery] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  // Fetch all workspace notes
-  const loadNotes = async () => {
-    if (!currentWorkspace) return;
-    try {
-      setLoading(true);
-      const { data } = await db
-        .from('notes')
-        .select('*')
-        .eq('workspace_id', currentWorkspace.id)
-        .order('updated_at', { ascending: false });
+  const load = useCallback(async () => {
+    if (!workspaceId) return;
+    const { data, error } = await db.from('notes').select('*').eq('workspace_id', workspaceId).order('updated_at', { ascending: false }).limit(300);
+    setFailed(!!error);
+    if (data) setNotes(data as Note[]);
+  }, [db, workspaceId]);
+  useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh([{ table: 'notes', filter: `workspace_id=eq.${workspaceId}` }], load, !!workspaceId);
 
-      const notesList = (data as Note[]) || [];
-      setNotes(notesList);
-      if (notesList.length > 0) {
-        handleSelectNote(notesList[0]);
-      } else {
-        setSelectedNote(null);
-      }
-    } catch (err) {
-      console.error('Error loading notes:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // On a wide screen something is always open; a phone starts with the list.
   useEffect(() => {
-    loadNotes();
-  }, [currentWorkspace]);
+    if (!openId && notes?.length && window.innerWidth >= 1024) setOpenId(notes[0].id);
+  }, [notes, openId]);
 
-  // Select note handler
-  const handleSelectNote = (note: Note) => {
-    setSelectedNote(note);
-    setEditorTitle(note.title || 'Untitled');
-    editorValueRef.current = {
-      json: note.content ?? null,
-      text: note.content_text || '',
-    };
-  };
-
-  // Keep the latest selected note reachable from the realtime callback
-  // without re-subscribing on every selection change.
-  const selectedNoteRef = useRef<Note | null>(null);
-  selectedNoteRef.current = selectedNote;
-
-  // Live-sync notes: a teammate creating/editing/deleting a note updates the
-  // list (and the open editor when it isn't mid-save).
-  useRealtimeRefresh(
-    [{ table: 'notes', filter: `workspace_id=eq.${currentWorkspace?.id}` }],
-    async () => {
-      if (!currentWorkspace || saving) return;
-      const { data } = await db
-        .from('notes')
-        .select('*')
-        .eq('workspace_id', currentWorkspace.id)
-        .order('updated_at', { ascending: false });
-      const list = (data as Note[]) || [];
-      setNotes(list);
-      const current = selectedNoteRef.current;
-      const updated = current ? list.find((n) => n.id === current.id) : null;
-      if (updated && current && updated.updated_at !== current.updated_at) {
-        handleSelectNote(updated);
-      } else if (!current && list.length > 0) {
-        handleSelectNote(list[0]);
-      } else if (current && !updated) {
-        if (list.length > 0) handleSelectNote(list[0]);
-        else setSelectedNote(null);
-      }
-    },
-    !!currentWorkspace?.id,
-  );
-
-  // Create note handler
-  const handleCreateNote = async () => {
-    if (!currentWorkspace || !currentUser) return;
+  const create = async () => {
+    if (!workspaceId || !currentUser) return;
     setCreating(true);
-    try {
-      const { data, error } = await db
-        .from('notes')
-        .insert({
-          workspace_id: currentWorkspace.id,
-          title: 'Untitled Note',
-          content_text: '',
-          icon: '📝',
-          is_public: false,
-          created_by: currentUser.id,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      toast.success(t('notesCreateSuccess'));
-      notifyWhatsAppUpdate({ workspaceId: currentWorkspace.id, event: 'note.created', noteId: data.id });
-      setNotes((prev) => [data as Note, ...prev]);
-      handleSelectNote(data as Note);
-    } catch (err: any) {
-      toast.error(tc('errorContactSupport'));
-    } finally {
-      setCreating(false);
-    }
+    const { data, error } = await db.from('notes').insert({ workspace_id: workspaceId, title: '', created_by: currentUser.id }).select().single();
+    setCreating(false);
+    if (error) { toast.error('The note could not be created.'); return; }
+    setNotes((prev) => [data as Note, ...(prev ?? [])]);
+    setOpenId(data.id);
+  };
+  const remove = async (id: string) => {
+    const { data, error } = await db.from('notes').delete().eq('id', id).select('id');
+    if (error || !data?.length) { toast.error('Only the author or an admin can delete this note.'); return; }
+    setNotes((prev) => prev?.filter((n) => n.id !== id) ?? null);
+    setOpenId(null);
   };
 
-  // Save note details
-  const handleSaveNote = async () => {
-    if (!selectedNote) return;
-    setSaving(true);
-    try {
-      const { data, error } = await db
-        .from('notes')
-        .update({
-          title: editorTitle,
-          content: editorValueRef.current.json,
-          content_text: editorValueRef.current.text,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', selectedNote.id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      toast.success(t('notesSaveSuccess'));
-      if (currentWorkspace) {
-        notifyWhatsAppUpdate({ workspaceId: currentWorkspace.id, event: 'note.updated', noteId: selectedNote.id });
-      }
-      setNotes((prev) => prev.map((n) => (n.id === selectedNote.id ? (data as Note) : n)));
-      setSelectedNote(data as Note);
-    } catch (err: any) {
-      toast.error(tc('errorContactSupport'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // Delete note
-  const handleDeleteNote = async (id: string) => {
-    setDeletingNoteId(id);
-    try {
-      const { error } = await db.from('notes').delete().eq('id', id);
-      if (error) throw error;
-
-      toast.success(t('notesDeleteSuccess'));
-      if (currentWorkspace) {
-        notifyWhatsAppUpdate({
-          workspaceId: currentWorkspace.id,
-          event: 'note.deleted',
-          noteId: id,
-          detail: notes.find((n) => n.id === id)?.title || undefined,
-        });
-      }
-      const updatedNotes = notes.filter((n) => n.id !== id);
-      setNotes(updatedNotes);
-      if (selectedNote?.id === id) {
-        if (updatedNotes.length > 0) {
-          handleSelectNote(updatedNotes[0]);
-        } else {
-          setSelectedNote(null);
-        }
-      }
-    } catch (err: any) {
-      toast.error(tc('errorContactSupport'));
-    } finally {
-      setDeletingNoteId(null);
-    }
-  };
-
-  const filteredNotes = notes.filter((n) =>
-    (n.title || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const q = query.trim().toLowerCase();
+  const list = (notes ?? []).filter((n) => !q || `${n.title} ${n.content_text}`.toLowerCase().includes(q));
+  const open = notes?.find((n) => n.id === openId) ?? null;
 
   return (
-    <div className="h-[calc(100vh-8.5rem)] flex border border-border/80 rounded-2xl overflow-hidden bg-card/40 backdrop-blur-sm shadow-md">
-      {/* 1. Left Side: Documents list */}
-      <div className="w-72 border-r border-border flex flex-col bg-background/40">
-        <div className="p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-foreground uppercase tracking-wider">{t('notesListTitle')}</span>
-            <Button size="icon-sm" variant="outline-brand" onClick={handleCreateNote} disabled={creating}>
-              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            </Button>
-          </div>
-          <div className="relative">
-            <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              placeholder={t('notesSearchPlaceholder')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-8 text-xs"
-            />
-          </div>
+    <div className="grid h-full grid-cols-1 gap-x-8 lg:grid-cols-[17rem_1fr]">
+      <section aria-label="All notes" className={cn('flex min-h-0 flex-col lg:border-r lg:pr-5', open && 'hidden lg:flex')}>
+        <div className="flex items-center justify-between pb-4">
+          <h1 className="text-[1.625rem] font-bold leading-tight">Notes</h1>
+          <Button size="icon" onClick={create} loading={creating} aria-label="New note" title="New note">{!creating && <Plus aria-hidden />}</Button>
         </div>
-
-        <Separator />
-
-        <div className="flex-1 overflow-y-auto p-2 space-y-1">
-          {loading ? (
-            <div className="space-y-2 p-2">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-10 rounded bg-muted/40 animate-pulse" />
-              ))}
-            </div>
-          ) : filteredNotes.length === 0 ? (
-            <div className="text-center py-8 text-[11px] text-muted-foreground">
-              {t('notesEmptyList')}
-            </div>
-          ) : (
-            filteredNotes.map((note) => (
-              <div
-                key={note.id}
-                onClick={() => handleSelectNote(note)}
-                className={`group flex items-center justify-between p-2.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-                  selectedNote?.id === note.id
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground'
-                }`}
+        <div className="relative pb-3">
+          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
+          <Input type="search" aria-label="Search notes" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
+        </div>
+        {failed && !notes && <p role="alert" className="text-sm">Notes could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
+        {!notes && !failed && <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-lg" />)}</div>}
+        {notes && list.length === 0 && <p className="py-3 text-sm text-muted-foreground">{notes.length ? 'No note matches.' : 'Write the first one, or save an answer from Tools or Documents here.'}</p>}
+        <ul className="-mx-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-0.5">
+          {list.map((n) => (
+            <li key={n.id}>
+              <button
+                type="button" onClick={() => setOpenId(n.id)} aria-current={n.id === openId || undefined}
+                className={cn('block w-full rounded-lg px-2.5 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', n.id === openId && 'bg-secondary hover:bg-secondary')}
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-sm shrink-0">{note.icon}</span>
-                  <span className="truncate">{note.title || 'Untitled'}</span>
-                </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteNote(note.id);
-                  }}
-                  disabled={deletingNoteId === note.id}
-                  className={`p-0.5 hover:bg-destructive/10 hover:text-destructive rounded transition-all text-muted-foreground ${
-                    deletingNoteId === note.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                  }`}
-                >
-                  {deletingNoteId === note.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              </div>
-            ))
-          )}
+                <span className="block truncate text-[15px] font-semibold">{n.title || 'Untitled'}</span>
+                <span className="block truncate text-[13px] text-muted-foreground">{n.content_text?.trim() || 'Empty'}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {open ? (
+        <NoteEditor key={open.id} note={open} onBack={() => setOpenId(null)} onDelete={() => remove(open.id)}
+          onSaved={(note) => setNotes((prev) => prev?.map((n) => (n.id === note.id ? { ...n, ...note } : n)) ?? null)} />
+      ) : <div className="hidden items-center justify-center text-[15px] text-muted-foreground lg:flex">{notes && 'Pick a note, or start a new one.'}</div>}
+    </div>
+  );
+}
+
+function NoteEditor({ note, onBack, onDelete, onSaved }: { note: Note; onBack: () => void; onDelete: () => void; onSaved: (n: Partial<Note> & { id: string }) => void }) {
+  const [title, setTitle] = useState(note.title);
+  const [state, setState] = useState<'saved' | 'waiting' | 'saving' | 'failed'>('saved');
+  const [confirming, setConfirming] = useState(false);
+  const body = useRef<RichTextValue>({ json: note.content, text: note.content_text ?? '' });
+  const titleRef = useRef(note.title);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const save = useCallback(async () => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    setState('saving');
+    const patch = { title: titleRef.current, content: body.current.json, content_text: body.current.text };
+    const { error } = await createClient().from('notes').update(patch).eq('id', note.id);
+    setState(error ? 'failed' : timer.current ? 'waiting' : 'saved');
+    if (!error) onSaved({ id: note.id, ...patch });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [note.id]);
+  const changed = () => {
+    setState('waiting');
+    clearTimeout(timer.current);
+    timer.current = setTimeout(save, SAVE_AFTER_MS);
+  };
+  // Leaving the note or the page saves what is still waiting.
+  useEffect(() => {
+    const flush = () => { if (timer.current) void save(); };
+    window.addEventListener('pagehide', flush);
+    return () => { window.removeEventListener('pagehide', flush); flush(); };
+  }, [save]);
+
+  return (
+    <article className="flex min-h-0 min-w-0 flex-col">
+      <div className="flex h-10 items-center gap-2 text-[13px] text-muted-foreground">
+        <Button variant="ghost" size="sm" className="-ml-3 lg:hidden" onClick={onBack}><ArrowLeft aria-hidden /> All notes</Button>
+        <span aria-live="polite">{state === 'failed' ? <button type="button" onClick={save} className="font-semibold text-destructive hover:underline">Not saved. Try again</button> : state === 'saved' ? `Saved, edited ${formatRelativeTime(note.updated_at)}` : 'Saving'}</span>
+        <div className="ml-auto flex items-center gap-1">
+          {confirming ? (
+            <><Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep</Button><Button size="sm" variant="destructive" onClick={onDelete}>Delete note</Button></>
+          ) : <Button size="icon" variant="ghost" aria-label="Delete note" title="Delete note" onClick={() => setConfirming(true)}><Trash2 aria-hidden /></Button>}
         </div>
       </div>
-
-      {/* 2. Right Side: Note Editor */}
-      <div className="flex-1 flex flex-col bg-background/20">
-        {selectedNote ? (
-          <>
-            {/* Action Header */}
-            <div className="h-14 border-b border-border px-6 flex items-center justify-between bg-card/30">
-              <span className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
-                <Globe className="h-3.5 w-3.5 text-muted-foreground/60" /> {t('notesInternalLabel')}
-              </span>
-              <Button size="sm" onClick={handleSaveNote} disabled={saving} className="gap-1.5 h-8">
-                {saving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Save className="h-3.5 w-3.5" />
-                )}
-                <span>{t('notesSaveButton')}</span>
-              </Button>
-            </div>
-
-            {/* Editing canvas */}
-            <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-4">
-              <input
-                type="text"
-                value={editorTitle}
-                onChange={(e) => setEditorTitle(e.target.value)}
-                placeholder={t('notesTitlePlaceholder')}
-                className="w-full bg-transparent border-0 text-2xl font-display font-semibold tracking-tight focus:outline-none focus:ring-0 text-foreground placeholder:text-muted-foreground/40"
-              />
-              <RichTextEditor
-                key={selectedNote.id}
-                content={selectedNote.content ?? null}
-                placeholder={t('notesEditorPlaceholder')}
-                onChange={(value) => { editorValueRef.current = value; }}
-                className="min-h-[calc(100%-80px)]"
-              />
-            </div>
-          </>
-        ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-            <BookOpen className="h-10 w-10 text-muted-foreground/60 mb-3" />
-            <h3 className="font-bold text-foreground text-sm">{t('notesEmptyStateTitle')}</h3>
-            <p className="text-xs text-muted-foreground mt-2 max-w-xs leading-relaxed">
-              {t('notesEmptyStateDesc')}
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
+      <input
+        aria-label="Title" value={title} placeholder="Untitled" maxLength={200}
+        onChange={(e) => { setTitle(e.target.value); titleRef.current = e.target.value; changed(); }}
+        className="mb-3 mt-2 w-full bg-transparent text-2xl font-bold tracking-tight outline-none placeholder:text-muted-foreground focus-visible:outline-none sm:text-3xl"
+      />
+      <RichTextEditor content={note.content} placeholder="Start writing" onChange={(value) => { if (value.text === body.current.text && JSON.stringify(value.json) === JSON.stringify(body.current.json)) return; body.current = value; changed(); }} className="min-h-[50vh] flex-1 text-[15px]" />
+    </article>
   );
 }

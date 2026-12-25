@@ -15,6 +15,7 @@ import {
   Trash2, ShieldAlert, Loader2, LayoutGrid, UserCog,
 } from 'lucide-react';
 import { useT } from '@/lib/i18n/useT';
+import { WhatsAppPanel } from './WhatsAppPanel';
 
 interface Workspace {
   id: string;
@@ -240,6 +241,8 @@ export default function AdminPage() {
           </Button>
         </div>
 
+        <WhatsAppPanel />
+
         {/* Stats strip */}
         <div className="grid grid-cols-2 gap-3">
           {[
@@ -248,7 +251,7 @@ export default function AdminPage() {
           ].map((s) => (
             <div key={s.label} className="rounded-xl border border-border bg-card p-4 space-y-1">
               <p className="text-[11px] text-muted-foreground">{s.label}</p>
-              <p className={`text-2xl font-semibold ${s.color}`}>{loading ? '—' : s.value}</p>
+              <p className={`text-2xl font-semibold ${s.color}`}>{loading ? '-' : s.value}</p>
             </div>
           ))}
         </div>
@@ -322,8 +325,8 @@ export default function AdminPage() {
                         <p className="text-[11px] text-muted-foreground truncate">/{w.slug}</p>
                       </div>
                       <div className="hidden sm:block min-w-0 max-w-[180px]">
-                        <p className="text-xs text-foreground truncate">{w.owner?.full_name || '—'}</p>
-                        <p className="text-[11px] text-muted-foreground truncate">{w.owner?.email || '—'}</p>
+                        <p className="text-xs text-foreground truncate">{w.owner?.full_name || '-'}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{w.owner?.email || '-'}</p>
                       </div>
                       <span className="text-xs font-medium text-muted-foreground">
                         {w.member_count}
@@ -387,7 +390,7 @@ export default function AdminPage() {
                   {filteredUsers.map((u) => (
                     <div key={u.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 px-4 py-3.5 hover:bg-muted/20 transition-colors">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">{u.full_name || '—'}</p>
+                        <p className="text-sm font-semibold text-foreground truncate">{u.full_name || '-'}</p>
                         <p className="text-[11px] text-muted-foreground truncate">{u.email}</p>
                       </div>
                       <div className="hidden sm:flex min-w-0 max-w-[220px] flex-wrap gap-1">

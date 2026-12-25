@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Waw — Workspace for Modern Teams',
+    name: 'Waw: get everyday things done',
     short_name: 'Waw',
-    description: 'Projects, tasks, calendar, notes, and video meetings in one workspace for modern teams.',
+    description: 'Tasks, documents, reminders and an assistant in one free workspace.',
     start_url: '/',
     display: 'standalone',
     background_color: '#ffffff',

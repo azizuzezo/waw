@@ -2,76 +2,64 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { useWorkspaceStore } from '@/lib/stores/workspace-store';
-import { useUIStore } from '@/lib/stores/ui-store';
-import { cn } from '@/lib/utils';
-import { LayoutDashboard, FolderKanban, CheckSquare, CalendarDays, Plus } from 'lucide-react';
-import { useT } from '@/lib/i18n/useT';
+import { useState } from 'react';
+import { Menu } from 'lucide-react';
 import { LinkPendingIcon } from '@/components/layout/NavFeedback';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { cn } from '@/lib/utils';
+import { isCurrent, NAV, SETTINGS } from './nav';
 
-/**
- * Mobile-only bottom navigation with a centered floating action button.
- * Hidden on lg+ where the sidebar takes over.
- */
+const ALL = [...NAV.flatMap((g) => g.items), SETTINGS];
+const TABS = ['dashboard', 'tasks', 'ask', 'documents'].map((path) => ALL.find((i) => i.path === path)!);
+const MORE = ALL.filter((i) => !TABS.includes(i));
+
+const TAB = 'flex h-full w-full flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+/** Phone navigation: the four daily pages, and everything else under More. */
 export function BottomNav() {
-  const t = useT('appLayout');
   const pathname = usePathname();
-  const { currentWorkspace } = useWorkspaceStore();
-  const { setCommandPaletteOpen } = useUIStore();
-  const slug = currentWorkspace?.slug || 'dashboard';
-
-  const items = [
-    { label: t('bottomNavHome'), href: `/${slug}/dashboard`, icon: LayoutDashboard },
-    { label: t('bottomNavProjects'), href: `/${slug}/projects`, icon: FolderKanban },
-    { label: t('bottomNavTasks'), href: `/${slug}/tasks`, icon: CheckSquare },
-    { label: t('bottomNavCalendar'), href: `/${slug}/calendar`, icon: CalendarDays },
-  ];
+  const slug = useWorkspaceStore((s) => s.currentWorkspace?.slug) ?? '';
+  const [open, setOpen] = useState(false);
+  const inMore = MORE.some((i) => isCurrent(pathname, slug, i.path));
 
   return (
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
-      <div className="relative grid grid-cols-5 h-16 items-center px-1">
-        {items.slice(0, 2).map((item) => (
-          <NavTab key={item.href} {...item} active={isActive(pathname, item.href)} />
-        ))}
-
-        {/* Center FAB */}
-        <div className="flex items-center justify-center">
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            onClick={() => setCommandPaletteOpen(true)}
-            aria-label={t('bottomNavQuickAction')}
-            className="-mt-7 h-14 w-14 rounded-2xl gradient-brand text-white shadow-lg shadow-primary/30 flex items-center justify-center ring-4 ring-background"
-          >
-            <Plus className="h-6 w-6" />
-          </motion.button>
-        </div>
-
-        {items.slice(2).map((item) => (
-          <NavTab key={item.href} {...item} active={isActive(pathname, item.href)} />
-        ))}
-      </div>
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <ul className="grid h-16 grid-cols-5">
+        {TABS.map((item) => {
+          const active = isCurrent(pathname, slug, item.path);
+          return (
+            <li key={item.path}>
+              <Link href={`/${slug}/${item.path}`} aria-current={active ? 'page' : undefined} className={cn(TAB, active ? 'text-primary' : 'text-muted-foreground')}>
+                <LinkPendingIcon icon={item.icon} className="h-5 w-5" />
+                {item.label === 'Ask Waw' ? 'Ask' : item.label}
+              </Link>
+            </li>
+          );
+        })}
+        <li>
+          <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className={cn(TAB, inMore ? 'text-primary' : 'text-muted-foreground')}>
+            <Menu className="h-5 w-5" aria-hidden /> More
+          </button>
+        </li>
+      </ul>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="bottom" className="rounded-t-2xl pb-8">
+          <SheetTitle>More</SheetTitle>
+          <ul className="mt-3 grid grid-cols-2 gap-1">
+            {MORE.map((item) => (
+              <li key={item.path}>
+                <Link
+                  href={`/${slug}/${item.path}`} onClick={() => setOpen(false)}
+                  className="flex h-12 items-center gap-3 rounded-lg px-3 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <item.icon className="h-5 w-5 text-primary" aria-hidden /> {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </SheetContent>
+      </Sheet>
     </nav>
-  );
-}
-
-function isActive(pathname: string, href: string) {
-  return pathname.startsWith(href);
-}
-
-function NavTab({
-  label, href, icon: Icon, active,
-}: { label: string; href: string; icon: typeof Plus; active: boolean }) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        'flex flex-col items-center justify-center gap-0.5 h-full text-[10px] font-semibold transition-colors',
-        active ? 'text-primary' : 'text-muted-foreground'
-      )}
-    >
-      <LinkPendingIcon icon={Icon} className={cn('h-5 w-5', active && 'text-primary')} />
-      <span>{label}</span>
-    </Link>
   );
 }

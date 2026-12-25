@@ -3,7 +3,7 @@ import { auth } from '@/lib/auth/server';
 
 const requireSession = auth.middleware({ loginUrl: '/login' });
 
-const WORKSPACE_PAGE = /^\/[^/]+\/(dashboard|inbox|projects|tasks|calendar|meetings|notes|team|settings)(\/|$)/;
+const WORKSPACE_PAGE = /^\/[^/]+\/(dashboard|ask|tools|documents|reminders|projects|tasks|calendar|notes|team|settings)(\/|$)/;
 const SIGNED_OUT_PAGES = ['/', '/login'];
 // Google sends people back with this parameter; the middleware trades it for a session.
 const SESSION_VERIFIER = 'neon_auth_session_verifier';
@@ -33,5 +33,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except API routes, Next internals and static files.
-  matcher: ['/((?!api|_next/static|_next/image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)'],
+  matcher: ['/((?!api|engine|_next/static|_next/image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)'],
 };

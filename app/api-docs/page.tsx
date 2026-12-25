@@ -99,7 +99,7 @@ export default function ApiDocsPage() {
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-6xl gap-10 px-4 py-10 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-x-10 px-4 py-10 sm:px-6 lg:flex-row">
         {/* Sidebar nav — desktop only */}
         <nav className="hidden w-48 shrink-0 lg:block">
           <div className="sticky top-24 space-y-0.5">

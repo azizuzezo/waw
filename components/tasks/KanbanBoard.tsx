@@ -8,11 +8,10 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Clock, Flag, Plus, Check } from 'lucide-react';
 import { cn, getInitials } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
-import { FlowBar } from '@/components/tasks/FlowBar';
 import { dueInfo, dueLabel, DUE_TONE, priorityMeta, taskRef } from '@/lib/tasks/meta';
 import type { Task, TaskStatus, TaskStatusDef } from '@/types';
 import { useT } from '@/lib/i18n/useT';
@@ -29,8 +28,6 @@ interface KanbanBoardProps {
   focusColumn?: string | null;
 }
 
-const EASE = [0.22, 1, 0.36, 1] as [number, number, number, number];
-
 const dropAnimation: DropAnimation = {
   duration: 240,
   easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
@@ -46,7 +43,7 @@ function Avatarish({ name, url, title, tone }: { name?: string | null; url?: str
     <span
       title={title}
       className={cn(
-        'flex size-6 items-center justify-center rounded-full border-2 border-card text-[9px] font-semibold',
+        'flex size-6 items-center justify-center rounded-full border-2 border-card text-[11px] font-semibold',
         tone === 'primary' ? 'bg-primary/12 text-primary' : 'bg-muted text-muted-foreground',
       )}
     >
@@ -77,14 +74,14 @@ function TaskCard({ task, done, saving, onClick, onComplete, overlay }: {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); }
       }}
       className={cn(
-        'group relative cursor-pointer select-none rounded-2xl border border-border bg-card p-3.5 shadow-[0_1px_2px_rgb(15_23_42/0.04)] transition-[transform,box-shadow,border-color] duration-200',
-        'hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_10px_24px_-12px_rgb(15_23_42/0.28)]',
+        'group relative cursor-pointer select-none rounded-xl border border-border bg-card p-3.5 transition-colors',
+        'hover:border-primary/50',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-        overlay && 'rotate-[2deg] scale-[1.03] cursor-grabbing border-primary/40 shadow-[0_24px_48px_-16px_rgb(15_23_42/0.45)]',
+        overlay && 'cursor-grabbing border-primary shadow-lg',
       )}
     >
       <div className="flex items-center gap-2">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
           {task.task_number ? (
             <span className="shrink-0 font-mono font-semibold tabular-nums text-muted-foreground/80">{taskRef(task.task_number)}</span>
           ) : null}
@@ -94,7 +91,7 @@ function TaskCard({ task, done, saving, onClick, onComplete, overlay }: {
         {saving ? (
           <Spinner className="size-3.5 text-primary" label={t('savingMove')} />
         ) : prio ? (
-          <span className={cn('inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold', prio.text)}>
+          <span className={cn('inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold', prio.text)}>
             <Flag className="size-3 fill-current" />
             <span className={cn(prio.rank > 1 && 'sr-only')}>{t(prio.labelKey)}</span>
           </span>
@@ -120,18 +117,18 @@ function TaskCard({ task, done, saving, onClick, onComplete, overlay }: {
         )}
       </div>
 
-      <p className={cn('mt-2 line-clamp-3 text-[13.5px] font-semibold leading-snug text-foreground', done && 'text-muted-foreground line-through decoration-muted-foreground/50')}>
+      <p className={cn('mt-2 line-clamp-3 text-[15px] font-semibold leading-snug text-foreground', done && 'text-muted-foreground line-through decoration-muted-foreground/50')}>
         {task.title}
       </p>
 
       {(due || done || task.assignee || task.creator) && (
         <div className="mt-3 flex items-center justify-between gap-2">
           {done ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">
               <Check className="size-3" strokeWidth={3} /> {t('doneLabel')}
             </span>
           ) : due ? (
-            <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold', DUE_TONE[due.kind])}>
+            <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[13px] font-semibold', DUE_TONE[due.kind])}>
               <Clock className="size-3" /> {dueLabel(due, t, 'en-US')}
             </span>
           ) : <span />}
@@ -163,7 +160,7 @@ function SortableTaskCard({ task, done, saving, onClick, onComplete }: { task: T
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(isDragging && 'rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 [&>*]:invisible')}
+      className={cn(isDragging && 'rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 [&>*]:invisible')}
       {...dragAttributes}
       {...listeners}
     >
@@ -172,44 +169,29 @@ function SortableTaskCard({ task, done, saving, onClick, onComplete }: { task: T
   );
 }
 
-function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete, index }: {
-  col: TaskStatusDef; tasks: Task[]; saving: Set<string>; onTaskClick: (id: string) => void; onAdd?: (status: string) => void; onComplete?: (id: string) => void; index: number;
+function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete }: {
+  col: TaskStatusDef; tasks: Task[]; saving: Set<string>; onTaskClick: (id: string) => void; onAdd?: (status: string) => void; onComplete?: (id: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.key, data: { type: 'column', status: col.key } });
   const t = useT('tasks');
-  const reduce = useReducedMotion();
 
   return (
-    <motion.section
+    <section
       id={`kanban-col-${col.key}`}
       aria-label={`${col.name}, ${tasks.length}`}
-      initial={reduce ? false : { opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, delay: index * 0.05, ease: EASE }}
-      className="flex w-[min(300px,82vw)] shrink-0 snap-start flex-col rounded-3xl border border-border bg-muted/40 transition-[box-shadow,background-color] duration-200"
-      style={{
-        // Each column carries its own admin-chosen colour as a soft wash at
-        // the top: it identifies the column without a decorative stripe.
-        backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${col.color} 13%, transparent), transparent 120px)`,
-        boxShadow: isOver ? `0 0 0 2px ${col.color}` : undefined,
-      }}
+      className={cn('flex w-[min(290px,82vw)] shrink-0 snap-start flex-col rounded-2xl bg-muted', isOver && 'ring-2 ring-primary')}
     >
       <header className="flex items-center gap-2 px-4 pb-2 pt-4">
         <span className="size-2.5 shrink-0 rounded-[4px]" style={{ background: col.color }} />
-        <h3 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">{col.name}</h3>
-        <span
-          className="shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground"
-          style={{ background: `color-mix(in srgb, ${col.color} 18%, transparent)` }}
-        >
-          {tasks.length}
-        </span>
+        <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">{col.name}</h2>
+        <span className="flex-1 text-sm tabular-nums text-muted-foreground">{tasks.length}</span>
         {onAdd && (
           <button
             type="button"
             onClick={() => onAdd(col.key)}
             aria-label={t('addToColumn').replace('{column}', col.name)}
             title={t('addToColumn').replace('{column}', col.name)}
-            className="flex size-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Plus className="size-4" />
           </button>
@@ -219,7 +201,7 @@ function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete, index }: {
       <SortableContext items={tasks.map((task) => task.id)} strategy={verticalListSortingStrategy}>
         <div
           ref={setNodeRef}
-          className="kanban-col-scroll flex min-h-[160px] flex-1 flex-col gap-2.5 overflow-y-auto px-2.5 pb-3 pt-1 lg:max-h-[calc(100dvh-340px)]"
+          className="kanban-col-scroll flex min-h-[160px] flex-1 flex-col gap-2.5 overflow-y-auto px-2.5 pb-3 pt-1 lg:max-h-[calc(100dvh-270px)]"
         >
           {tasks.map((task) => (
             <SortableTaskCard
@@ -237,7 +219,7 @@ function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete, index }: {
               onClick={onAdd ? () => onAdd(col.key) : undefined}
               disabled={!onAdd}
               className={cn(
-                'flex h-32 shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-3 text-center text-xs text-muted-foreground transition-colors',
+                'flex h-20 shrink-0 items-center justify-center gap-2 rounded-xl border border-dashed px-3 text-center text-sm text-muted-foreground transition-colors',
                 isOver ? 'border-transparent' : 'border-border hover:border-primary/40 hover:text-foreground',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default',
               )}
@@ -248,7 +230,7 @@ function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete, index }: {
           )}
         </div>
       </SortableContext>
-    </motion.section>
+    </section>
   );
 }
 
@@ -380,8 +362,7 @@ export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusC
     });
   }
 
-  const scrollBy = (dir: -1 | 1) => scrollRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' });
-  const flow = columns.map((c) => ({ key: c.key, name: c.name, color: c.color, count: (byStatus[c.key] || []).length }));
+  const scrollBy = (dir: number) => scrollRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' });
   const activeDone = activeTask ? columns.find((c) => c.key === activeTask.status)?.is_done : false;
 
   return (
@@ -393,31 +374,19 @@ export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusC
       onDragEnd={handleDragEnd}
       onDragCancel={() => { setActiveTask(null); setItems(tasks); }}
     >
-      <div className="space-y-4">
-        <div className="flex flex-col gap-3 rounded-3xl border border-border bg-card px-4 py-3.5 sm:flex-row sm:items-center sm:gap-6 sm:px-5">
-          <p className="shrink-0 text-xs font-semibold text-foreground">{t('flowTitle')}</p>
-          <FlowBar segments={flow} onSelect={scrollToColumn} className="min-w-0 flex-1 [&_ul]:mt-2" />
-          <div className="hidden shrink-0 gap-1.5 sm:flex">
-            <button
-              type="button"
-              onClick={() => scrollBy(-1)}
-              disabled={!canScroll.left}
-              aria-label={t('scrollLeft')}
-              className="flex size-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollBy(1)}
-              disabled={!canScroll.right}
-              aria-label={t('scrollRight')}
-              className="flex size-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35"
-            >
-              <ChevronRight className="size-4" />
-            </button>
+      <div className="space-y-2">
+        {(canScroll.left || canScroll.right) && (
+          <div className="hidden justify-end gap-1 sm:flex">
+            {([[-1, canScroll.left, t('scrollLeft'), ChevronLeft], [1, canScroll.right, t('scrollRight'), ChevronRight]] as const).map(([dir, can, label, Icon]) => (
+              <button
+                key={dir} type="button" onClick={() => scrollBy(dir)} disabled={!can} aria-label={label} title={label}
+                className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35"
+              >
+                <Icon className="size-4" aria-hidden />
+              </button>
+            ))}
           </div>
-        </div>
+        )}
 
         <div
           ref={scrollRef}
@@ -426,11 +395,10 @@ export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusC
             canScroll.left && canScroll.right ? 'board-fade-both' : canScroll.right ? 'board-fade-right' : canScroll.left ? 'board-fade-left' : '',
           )}
         >
-          {columns.map((col, i) => (
+          {columns.map((col) => (
             <Column
               key={col.key}
               col={col}
-              index={i}
               tasks={byStatus[col.key] || []}
               saving={saving}
               onTaskClick={onTaskClick}
@@ -449,33 +417,14 @@ export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusC
 
 /** Board-shaped placeholder: columns and cards in the same rhythm as the real board. */
 export function KanbanSkeleton() {
-  const t = useT('tasks');
   return (
-    <div className="space-y-4" aria-busy="true">
-      <div className="flex items-center gap-3 rounded-3xl border border-border bg-card px-5 py-4 text-xs font-semibold text-primary">
-        <Spinner className="size-4" label={t('boardLoading')} />
-        <span aria-hidden="true">{t('boardLoading')}</span>
-        <span className="ml-2 h-2.5 flex-1 animate-pulse rounded-full bg-muted" />
-      </div>
-      <div className="flex gap-4 overflow-hidden">
-        {[3, 2, 4, 1].map((n, i) => (
-          <div key={i} className="w-[min(300px,82vw)] shrink-0 space-y-2.5 rounded-3xl border border-border bg-muted/40 p-3" style={{ animationDelay: `${i * 80}ms` }}>
-            <div className="flex items-center gap-2 px-1.5 py-1.5">
-              <span className="size-2.5 animate-pulse rounded-[4px] bg-muted-foreground/30" />
-              <span className="h-3 w-20 animate-pulse rounded-full bg-muted-foreground/20" />
-            </div>
-            {Array.from({ length: n }).map((_, j) => (
-              <div key={j} className="space-y-2.5 rounded-2xl border border-border bg-card p-3.5">
-                <span className="block h-2.5 w-24 animate-pulse rounded-full bg-muted" />
-                <span className="block h-3.5 w-11/12 animate-pulse rounded-full bg-muted" />
-                <span className="block h-3.5 w-2/3 animate-pulse rounded-full bg-muted" />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+    <div className="flex gap-4 overflow-hidden" role="status" aria-label="Loading tasks">
+      {[3, 2, 4, 1].map((cards, i) => (
+        <div key={i} className="w-[min(290px,82vw)] shrink-0 space-y-2.5 rounded-2xl bg-muted p-2.5">
+          <Skeleton className="ml-1.5 mt-2 h-4 w-24 bg-border" />
+          {Array.from({ length: cards }, (_, j) => <Skeleton key={j} className="h-24 rounded-xl bg-border" />)}
+        </div>
+      ))}
     </div>
   );
 }
-
-export default KanbanBoard;

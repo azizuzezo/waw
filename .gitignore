@@ -50,3 +50,7 @@ next-env.d.ts
 .open-next
 .wrangler
 .dev.vars*
+
+# WhatsApp engine
+/wa-engine/waw-engine
+/wa-engine/data

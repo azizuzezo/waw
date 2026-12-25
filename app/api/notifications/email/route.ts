@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+import { sql } from '@/lib/db/admin';
 import { createClient } from '@/lib/db/server';
-import { sendMentionEmail, sendTaskActivityEmail, resend } from '@/lib/email/resend';
+import { APP_URL, emailConfigured, sendEmail } from '@/lib/email';
 import { taskPath, taskRef } from '@/lib/tasks/meta';
 
 /**
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await db.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  if (!resend) return NextResponse.json({ sent: 0, skipped: true });
+  if (!emailConfigured()) return NextResponse.json({ sent: 0, skipped: true });
 
   let body: Payload;
   try {
@@ -78,8 +79,7 @@ export async function POST(request: Request) {
     .maybeSingle();
   if (!taskRow) return NextResponse.json({ sent: 0 });
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
-  const link = `${appUrl}${taskPath(workspace?.slug || workspaceId, taskRow.task_number)}`;
+  const link = `${APP_URL}${taskPath(workspace?.slug || workspaceId, taskRow.task_number)}`;
   // "#12 Task title", so the number shows up in the subject and body.
   const ref = taskRef(taskRow.task_number);
   const labelledTitle = ref ? `${ref} ${taskTitle}` : taskTitle;
@@ -93,41 +93,33 @@ export async function POST(request: Request) {
     .in('user_id', recipientIds);
   const allowedIds = new Set(((memberRows ?? []) as Array<{ user_id: string }>).map((m) => m.user_id));
   const allowedRecipients = recipientIds.filter((id) => allowedIds.has(id));
-  if (allowedRecipients.length === 0) return NextResponse.json({ sent: 0 });
+  const optedOut = await sql`SELECT user_id FROM notification_settings WHERE NOT email_enabled AND user_id = ANY(${allowedRecipients}::uuid[])`;
+  const recipients = allowedRecipients.filter((id) => !optedOut.some((o) => o.user_id === id));
+  if (recipients.length === 0) return NextResponse.json({ sent: 0 });
 
   const { data: profiles } = await db
     .from('profiles')
     .select('id, email')
-    .in('id', allowedRecipients);
+    .in('id', recipients);
 
   const detail = typeof body.detail === 'string' ? body.detail.slice(0, 500) : undefined;
-  const finalKind = kind as Kind;
+  const [subject, text] = {
+    mention: [
+      `${actorName} mentioned you in ${labelledTitle}`,
+      `You were mentioned in ${body.location === 'comment' ? 'a comment' : 'the task description'}.`,
+    ],
+    comment: [`${actorName} replied on ${labelledTitle}`, detail || 'Open the task to read the reply.'],
+    status: [`${actorName} moved ${labelledTitle}`, detail ? `It is now in ${detail}.` : 'Its status changed.'],
+  }[kind as Kind];
   const results = await Promise.allSettled(
     ((profiles ?? []) as Array<{ id: string; email: string }>)
       .filter((p) => p.email)
-      .map((p) =>
-        kind === 'mention'
-          ? sendMentionEmail({
-              to: p.email,
-              actorName,
-              taskTitle: labelledTitle,
-              location: body.location === 'comment' ? 'comment' : 'task description',
-              link,
-            })
-          : sendTaskActivityEmail({
-              to: p.email,
-              actorName,
-              taskTitle: labelledTitle,
-              kind: finalKind,
-              detail,
-              link,
-            })
-      )
+      .map((p) => sendEmail({ to: p.email, subject, body: text, action: { label: 'Open task', url: link } })),
   );
 
   const sent = results.filter((r) => r.status === 'fulfilled').length;
   const failures = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
-  if (failures.length) console.error('[notifications/email] Resend errors:', failures.map((r) => r.reason));
+  if (failures.length) console.error('[notifications/email] failed:', failures.map((r) => r.reason));
 
   return NextResponse.json({ sent, failed: failures.length });
 }

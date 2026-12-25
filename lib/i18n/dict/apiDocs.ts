@@ -9,9 +9,9 @@ export const apiDocsDict = {
     navTasks: 'Tasks',
 
     title: 'Waw API Documentation',
-    introBody: "Waw's REST API lets your workspace connect to external tools — automations like Zapier, custom scripts, or internal integrations — to read and manage projects and tasks programmatically.",
+    introBody: "Waw's REST API lets your workspace connect to external tools: automations like Zapier, custom scripts, or internal integrations, to read and manage projects and tasks programmatically.",
     introBaseUrl: 'All requests use the following base URL:',
-    introFairUseNote: "There's no strictly enforced rate limit on this API yet. Please use it reasonably — we may add limits in the future if needed.",
+    introFairUseNote: "There's no strictly enforced rate limit on this API yet. Please use it reasonably, since we may add limits in the future if needed.",
 
     authBody: 'Include your API key on every request via the Authorization header, in Bearer format.',
     authWhereToGetKey: 'Create and manage API keys from your workspace Settings, in the "API Keys" card.',

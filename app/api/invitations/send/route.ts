@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/db/server';
-import { sendWorkspaceInvitation, resend } from '@/lib/email/resend';
+import { APP_URL, emailConfigured, sendEmail } from '@/lib/email';
 
 interface InvitePayload {
   token?: string;
@@ -19,7 +19,7 @@ interface MemberRow {
 }
 
 /**
- * Sends workspace-invitation emails via Resend.
+ * Sends workspace-invitation emails.
  *
  * Only trusts invitation tokens: email, workspace name, and inviter name are
  * always read back from the database, never from the request body, and RLS
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  if (!resend) {
+  if (!emailConfigured()) {
     return NextResponse.json({ error: 'Email not configured', sent: 0 }, { status: 200 });
   }
 
@@ -90,11 +90,11 @@ export async function POST(request: Request) {
 
   const results = await Promise.allSettled(
     sendable.map((row) =>
-      sendWorkspaceInvitation({
+      sendEmail({
         to: row.email,
-        token: row.token,
-        workspaceName: row.workspace?.name || 'Waw',
-        inviterName,
+        subject: `${inviterName} invited you to ${row.workspace?.name || 'a workspace'} on Waw`,
+        body: 'Accept the invitation to see the team\'s tasks, calendar and notes.\n\nSign in with the Google account for this email address.',
+        action: { label: 'Accept invitation', url: `${APP_URL}/invite/${row.token}` },
       })
     )
   );
@@ -103,7 +103,7 @@ export async function POST(request: Request) {
   const failures = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
 
   if (failures.length > 0) {
-    console.error('[invitations/send] Resend errors:', failures.map((r) => r.reason));
+    console.error('[invitations/send] failed:', failures.map((r) => r.reason));
   }
 
   return NextResponse.json({ sent, failed: failures.length });

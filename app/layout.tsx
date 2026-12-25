@@ -1,18 +1,21 @@
 import type { Metadata, Viewport } from 'next';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { Providers } from './providers';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { SITE_URL, SITE_NAME } from '@/lib/seo';
 import './globals.css';
 
+// Open shapes and a tall x-height keep it readable at the small sizes lists need.
+const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-jakarta', display: 'swap' });
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Waw — Workspace for Modern Teams',
+    default: 'Waw: the thing you keep putting off, done today',
     template: '%s | Waw',
   },
   description:
-    'Waw helps teams organize projects, tasks, notes, and collaboration in one workspace. Free for everyone.',
-  keywords: ['Waw', 'workspace', 'project management', 'task management', 'team collaboration', 'kanban', 'team notes', 'workspace app'],
+    'Say what needs doing. Waw writes the task, finds deadlines in your paperwork and reminds you on WhatsApp or by email. Free.',
   authors: [{ name: 'Waw', url: SITE_URL }],
   creator: 'Waw',
   alternates: { canonical: '/' },
@@ -25,15 +28,15 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: SITE_URL,
-    title: 'Waw — Workspace for Modern Teams',
-    description: 'Manage projects, tasks, notes, and your team in one easy-to-use workspace.',
+    title: 'Waw: the thing you keep putting off, done today',
+    description: 'Say what needs doing. Waw writes the task, finds deadlines in your paperwork and reminds you on WhatsApp or by email. Free.',
     siteName: 'Waw',
     // Image comes from app/opengraph-image.tsx (dynamic, 1200×630, branded).
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Waw — Workspace for Modern Teams',
-    description: 'Manage projects, tasks, notes, and your team in one easy-to-use workspace.',
+    title: 'Waw: the thing you keep putting off, done today',
+    description: 'Say what needs doing. Waw writes the task, finds deadlines in your paperwork and reminds you on WhatsApp or by email. Free.',
     // Falls back to app/opengraph-image.tsx.
   },
   robots: { index: true, follow: true },
@@ -50,7 +53,7 @@ const organizationJsonLd = {
   name: SITE_NAME,
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
-  description: 'Waw is a collaboration workspace for teams and small businesses — projects, tasks, calendar, notes, and video meetings in one place.',
+  description: 'A free helper for everyday tasks, paperwork and reminders.',
 };
 
 const websiteJsonLd = {
@@ -63,12 +66,11 @@ const websiteJsonLd = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f0f14' },
+    { media: '(prefers-color-scheme: light)', color: '#EDF2F9' },
+    { media: '(prefers-color-scheme: dark)', color: '#0A101C' },
   ],
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({
@@ -77,7 +79,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="en" className={jakarta.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <JsonLd data={organizationJsonLd} />
         <JsonLd data={websiteJsonLd} />

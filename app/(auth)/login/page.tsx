@@ -3,9 +3,8 @@
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/lib/i18n/useT';
 
 export default function LoginPage() {
@@ -53,34 +52,25 @@ function Login() {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="space-y-6"
-    >
-      <div className="space-y-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">{t('loginHeading')}</h1>
-        <p className="text-sm leading-6 text-neutral-500">{t('loginSubheading')}</p>
-      </div>
-
+    <div>
+      <h1 className="text-3xl font-bold leading-tight">{t('loginHeading')}</h1>
+      <p className="mt-2 text-[15px] text-muted-foreground">{t('loginSubheading')}</p>
       <button
         type="button"
         onClick={signIn}
         disabled={loading}
-        className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-neutral-300 bg-white text-sm font-semibold text-neutral-800 shadow-sm transition-colors hover:border-neutral-400 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#106CD8] focus-visible:ring-offset-2 disabled:opacity-60"
+        className="mt-7 flex h-12 w-full items-center justify-center gap-3 rounded-lg border-2 border-input bg-background text-base font-semibold transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60"
       >
-        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleMark />}
+        {loading ? <Spinner /> : <GoogleMark />}
         {loading ? t('loginSubmittingLabel') : t('loginSubmitLabel')}
       </button>
-
-      <p className="text-center text-xs leading-5 text-neutral-500">
+      <p className="mt-5 text-sm text-muted-foreground">
         {t('termsAgreementPrefix')}{' '}
-        <Link href="/terms-of-service" className="underline underline-offset-2 hover:text-neutral-800">{t('termsOfServiceLink')}</Link>
+        <Link href="/terms-of-service" className="underline underline-offset-2 hover:text-foreground">{t('termsOfServiceLink')}</Link>
         {' '}{t('andConnector')}{' '}
-        <Link href="/privacy-policy" className="underline underline-offset-2 hover:text-neutral-800">{t('privacyPolicyLink')}</Link>.
+        <Link href="/privacy-policy" className="underline underline-offset-2 hover:text-foreground">{t('privacyPolicyLink')}</Link>.
       </p>
-    </motion.div>
+    </div>
   );
 }
 

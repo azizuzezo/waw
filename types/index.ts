@@ -20,7 +20,8 @@ export type NotificationType =
   | 'project_invite'
   | 'workspace_invite'
   | 'mention'
-  | 'task_collaborator';
+  | 'task_collaborator'
+  | 'reminder';
 
 // =============================================================================
 // Database row types (see db/schema.sql)
@@ -44,8 +45,6 @@ export interface Workspace {
   logo_url: string | null;
   owner_id: string;
   default_assignee_id: string | null;
-  whatsapp_notifications_enabled?: boolean;
-  whatsapp_group_jid?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -236,38 +235,6 @@ export interface Notification {
   actor?: Profile;
 }
 
-export type MeetingStatus = 'scheduled' | 'live' | 'ended';
-
-export interface Meeting {
-  id: string;
-  workspace_id: string;
-  project_id: string | null;
-  title: string;
-  description: string | null;
-  room_name: string;
-  status: MeetingStatus;
-  scheduled_at: string | null;
-  started_at: string | null;
-  ended_at: string | null;
-  created_by: string | null;
-  created_at: string;
-  // joined fields
-  creator?: Profile;
-  participants?: MeetingParticipant[];
-  participant_count?: number;
-}
-
-export interface MeetingParticipant {
-  id: string;
-  meeting_id: string;
-  user_id: string;
-  role: 'host' | 'participant';
-  invited: boolean;
-  joined_at: string | null;
-  left_at: string | null;
-  profile?: Profile;
-}
-
 export type EventRecurrence = 'none' | 'daily' | 'weekly' | 'monthly';
 
 export interface CalendarEvent {
@@ -282,8 +249,6 @@ export interface CalendarEvent {
   all_day: boolean;
   recurrence: EventRecurrence;
   recurrence_until: string | null;
-  reminder_minutes: number | null;
-  meeting_id: string | null;
   google_event_id: string | null;
   synced_at: string | null;
   created_by: string | null;
@@ -291,7 +256,6 @@ export interface CalendarEvent {
   updated_at: string;
   // joined
   attendees?: EventAttendee[];
-  meeting?: Meeting;
 }
 
 export interface EventAttendee {
@@ -300,38 +264,6 @@ export interface EventAttendee {
   user_id: string;
   status: 'invited' | 'accepted' | 'declined';
   profile?: Profile;
-}
-
-// =============================================================================
-// UI / App types
-// =============================================================================
-
-export interface KanbanColumn {
-  id: TaskStatus;
-  title: string;
-  tasks: Task[];
-}
-
-export interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  badge?: number;
-  isActive?: boolean;
-}
-
-export interface BreadcrumbItem {
-  label: string;
-  href?: string;
-}
-
-export type ViewMode = 'kanban' | 'list' | 'calendar' | 'timeline';
-
-export interface PaginatedResponse<T> {
-  data: T[];
-  count: number;
-  page: number;
-  pageSize: number;
 }
 
 export interface ApiKey {

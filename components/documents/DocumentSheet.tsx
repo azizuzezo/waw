@@ -1,0 +1,203 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { AlarmClock, Check, Download, ExternalLink, ListChecks, NotebookPen, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { ReminderDialog, type ReminderDraft } from '@/components/reminders/ReminderDialog';
+import { CopyButton } from '@/components/tools/ToolOutput';
+import { Button } from '@/components/ui/button';
+import { selectClass } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { RichLines } from '@/components/ui/rich-lines';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { Switch } from '@/components/ui/switch';
+import { api, errorText, today } from '@/lib/client/api';
+import { daysUntil, money, whenInText, whenText } from '@/lib/client/dates';
+import { download, saveNote, toCsv } from '@/lib/client/save';
+import { createClient } from '@/lib/db/client';
+import { DOCUMENT_CATEGORIES, SPEND_CATEGORIES, type DocumentCategory, type DocumentDate, type DocumentRow } from '@/lib/documents/types';
+import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+
+/** 09:00 some days before the date, or in an hour if that has passed. */
+function remindAt(d: DocumentDate) {
+  const at = new Date(`${d.date}T09:00:00`);
+  at.setDate(at.getDate() - d.remind_days_before);
+  return (at.getTime() > Date.now() ? at : new Date(Date.now() + 36e5)).toISOString();
+}
+
+export function DocumentSheet({ doc, onClose, onChange, onDeleted }: {
+  doc: DocumentRow | null; onClose: () => void; onChange: (doc: DocumentRow) => void; onDeleted: (id: string) => void;
+}) {
+  return (
+    <Sheet open={!!doc} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent className="w-full overflow-y-auto p-0 sm:max-w-xl">
+        {doc && <Body key={doc.id} doc={doc} onChange={onChange} onDeleted={onDeleted} />}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: DocumentRow) => void; onDeleted: (id: string) => void }) {
+  const db = createClient();
+  const { currentWorkspace, currentUser } = useWorkspaceStore();
+  const mine = doc.created_by === currentUser?.id;
+  const [text, setText] = useState<string | null>(null);
+  const [reminded, setReminded] = useState<string[]>([]);
+  const [draft, setDraft] = useState<ReminderDraft | null>(null);
+  const [question, setQuestion] = useState('');
+  const [answers, setAnswers] = useState<{ question: string; answer: string }[]>([]);
+  const [asking, setAsking] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const base = `/${currentWorkspace?.slug}`;
+
+  useEffect(() => {
+    db.from('documents').select('body').eq('id', doc.id).maybeSingle().then(({ data }) => setText(data?.body ?? ''));
+    db.from('reminders').select('title').eq('document_id', doc.id).eq('status', 'scheduled')
+      .then(({ data }) => setReminded((data ?? []).map((r) => r.title)));
+  }, [db, doc.id, draft]);
+
+  const save = async (patch: Partial<DocumentRow>) => {
+    onChange({ ...doc, ...patch });
+    const { error } = await db.from('documents').update(patch).eq('id', doc.id);
+    if (error) { onChange(doc); toast.error('That change could not be saved.'); }
+  };
+  const ask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = question.trim();
+    if (!q || asking) return;
+    setAsking(true);
+    try {
+      const { answer } = await api<{ answer: string }>(`/api/documents/${doc.id}/ask`, { question: q });
+      setAnswers((prev) => [...prev, { question: q, answer }]);
+      setQuestion('');
+    } catch (error) {
+      toast.error(errorText(error));
+    } finally {
+      setAsking(false);
+    }
+  };
+  const remove = async () => {
+    try {
+      await api(`/api/documents/${doc.id}/file`, undefined, 'DELETE');
+      onDeleted(doc.id);
+    } catch (error) {
+      toast.error(errorText(error));
+    }
+  };
+
+  const reminderTitle = (d: DocumentDate) => `${doc.title}: ${d.label}`.slice(0, 200);
+  const upcoming = doc.dates.filter((d) => daysUntil(d.date) >= 0);
+
+  return (
+    <div className="space-y-8 px-5 pb-10 pt-6 sm:px-7">
+      <header className="pr-12">
+        <p className="text-sm text-muted-foreground">{DOCUMENT_CATEGORIES[doc.category].name}, added {whenInText(doc.created_at, false)}</p>
+        <SheetTitle className="mt-0.5 break-words text-xl font-bold leading-snug">{doc.title}</SheetTitle>
+        {doc.amount && <p className="mt-1.5 text-2xl font-bold tabular-nums tracking-tight">{money(Number(doc.amount), doc.currency)}</p>}
+        <SheetDescription className="mt-2.5 text-[15px] leading-relaxed text-foreground">{doc.summary}</SheetDescription>
+        {doc.category === 'bill' && mine && (doc.spent_on
+          ? <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><Check className="h-4 w-4 text-primary" aria-hidden /> Paid {whenInText(doc.spent_on, false)} <button type="button" onClick={() => save({ spent_on: null })} className="font-semibold text-muted-foreground hover:underline">Undo</button></p>
+          : <Button className="mt-4" variant="outline" onClick={() => save({ spent_on: today() })}><Check aria-hidden /> Mark as paid</Button>)}
+      </header>
+
+      {upcoming.length > 0 && (
+        <section>
+          <h3 className="text-sm font-semibold">Dates to remember</h3>
+          <ul className="mt-2 divide-y border-y">
+            {upcoming.map((d, i) => {
+              const days = daysUntil(d.date);
+              return (
+                <li key={i} className="flex items-center justify-between gap-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-medium">{days <= 3 ? <span className="marker">{d.label}</span> : d.label}</p>
+                    <p className="text-[13px] text-muted-foreground">{whenText(d.date, false)}{days > 1 && `, in ${days} days`}</p>
+                  </div>
+                  {reminded.includes(reminderTitle(d)) ? <span className="flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground"><AlarmClock className="h-4 w-4" aria-hidden /> Reminder set</span> : (
+                    <Button size="sm" variant="outline" className="h-9" onClick={() => setDraft({ title: reminderTitle(d), at: remindAt(d), documentId: doc.id })}><AlarmClock aria-hidden /> Remind me</Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {doc.facts.length > 0 && (
+        <section>
+          <h3 className="text-sm font-semibold">Details</h3>
+          <dl className="mt-2 grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-5 gap-y-2 text-[15px]">
+            {doc.facts.map((f, i) => <div key={i} className="contents"><dt className="text-muted-foreground">{f.label}</dt><dd className="select-all break-words font-medium">{f.value}</dd></div>)}
+          </dl>
+        </section>
+      )}
+
+      <section>
+        <h3 className="text-sm font-semibold">Ask about this document</h3>
+        {answers.map((a, i) => <div key={i} className="mt-3 rounded-xl bg-muted p-4"><p className="text-sm font-semibold">{a.question}</p><RichLines text={a.answer} className="mt-1.5" /></div>)}
+        <form onSubmit={ask} className="mt-2.5 flex gap-2">
+          <Input aria-label="Question" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={1000} placeholder={doc.category === 'contract' ? 'Can I end this early?' : 'What do I have to do with this?'} />
+          <Button type="submit" loading={asking} disabled={!question.trim()}>Ask</Button>
+        </form>
+      </section>
+
+      <section>
+        <h3 className="text-sm font-semibold">Use it</h3>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="outline" className="h-9"><Link href={`${base}/tools/message?document=${doc.id}`}><ListChecks aria-hidden /> Turn into tasks</Link></Button>
+          <Button size="sm" variant="outline" className="h-9" disabled={!text} onClick={async () => {
+            try {
+              await saveNote({ workspaceId: currentWorkspace!.id, userId: currentUser!.id }, doc.title, text!);
+              toast.success('Saved to your notes');
+            } catch { toast.error('The note could not be saved.'); }
+          }}><NotebookPen aria-hidden /> Save as note</Button>
+          {doc.tables.map((rows, i) => (
+            <Button key={i} size="sm" variant="outline" className="h-9" onClick={() => download(`${doc.title}${doc.tables.length > 1 ? ` ${i + 1}` : ''}.csv`, toCsv(rows), 'text/csv')}>
+              <Download aria-hidden /> Table {doc.tables.length > 1 && `${i + 1} `}to CSV
+            </Button>
+          ))}
+          <Button asChild size="sm" variant="outline" className="h-9"><a href={`/api/documents/${doc.id}/file`} target="_blank" rel="noreferrer"><ExternalLink aria-hidden /> Original file</a></Button>
+        </div>
+      </section>
+
+      {text && (
+        <details className="group">
+          <summary className="w-fit rounded text-sm font-semibold">Text on the document</summary>
+          <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-muted p-4 font-sans text-sm leading-relaxed">{text}</pre>
+          <div className="mt-2"><CopyButton text={text} label="Copy text" /></div>
+        </details>
+      )}
+
+      {mine && (
+        <section className="space-y-4 border-t pt-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="space-y-1.5 text-sm font-semibold">Kind
+              <select value={doc.category} onChange={(e) => save({ category: e.target.value as DocumentCategory })} className={`${selectClass} font-normal`}>
+                {Object.entries(DOCUMENT_CATEGORIES).map(([key, c]) => <option key={key} value={key}>{c.name}</option>)}
+              </select>
+            </label>
+            {doc.amount && (
+              <label className="space-y-1.5 text-sm font-semibold">Spending group
+                <select value={doc.spend_category ?? 'other'} onChange={(e) => save({ spend_category: e.target.value as DocumentRow['spend_category'] })} className={`${selectClass} font-normal`}>
+                  {Object.entries(SPEND_CATEGORIES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <label htmlFor="share" className="text-sm"><span className="font-semibold">Share with {currentWorkspace?.name}</span><span className="block text-muted-foreground">{doc.shared ? 'Everyone in this workspace can open it.' : 'Only you can see it.'}</span></label>
+            <Switch id="share" checked={doc.shared} onCheckedChange={(shared) => save({ shared })} />
+          </div>
+          {confirming ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="mr-auto font-semibold">Delete the document and its reminders?</span>
+              <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep it</Button>
+              <Button size="sm" variant="destructive" onClick={remove}>Delete</Button>
+            </div>
+          ) : <Button size="sm" variant="ghost" className="-ml-3 text-destructive hover:text-destructive" onClick={() => setConfirming(true)}><Trash2 aria-hidden /> Delete document</Button>}
+        </section>
+      )}
+      <ReminderDialog draft={draft} onClose={() => setDraft(null)} />
+    </div>
+  );
+}

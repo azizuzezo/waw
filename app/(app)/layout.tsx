@@ -6,13 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { Sidebar } from '@/components/layout/Sidebar';
-import { Header } from '@/components/layout/Header';
+import { MobileBar } from '@/components/layout/MobileBar';
 import { CommandPalette } from '@/components/layout/CommandPalette';
 import { TaskDetailSheet } from '@/components/tasks/TaskDetailSheet';
 import { PageTransition } from '@/components/layout/PageTransition';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { RouteProgress } from '@/components/layout/NavFeedback';
-import { TourProvider } from '@/components/tour/TourProvider';
 import { createClient } from '@/lib/db/client';
 import { Loader2 } from 'lucide-react';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
@@ -135,7 +134,7 @@ export default function AppLayout({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground gap-4">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-canvas text-foreground gap-4">
         <Image src="/logo.png" alt={t('layoutLogoAlt')} width={48} height={48} className="rounded-xl animate-pulse" />
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin text-primary" />
@@ -146,31 +145,19 @@ export default function AppLayout({
   }
 
   return (
-    <TourProvider>
-    <div className="flex h-screen overflow-hidden bg-background">
-      {/* Page-change progress bar */}
+    <div className="flex h-dvh overflow-hidden bg-canvas">
       <RouteProgress />
-
-      {/* Sidebar navigation */}
       <Sidebar />
-
-      {/* Main workspace panels */}
-      <div className="flex flex-col flex-1 overflow-hidden min-w-0">
-        <Header />
-        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 pb-24 lg:pb-6 bg-background/50 relative">
-          <PageTransition>{children}</PageTransition>
+      <div className="flex min-w-0 flex-1 flex-col lg:p-2 lg:pl-0">
+        <MobileBar />
+        {/* The page is one sheet of paper on the canvas. */}
+        <main className="relative flex-1 overflow-y-auto rounded-t-2xl bg-background px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:rounded-2xl lg:border lg:px-10 lg:pb-10 lg:pt-8">
+          <div className="mx-auto h-full max-w-6xl"><PageTransition>{children}</PageTransition></div>
         </main>
       </div>
-
-      {/* Mobile bottom navigation */}
       <BottomNav />
-
-      {/* Command palette */}
       <CommandPalette />
-
-      {/* Task detail sheet */}
       <TaskDetailSheet />
     </div>
-    </TourProvider>
   );
 }
