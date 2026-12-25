@@ -62,8 +62,8 @@ export function AccountMenu({ children, side }: { children: React.ReactNode; sid
   );
 }
 
-// Fourteen circles have to fit a laptop screen, so they follow its height. The glass, its hover and its focus outline are in globals.css.
-const CIRCLE = 'glass-btn flex h-[clamp(2.1rem,5.1vh,2.875rem)] w-[clamp(2.1rem,5.1vh,2.875rem)] shrink-0 items-center justify-center rounded-full [&_svg]:h-[18px] [&_svg]:w-[18px]';
+// Fifteen circles have to fit a laptop screen, so they follow its height. The glass, its hover and its focus outline are in globals.css.
+const CIRCLE = 'glass-btn flex h-[clamp(2rem,4.75vh,2.875rem)] w-[clamp(2rem,4.75vh,2.875rem)] shrink-0 items-center justify-center rounded-full [&_svg]:h-[18px] [&_svg]:w-[18px]';
 
 /** The name of an icon, shown beside it on hover and keyboard focus. */
 function Tip({ label, children }: { label: string; children: React.ReactNode }) {
@@ -86,7 +86,7 @@ export function Rail() {
     <header className="relative z-20 hidden w-[6.25rem] shrink-0 flex-col items-center py-[2.6vh] lg:flex">
       <WorkspaceSwitcher compact />
       <nav aria-label="Main" className="mt-[1.8vh]">
-        <ul className="space-y-[0.9vh]">
+        <ul className="space-y-[0.8vh]">
           {[...NAV, ...MORE].map((item) => {
             const active = isCurrent(pathname, slug, item.path);
             return (
@@ -99,7 +99,7 @@ export function Rail() {
           })}
         </ul>
       </nav>
-      <div className="mt-auto space-y-[0.9vh]">
+      <div className="mt-auto space-y-[0.8vh]">
         <Tip label="Search, Ctrl K"><button type="button" aria-label="Search (Ctrl K)" onClick={() => setCommandPaletteOpen(true)} className={CIRCLE}><Search aria-hidden /></button></Tip>
         <Tip label="Notifications"><NotificationsMenu side="right" className={CIRCLE} /></Tip>
         <Tip label="Light or dark"><ThemeToggle className={CIRCLE} /></Tip>

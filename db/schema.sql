@@ -79,6 +79,8 @@ CREATE TABLE user_preferences (
   push_notifications boolean DEFAULT true,
   default_view text DEFAULT 'kanban',
   onboarding_completed boolean DEFAULT false,
+  -- The day a spending month begins, for people paid on the 25th.
+  month_starts_on smallint NOT NULL DEFAULT 1 CHECK (month_starts_on BETWEEN 1 AND 28),
   updated_at timestamptz DEFAULT now()
 );
 
@@ -334,6 +336,40 @@ CREATE TABLE documents (
 CREATE INDEX ON documents (workspace_id, created_at DESC);
 CREATE INDEX ON documents (created_by);
 
+-- Habits are personal, like reminders. Stopping one archives it.
+CREATE TABLE habits (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  small text, -- the version that takes five minutes
+  per_week smallint NOT NULL DEFAULT 7 CHECK (per_week BETWEEN 1 AND 7),
+  started_on date NOT NULL DEFAULT current_date,
+  archived_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ON habits (user_id, workspace_id);
+
+CREATE TABLE habit_checks (
+  habit_id uuid NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  day date NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (habit_id, day)
+);
+
+-- What one person wants to spend at most per group and month.
+CREATE TABLE budgets (
+  user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  category text NOT NULL,
+  currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  amount numeric(16, 2) NOT NULL CHECK (amount > 0),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, workspace_id, category, currency)
+);
+
 CREATE TABLE reminders (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
@@ -346,6 +382,8 @@ CREATE TABLE reminders (
   document_id uuid REFERENCES documents(id) ON DELETE CASCADE,
   task_id uuid REFERENCES tasks(id) ON DELETE CASCADE,
   event_id uuid REFERENCES events(id) ON DELETE CASCADE,
+  -- A habit's nudge is a daily reminder that dispatch skips once it is done.
+  habit_id uuid UNIQUE REFERENCES habits(id) ON DELETE CASCADE,
   last_sent_at timestamptz,
   last_result text,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -624,6 +662,16 @@ CREATE POLICY own ON reminders FOR ALL
   USING (user_id = current_user_id())
   WITH CHECK (user_id = current_user_id() AND is_workspace_member(workspace_id, current_user_id()));
 
+CREATE POLICY own ON habits FOR ALL
+  USING (user_id = current_user_id())
+  WITH CHECK (user_id = current_user_id() AND is_workspace_member(workspace_id, current_user_id()));
+CREATE POLICY own ON habit_checks FOR ALL
+  USING (user_id = current_user_id())
+  WITH CHECK (user_id = current_user_id() AND EXISTS (SELECT 1 FROM habits h WHERE h.id = habit_id));
+CREATE POLICY own ON budgets FOR ALL
+  USING (user_id = current_user_id())
+  WITH CHECK (user_id = current_user_id() AND is_workspace_member(workspace_id, current_user_id()));
+
 CREATE POLICY read ON chat_messages FOR SELECT USING (user_id = current_user_id());
 CREATE POLICY remove ON chat_messages FOR DELETE USING (user_id = current_user_id());
 
@@ -765,7 +813,7 @@ BEGIN
     'profiles', 'workspaces', 'workspace_members', 'workspace_invitations', 'api_keys', 'projects',
     'project_members', 'task_statuses', 'tasks', 'task_comments', 'task_attachments', 'task_collaborators',
     'task_custom_fields', 'task_custom_field_values', 'notes', 'documents',
-    'reminders', 'events', 'event_attendees', 'deletion_requests', 'activity_logs', 'notifications'
+    'reminders', 'habits', 'habit_checks', 'budgets', 'events', 'event_attendees', 'deletion_requests', 'activity_logs', 'notifications'
   ] LOOP
     EXECUTE format('CREATE TRIGGER bump_change_counter AFTER INSERT OR UPDATE OR DELETE ON %I
                     FOR EACH ROW EXECUTE FUNCTION bump_change_counter()', t);

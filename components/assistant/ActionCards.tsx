@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { AlarmClock, CalendarDays, Check, CheckSquare, NotebookPen, Pencil, type LucideIcon } from 'lucide-react';
+import { AlarmClock, CalendarDays, Check, CheckSquare, NotebookPen, Pencil, Sprout, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AssistantAction } from '@/lib/assistant/types';
 import { whenInText } from '@/lib/client/dates';
@@ -16,6 +16,8 @@ const KINDS: Record<AssistantAction['kind'], { icon: LucideIcon; label: string; 
   note: { icon: NotebookPen, label: 'Note saved', table: 'notes' },
   done: { icon: Check, label: 'Done' },
   updated: { icon: Pencil, label: 'Changed' },
+  habit: { icon: Sprout, label: 'Habit started', table: 'habits' },
+  habit_done: { icon: Check, label: 'Ticked' },
 };
 
 /** What the assistant did. New things can be taken back with one click. */
@@ -27,7 +29,7 @@ export function ActionCards({ actions, canUndo }: { actions: AssistantAction[]; 
 
   const undo = async (action: AssistantAction) => {
     const db = createClient();
-    // Work data is cancelled, not deleted. Reminders are personal and can go.
+    // Work data is cancelled, not deleted. Reminders and habits are personal and can go.
     const { error } = action.kind === 'task'
       ? await db.from('tasks').update({ status: 'cancelled', completed_at: null }).eq('id', action.id)
       : action.kind === 'event' || action.kind === 'note'

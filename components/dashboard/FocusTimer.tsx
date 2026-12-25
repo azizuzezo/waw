@@ -4,17 +4,19 @@ import { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Check, Plus, X } from 'lucide-react';
 import { WMark } from '@/components/ui/block';
-import { useFirstStep } from '@/lib/hooks/useFirstStep';
+import { useFirstStep, type FirstStep } from '@/lib/hooks/useFirstStep';
 import { cn } from '@/lib/utils';
 
 const ROUND_MS = 5 * 60_000;
 
+interface FocusTask { id: string; title: string; step?: FirstStep }
+
 /**
- * Five minutes on one task, full screen. The first step is written by the
- * "Get unstuck" tool, and kept so that opening it twice costs one request.
+ * Five minutes on one task, full screen. Unless it brings its own first step,
+ * that is written by the "Get unstuck" tool, and kept so that opening it twice costs one request.
  */
 export function FocusTimer({ task, workspaceId, onClose, onDone }: {
-  task: { id: string; title: string } | null; workspaceId?: string; onClose: () => void; onDone: () => void;
+  task: FocusTask | null; workspaceId?: string; onClose: () => void; onDone: () => void;
 }) {
   return (
     <Dialog.Root open={!!task} onOpenChange={(open) => !open && onClose()}>
@@ -27,10 +29,11 @@ export function FocusTimer({ task, workspaceId, onClose, onDone }: {
   );
 }
 
-function Round({ task, workspaceId, onClose, onDone }: { task: { id: string; title: string }; workspaceId?: string; onClose: () => void; onDone: () => void }) {
+function Round({ task, workspaceId, onClose, onDone }: { task: FocusTask; workspaceId?: string; onClose: () => void; onDone: () => void }) {
   const [endsAt, setEndsAt] = useState(() => Date.now() + ROUND_MS);
   const [now, setNow] = useState(() => Date.now());
-  const step = useFirstStep(task, workspaceId);
+  const written = useFirstStep(task.step ? null : task, workspaceId);
+  const step = task.step ?? written;
   const left = Math.max(0, endsAt - now);
   const over = left === 0;
   const clock = `${Math.floor(Math.ceil(left / 1000) / 60)}:${String(Math.ceil(left / 1000) % 60).padStart(2, '0')}`;

@@ -3,6 +3,7 @@ import { writeBriefing } from '@/lib/assistant/briefing';
 import { sql } from '@/lib/db/admin';
 import { APP_URL, emailConfigured, sendEmail } from '@/lib/email';
 import { sendWhatsApp } from '@/lib/hub';
+import { habitNudge } from './habits';
 import { nextLocalTime } from './settings';
 
 interface Recipient {
@@ -59,20 +60,30 @@ async function sendReminders() {
       ) END
     FROM due, profiles p, workspaces w
     WHERE r.id = due.id AND p.id = r.user_id AND w.id = r.workspace_id
-    RETURNING r.id, r.user_id, r.workspace_id, r.title, r.note, r.document_id, r.task_id, r.event_id, p.email, w.slug,
+    RETURNING r.id, r.user_id, r.workspace_id, r.title, r.note, r.document_id, r.task_id, r.event_id, r.habit_id, due.tz, p.email, w.slug,
       (SELECT task_number FROM tasks WHERE id = r.task_id) AS task_number,
       (SELECT phone FROM notification_settings s WHERE s.user_id = r.user_id AND phone_verified_at IS NOT NULL) AS phone,
       COALESCE((SELECT whatsapp_enabled FROM notification_settings s WHERE s.user_id = r.user_id), true) AS whatsapp,
       COALESCE((SELECT email_enabled FROM notification_settings s WHERE s.user_id = r.user_id), true) AS by_email`;
 
   for (const r of due) {
+    let body: string = r.note ?? '';
+    if (r.habit_id) {
+      const nudge = await habitNudge(r.habit_id, r.tz);
+      if (nudge === null) {
+        await sql`UPDATE reminders SET last_result = 'Not sent, already done' WHERE id = ${r.id}`;
+        continue;
+      }
+      body = nudge;
+    }
     const path = r.task_number ? `/tasks/${r.task_number}`
       : r.document_id ? `/documents?open=${r.document_id}`
-      : r.event_id ? '/calendar' : '/reminders';
+      : r.event_id ? '/calendar'
+      : r.habit_id ? '/habits' : '/reminders';
     await sql`
       INSERT INTO notifications (user_id, type, title, body, link, workspace_id)
-      VALUES (${r.user_id}, 'reminder', ${r.title}, ${r.note}, ${`/${r.slug}${path}`}, ${r.workspace_id})`;
-    const result = await deliver(r as unknown as Recipient, { title: r.title, body: r.note ?? '', path, label: 'Open in Waw' });
+      VALUES (${r.user_id}, 'reminder', ${r.title}, ${body || null}, ${`/${r.slug}${path}`}, ${r.workspace_id})`;
+    const result = await deliver(r as unknown as Recipient, { title: r.title, body, path, label: 'Open in Waw' });
     await sql`UPDATE reminders SET last_result = ${result} WHERE id = ${r.id}`;
   }
   return due.length;

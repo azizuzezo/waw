@@ -30,8 +30,7 @@
   <a href="#powered-by-sarvam">Sarvam</a> ·
   <a href="#roles-and-deleting">Roles</a> ·
   <a href="#run-it">Run it</a> ·
-  <a href="#deploy">Deploy</a> ·
-  <a href="https://www.sarvam.ai/year-end-hackathon">Year-End Hackathon</a>
+  <a href="#deploy">Deploy</a>
 </p>
 
 ## What are you putting off?
@@ -115,7 +114,7 @@ One box for everything. It adds tasks, reminders, events and notes, finishes tas
 <summary><b>Documents</b></summary>
 <br>
 
-Take a photo of a bill, receipt, lease, ID or handwritten note. Waw names and files it, pulls out the amount, details and dates, and offers a reminder before each one. You can ask a document a question, turn it into tasks, download its tables as CSV, and see what your receipts add up to each month. Papers are private until you share them.
+Take a photo of a bill, receipt, lease, ID or handwritten note. Waw names and files it, pulls out the amount, details and dates, and offers a reminder before each one. You can ask a document a question, turn it into tasks, download its tables as CSV, and see what your receipts add up to each month, against limits you set per group. The month can start on payday. Papers are private until you share them.
 
 </details>
 
@@ -139,6 +138,14 @@ Take a photo of a bill, receipt, lease, ID or handwritten note. Waw names and fi
 <br>
 
 Sent by WhatsApp or email at the time you pick, in your time zone. The morning plan looks at your tasks, calendar and papers and tells you what the day holds.
+
+</details>
+
+<details>
+<summary><b>Habits</b></summary>
+<br>
+
+Things you want to keep doing, every day or a few times a week, with a streak and a month of ticks. The reminder stays quiet on days you have already done it. After a few missed days Waw does not count what you lost: it offers the five-minute version and starts the clock.
 
 </details>
 
@@ -312,13 +319,15 @@ npm run dev
 Open http://localhost:3000. Timed messages, WhatsApp and email need the deployed Worker.
 
 <details>
-<summary><b>Already have a Waw database?</b> Run this migration once</summary>
+<summary><b>Already have a Waw database?</b> Run the migrations once</summary>
 <br>
 
-It adds roles, cancelling and delete requests.
+They add roles, cancelling and delete requests, then habits and spending limits.
 
 ```bash
 psql "$DATABASE_URL_UNPOOLED" -f db/migrations/2026-12-25-roles-cancel-delete-requests.sql
+psql "$DATABASE_URL_UNPOOLED" -f db/migrations/2026-12-25-habits-and-budgets.sql
+neon data-api refresh-schema --database <name>
 ```
 
 </details>

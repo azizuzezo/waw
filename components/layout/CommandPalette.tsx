@@ -77,6 +77,7 @@ export function CommandPalette() {
             <Command.Group heading="Create" className={GROUP}>
               <Command.Item value="New task" onSelect={() => go('/tasks?new=1')} className={ITEM}><Plus className="h-4 w-4 text-primary" aria-hidden /> New task</Command.Item>
               <Command.Item value="New reminder" onSelect={() => go('/reminders?new=1')} className={ITEM}><Plus className="h-4 w-4 text-primary" aria-hidden /> New reminder</Command.Item>
+              <Command.Item value="New habit" onSelect={() => go('/habits?new=1')} className={ITEM}><Plus className="h-4 w-4 text-primary" aria-hidden /> New habit</Command.Item>
             </Command.Group>
             <Command.Group heading="Go to" className={GROUP}>
               {[...NAV, ...MORE, SETTINGS].map((i) => (

@@ -1,5 +1,7 @@
 import 'server-only';
 import { sql } from '@/lib/db/admin';
+import { habitState } from '@/lib/habits';
+import { listHabits } from '@/lib/notify/habits';
 import { addDays, localDate, localTime } from '@/lib/notify/settings';
 
 interface OpenTask {
@@ -20,7 +22,7 @@ interface OpenTask {
 export async function loadContext(userId: string, workspaceId: string, timezone: string) {
   const now = new Date();
   const today = localDate(now, timezone);
-  const [[person], team, projects, tasks, events, reminders, sentReminders, documents, notes] = await Promise.all([
+  const [[person], team, projects, tasks, events, reminders, sentReminders, documents, notes, habits] = await Promise.all([
     sql`SELECT COALESCE(NULLIF(full_name, ''), split_part(email, '@', 1)) AS name FROM profiles WHERE id = ${userId}`,
     sql`SELECT p.id, COALESCE(NULLIF(p.full_name, ''), p.email) AS name FROM workspace_members m
         JOIN profiles p ON p.id = m.user_id WHERE m.workspace_id = ${workspaceId} LIMIT 50`,
@@ -45,6 +47,7 @@ export async function loadContext(userId: string, workspaceId: string, timezone:
         WHERE workspace_id = ${workspaceId} AND status = 'ready' AND (shared OR created_by = ${userId})
         ORDER BY created_at DESC LIMIT 40`,
     sql`SELECT id, title FROM notes WHERE workspace_id = ${workspaceId} ORDER BY updated_at DESC LIMIT 30`,
+    listHabits(userId, workspaceId, timezone),
   ]);
   return {
     name: person?.name as string,
@@ -68,6 +71,10 @@ export async function loadContext(userId: string, workspaceId: string, timezone:
     })),
     documents,
     notes,
+    habits: habits.filter((h) => !h.archived_at).map((h) => {
+      const { done, thisWeek, streak, unit } = habitState(h, today);
+      return { id: h.id, title: h.title, timesPerWeek: h.per_week, reminder: h.reminder_time ?? undefined, doneToday: done, doneThisWeek: thisWeek, streak: `${streak} ${unit}s` };
+    }),
   };
 }
 

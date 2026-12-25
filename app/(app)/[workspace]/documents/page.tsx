@@ -149,7 +149,7 @@ export default function DocumentsPage() {
                 })}
               </ol>
             ))}
-          {view === 'spending' && <div className="mt-4"><Spending documents={ready} onOpen={setOpenId} /></div>}
+          {view === 'spending' && <div className="mt-4"><Spending documents={ready.filter((d) => !d.cancelled_at)} onOpen={setOpenId} /></div>}
         </>
       )}
 

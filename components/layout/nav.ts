@@ -1,5 +1,5 @@
 import {
-  AlarmClock, CalendarDays, CheckSquare, FolderKanban, MessageCircle, NotebookPen, ScanText, Settings, Sun, Users, Wrench,
+  AlarmClock, CalendarDays, CheckSquare, FolderKanban, MessageCircle, NotebookPen, ScanText, Settings, Sprout, Sun, Users, Wrench,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -11,6 +11,7 @@ export const NAV: NavItem[] = [
   { label: 'Ask', path: 'ask', icon: MessageCircle, keywords: 'waw chat assistant ai' },
   { label: 'Tasks', path: 'tasks', icon: CheckSquare, keywords: 'board kanban todo' },
   { label: 'Reminders', path: 'reminders', icon: AlarmClock, keywords: 'whatsapp alarm' },
+  { label: 'Habits', path: 'habits', icon: Sprout, keywords: 'streak routine daily' },
   { label: 'Calendar', path: 'calendar', icon: CalendarDays, keywords: 'events' },
   { label: 'Documents', path: 'documents', icon: ScanText, keywords: 'scan ocr receipt bill spending' },
   { label: 'Tools', path: 'tools', icon: Wrench, keywords: 'write translate summarize scam ai' },

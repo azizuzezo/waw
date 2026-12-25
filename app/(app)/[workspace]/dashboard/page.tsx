@@ -11,6 +11,7 @@ import { AskPanel } from '@/components/dashboard/AskPanel';
 import { FocusTimer } from '@/components/dashboard/FocusTimer';
 import { SetupSteps } from '@/components/dashboard/SetupSteps';
 import { nextDate, PaperStack, type Paper } from '@/components/documents/PaperStack';
+import { HabitsToday } from '@/components/habits/HabitsToday';
 import { Block, WMark } from '@/components/ui/block';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -72,7 +73,7 @@ export default function TodayPage() {
       db.from('tasks').select('id,task_number,title,status,priority,due_date,assignee_id,completed_at,project:projects(name,color)').eq('workspace_id', workspaceId)
         .or(`assignee_id.eq.${userId},assignee_id.is.null`).order('due_date', { ascending: true, nullsFirst: false }).limit(300),
       db.from('events').select('*').eq('workspace_id', workspaceId).is('cancelled_at', null).lt('start_at', soon).limit(300),
-      db.from('reminders').select('id,title,remind_at').eq('workspace_id', workspaceId).eq('status', 'scheduled').lt('remind_at', soon).order('remind_at').limit(20),
+      db.from('reminders').select('id,title,remind_at').eq('workspace_id', workspaceId).eq('status', 'scheduled').is('habit_id', null).lt('remind_at', soon).order('remind_at').limit(20),
       db.from('documents').select('id,title,category,amount,currency,spent_on,spend_category,dates').eq('workspace_id', workspaceId).eq('status', 'ready').is('cancelled_at', null).order('created_at', { ascending: false }).limit(300),
     ]);
     const bad = tasks.error || events.error || reminders.error || papers.error;
@@ -279,6 +280,8 @@ export default function TodayPage() {
 
         <Spent {...spent} loading={loading} month={month} monthName={monthName} href={`${base}/documents?view=spending`} />
       </div>
+
+      <HabitsToday base={base} />
 
       <SetupSteps />
 

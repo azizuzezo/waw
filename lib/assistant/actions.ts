@@ -1,6 +1,8 @@
 import 'server-only';
 import type { ToolSpec } from '@/lib/ai/sarvam';
 import { sql } from '@/lib/db/admin';
+import { isDate } from '@/lib/habits';
+import { checkHabit, isClock, saveHabit } from '@/lib/notify/habits';
 import { createReminder, REPEATS, type Repeat } from '@/lib/notify/reminders';
 import { zonedTime } from '@/lib/notify/settings';
 import type { TaskPriority } from '@/types';
@@ -63,6 +65,21 @@ export const TOOLS: ToolSpec[] = [
     parameters: object({ title: { type: 'string' }, text: { type: 'string' } }, ['title', 'text']),
   },
   {
+    name: 'create_habit',
+    description: 'Start tracking something they want to do regularly, such as reading or a morning walk. Not for one-off tasks.',
+    parameters: object({
+      title: { type: 'string', description: 'Short, e.g. "Read 10 pages"' },
+      times_per_week: { type: 'integer', description: '7 for every day' },
+      reminder: { type: 'string', description: 'HH:MM, only if they want to be reminded' },
+      small: { type: 'string', description: 'A version that takes five minutes, for bad days' },
+    }, ['title', 'times_per_week']),
+  },
+  {
+    name: 'check_habit',
+    description: 'Tick a habit from the data as done, or untick it.',
+    parameters: object({ id: { type: 'string' }, day: { type: 'string', description: 'YYYY-MM-DD, today if left out' }, done: { type: 'boolean' } }, ['id', 'done']),
+  },
+  {
     name: 'read_document',
     description: 'Get the full text of a saved document to answer a question about it.',
     parameters: object({ id: { type: 'string' } }, ['id']),
@@ -75,7 +92,6 @@ export const TOOLS: ToolSpec[] = [
 ];
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 const UUID = /^[0-9a-f-]{36}$/i;
 
 /** Tiptap JSON for plain text, one paragraph per line. */
@@ -194,6 +210,21 @@ export async function runAction(actor: Actor, name: string, args: Record<string,
         INSERT INTO notes (workspace_id, title, content, content_text, created_by)
         VALUES (${workspaceId}, ${title}, ${JSON.stringify(textDoc(text))}::jsonb, ${text}, ${userId}) RETURNING id`;
       return { result: { ok: true }, actions: [{ kind: 'note', id: row.id, title, detail: null, path: `/notes?open=${row.id}` }] };
+    }
+    case 'create_habit': {
+      const title = str(args.title, 120);
+      if (!title) return { result: { error: 'title is empty' } };
+      const perWeek = Math.min(7, Math.max(1, Math.round(Number(args.times_per_week)) || 7));
+      const id = await saveHabit(actor, { title, perWeek, small: str(args.small, 200), reminderTime: isClock(args.reminder) ? args.reminder : null });
+      return { result: { ok: true, id }, actions: [{ kind: 'habit', id: id!, title, detail: null, path: '/habits' }] };
+    }
+    case 'check_habit': {
+      const id = str(args.id, 36);
+      const day = isDate(args.day) ? args.day : context.today;
+      if (day > context.today) return { result: { error: 'that day has not come yet' } };
+      const habit = UUID.test(id) ? await checkHabit(userId, workspaceId, id, day, args.done !== false) : null;
+      if (!habit) return { result: { error: 'no such habit' } };
+      return { result: { ok: true }, actions: [{ kind: args.done === false ? 'updated' : 'habit_done', id, title: habit.title, detail: null, path: '/habits' }] };
     }
     case 'read_document': {
       const id = str(args.id, 36);
