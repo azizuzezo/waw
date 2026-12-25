@@ -1,8 +1,4 @@
-'use client';
-
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
-import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 
 interface LogoProps {
@@ -19,10 +15,6 @@ const WORDMARK_RATIO = 454 / 156;
 const ICON_RATIO = 1;
 
 export function Logo({ variant = 'wordmark', height = 30, className, priority }: LogoProps) {
-  const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
   if (variant === 'icon') {
     const width = Math.round(height * ICON_RATIO);
     return (
@@ -38,19 +30,27 @@ export function Logo({ variant = 'wordmark', height = 30, className, priority }:
   }
 
   const width = Math.round(height * WORDMARK_RATIO);
-  // Use the white silhouette in dark mode for legibility. Before mount we don't
-  // know the theme, so render the colorful version (matches SSR / light default).
-  const src = mounted && resolvedTheme === 'dark' ? '/logo-wordmark-dark.svg' : '/logo-wordmark.svg';
-
   return (
-    <Image
-      src={src}
-      alt="Waw"
+    <svg
+      role="img"
+      aria-label="Waw"
+      viewBox="0 0 454 156"
       width={width}
       height={height}
-      priority={priority}
-      className={cn('object-contain', className)}
-    />
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={24}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cn('text-[#172554] dark:text-[#F8FAFC]', className)}
+    >
+      <g transform="translate(-4 18)">
+        <path d="M16 34 L46 126 L78 34 L110 126 L140 34" />
+        <circle cx="214" cy="80" r="46" />
+        <path d="M260 34 L260 126" />
+        <path d="M300 34 L332 126 L366 34 L398 126 L446 -6" />
+      </g>
+    </svg>
   );
 }
 

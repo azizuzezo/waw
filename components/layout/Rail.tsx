@@ -28,7 +28,7 @@ export function WorkspaceSwitcher({ compact }: { compact?: boolean }) {
         className={cn('flex h-11 min-w-0 items-center gap-2.5 rounded-full text-left transition-colors', compact ? 'w-12 justify-center hover:bg-secondary' : 'flex-1 px-1.5', FOCUS)}
         title={compact ? currentWorkspace?.name : undefined}
       >
-        <WMark className="w-9 shrink-0 text-[#0F56BE] dark:text-[#7DB6FF]" />
+        <WMark className="w-9 shrink-0 text-[#172554] dark:text-[#F8FAFC]" />
         {!compact && <><span className="min-w-0 truncate text-sm font-semibold">{currentWorkspace?.name}</span><ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /></>}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
