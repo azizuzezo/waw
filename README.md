@@ -40,7 +40,13 @@ Work data is never deleted straight away. Anyone who can edit can **cancel** it:
 
 ## Powered by Sarvam
 
-[<img src="public/sarvam-logo.svg" alt="Sarvam" width="24" height="24" align="absmiddle" /> **Powered by Sarvam**](https://www.sarvam.ai)
+<a href="https://www.sarvam.ai">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/sarvam-wordmark-white.svg">
+    <img src="public/sarvam-wordmark.svg" alt="Sarvam" width="120" align="absmiddle" />
+  </picture>
+  &nbsp;<strong>Powered by Sarvam</strong>
+</a>
 
 ## How reminders arrive on time
 
