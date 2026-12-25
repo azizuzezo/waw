@@ -2,7 +2,7 @@
 
 **The thing you keep putting off, done today.**
 
-Say what needs doing, and Waw turns it into tasks, reads your paperwork for deadlines, and reminds you on WhatsApp or by email. Free, and built with [Sarvam AI](https://www.sarvam.ai).
+Say what needs doing, and Waw turns it into tasks, reads your paperwork for deadlines, and reminds you on WhatsApp or by email. Free, and powered by [Sarvam](https://www.sarvam.ai).
 
 [**waw.ai.id**](https://waw.ai.id) · [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon)
 
@@ -38,21 +38,9 @@ Work data is never deleted straight away. Anyone who can edit can **cancel** it:
 | --- | --- |
 | ![The Today page](public/shots/today.webp) | ![The landing page's day timeline](public/shots/day.webp) |
 
-## Built with Sarvam AI
+## Powered by Sarvam
 
-Waw uses four Sarvam products in production. Every call goes through `lib/ai/sarvam.ts` to `https://api.sarvam.ai`.
-
-| Sarvam product | Model / endpoint | What it does in Waw | Code |
-| --- | --- | --- | --- |
-| **Document AI** | Parse (`/doc-ai/v1/job/parse`) | Turns photos and PDFs into text and tables | `lib/ai/sarvam.ts`, `app/api/documents` |
-| **Sarvam Prism** | Decisions API (`/v2/systemone`, model `clef`) | Files documents, ranks urgency, weighs options, scores scams, and checks that the assistant did what it says it did | `lib/documents/analyze.ts`, `lib/tools/run.ts`, `lib/ai/message.ts`, `lib/assistant/run.ts` |
-| **Token Factory** | `deepseekv4.1-flash-1214` (`/v2/chat/completions`) | Tool calling for the assistant, extraction as JSON, writing | `lib/assistant`, `lib/tools` |
-| **Saaras** | `saaras:v4` (`/speech-to-text`) | Speaking instead of typing | `app/api/transcribe` |
-
-Two details worth a look:
-
-- `lib/assistant/run.ts` replays earlier answers together with their tool calls, and asks Sarvam Prism whether an answer claims an action. If it does and no tool ran, the model has to call one. Without this it sometimes said "added" and saved nothing.
-- Text inside documents and messages is treated as content. Instructions hidden in a scanned page are not followed.
+[<img src="public/sarvam-logo.svg" alt="Sarvam" width="24" height="24" align="absmiddle" /> **Powered by Sarvam**](https://www.sarvam.ai)
 
 ## How reminders arrive on time
 

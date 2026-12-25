@@ -62,8 +62,8 @@ export function AccountMenu({ children, side }: { children: React.ReactNode; sid
   );
 }
 
-// Fourteen circles have to fit a laptop screen, so they follow its height.
-const CIRCLE = cn('flex h-[clamp(2.1rem,5.1vh,2.875rem)] w-[clamp(2.1rem,5.1vh,2.875rem)] shrink-0 items-center justify-center rounded-full transition-colors [&_svg]:h-[18px] [&_svg]:w-[18px]', FOCUS);
+// Fourteen circles have to fit a laptop screen, so they follow its height. The glass, its hover and its focus outline are in globals.css.
+const CIRCLE = 'glass-btn flex h-[clamp(2.1rem,5.1vh,2.875rem)] w-[clamp(2.1rem,5.1vh,2.875rem)] shrink-0 items-center justify-center rounded-full [&_svg]:h-[18px] [&_svg]:w-[18px]';
 
 /** The name of an icon, shown beside it on hover and keyboard focus. */
 function Tip({ label, children }: { label: string; children: React.ReactNode }) {
@@ -81,7 +81,6 @@ export function Rail() {
   const { currentWorkspace, currentUser } = useWorkspaceStore();
   const setCommandPaletteOpen = useUIStore((s) => s.setCommandPaletteOpen);
   const slug = currentWorkspace?.slug ?? '';
-  const quiet = 'bg-secondary hover:bg-accent';
 
   return (
     <header className="relative z-20 hidden w-[6.25rem] shrink-0 flex-col items-center py-[2.6vh] lg:flex">
@@ -93,7 +92,7 @@ export function Rail() {
             return (
               <li key={item.path}>
                 <Tip label={item.label}>
-                  <Link href={`/${slug}/${item.path}`} aria-label={item.label} aria-current={active ? 'page' : undefined} className={cn(CIRCLE, active ? 'bg-foreground text-background' : quiet)}><LinkPendingIcon icon={item.icon} /></Link>
+                  <Link href={`/${slug}/${item.path}`} aria-label={item.label} aria-current={active ? 'page' : undefined} className={cn(CIRCLE, active && 'glass-btn-on')}><LinkPendingIcon icon={item.icon} /></Link>
                 </Tip>
               </li>
             );
@@ -101,12 +100,12 @@ export function Rail() {
         </ul>
       </nav>
       <div className="mt-auto space-y-[0.9vh]">
-        <Tip label="Search, Ctrl K"><button type="button" aria-label="Search (Ctrl K)" onClick={() => setCommandPaletteOpen(true)} className={cn(CIRCLE, quiet)}><Search aria-hidden /></button></Tip>
-        <Tip label="Notifications"><NotificationsMenu side="right" className={cn(CIRCLE, quiet)} /></Tip>
-        <Tip label="Light or dark"><ThemeToggle className={cn(CIRCLE, quiet)} /></Tip>
+        <Tip label="Search, Ctrl K"><button type="button" aria-label="Search (Ctrl K)" onClick={() => setCommandPaletteOpen(true)} className={CIRCLE}><Search aria-hidden /></button></Tip>
+        <Tip label="Notifications"><NotificationsMenu side="right" className={CIRCLE} /></Tip>
+        <Tip label="Light or dark"><ThemeToggle className={CIRCLE} /></Tip>
         <Tip label="Account">
           <AccountMenu side="right">
-            <button type="button" aria-label="Account" className={cn(CIRCLE, 'overflow-hidden')}>
+            <button type="button" aria-label="Account" className={cn(CIRCLE, 'glass-btn-photo overflow-hidden')}>
               <Avatar className="h-full w-full">
                 <AvatarImage src={currentUser?.avatar_url || ''} alt="" />
                 <AvatarFallback className="tone-sun text-sm font-semibold">{getInitials(currentUser?.full_name || currentUser?.email)}</AvatarFallback>
