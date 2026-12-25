@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Logo } from '@/components/brand/Logo';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import '@/components/landing/landing.css';
 
 const LINK = 'inline-flex h-11 items-center whitespace-nowrap rounded-2xl px-4 text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
@@ -14,7 +15,7 @@ export function MarketingHeader() {
       <nav aria-label="Site" className="flex items-center gap-1">
         <Link href="/about" className={`${LINK} hover:bg-accent max-sm:hidden`}>About</Link>
         <Link href="/contact" className={`${LINK} hover:bg-accent max-sm:hidden`}>Contact</Link>
-        <ThemeToggle />
+        <ThemeToggle wipe />
         <Link href="/login" className={`${LINK} ml-1 bg-foreground px-5 text-background hover:bg-foreground/85`}>Sign in</Link>
       </nav>
     </header>

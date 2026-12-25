@@ -1,0 +1,60 @@
+/* Only for the public pages. Tokens live in app/globals.css. */
+
+/* The new theme spreads over the old one, so neither picture may fade. */
+html[data-theme-wipe]::view-transition-old(root),
+html[data-theme-wipe]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* Paper under a lamp at night: same three sheets, dimmed. */
+.landing-paper { background: var(--sheet); color: var(--ink); --ink: #10213F; --quiet: #445775; --slip: rgb(16 33 63 / 0.07); box-shadow: 0 18px 36px -16px rgb(16 33 63 / 0.4); }
+.landing-paper-cream { --sheet: #FFF8E7; }
+.landing-paper-white { --sheet: #FFFFFF; }
+.landing-paper-mint { --sheet: #EAF7F1; }
+.dark .landing-paper { --ink: #F1F5FC; --quiet: #C3CFE4; --slip: rgb(255 255 255 / 0.1); box-shadow: 0 18px 36px -16px rgb(0 0 0 / 0.7); }
+.dark .landing-paper-cream { --sheet: #4A402C; }
+.dark .landing-paper-white { --sheet: #33466E; }
+.dark .landing-paper-mint { --sheet: #23493F; }
+
+/* Bars of the spending chart. */
+.landing-bar { background: var(--shape); transition: background-color 0.15s; }
+.landing-bar[data-on] { background: #1673E6; }
+.dark .landing-bar[data-on] { background: #7DB6FF; }
+
+/* The last screen: the sun goes down, or the moon comes up. */
+.landing-orb { background: #FFE9BC; box-shadow: 0 0 90px 24px rgb(255 214 150 / 0.55); }
+.landing-orb-shade { opacity: 0; background: #6E4657; }
+.dark .landing-orb { background: #EDF2FF; box-shadow: 0 0 70px 6px rgb(170 195 255 / 0.28); }
+.dark .landing-orb-shade { opacity: 1; background: #C9D5EE; }
+.landing-stars { opacity: 0; }
+.dark .landing-stars { opacity: 1; }
+
+.landing-faq > details::details-content { interpolate-size: allow-keywords; overflow: clip; contain: layout; }
+.landing-faq > details:not([open])::details-content { block-size: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-faq > details::details-content {
+    transition: block-size, content-visibility;
+    transition-duration: 0.28s;
+    transition-behavior: allow-discrete;
+  }
+
+  /* The day fills in along its line as you read down. Without support, the
+     dashed line is simply there and every picture is in place. */
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes landing-line { from { transform: scaleY(0); } }
+    @keyframes landing-arrive { from { opacity: 0.25; transform: translateY(56px) scale(0.97); } }
+    .landing-moment { view-timeline: --moment; }
+    .landing-line {
+      transform-origin: top;
+      animation: landing-line auto linear both;
+      animation-timeline: --moment;
+      animation-range: cover 35% cover 75%;
+    }
+    .landing-arrive {
+      animation: landing-arrive auto cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+@supports not ((animation-timeline: view()) and (animation-range: entry)) { .landing-line { display: none; } }
+@media (prefers-reduced-motion: reduce) { .landing-line { display: none; } }

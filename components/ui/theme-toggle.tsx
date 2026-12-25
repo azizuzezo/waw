@@ -1,27 +1,62 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { useTheme } from 'next-themes';
 import { Moon, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+const never = () => () => {};
+
 /**
- * Light/dark toggle. The mounted guard is required because next-themes only
- * knows the resolved theme on the client; rendering the icon during SSR would
- * mismatch (and flash the wrong icon until hydration).
+ * The theme and a way to flip it. The theme is only known in the browser, so
+ * `mounted` stays false during SSR and hydration.
  */
-export function ThemeToggle({ className }: { className?: string }) {
+export function useThemeSwitch() {
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
-
+  const mounted = useSyncExternalStore(never, () => true, () => false);
   const isDark = mounted && resolvedTheme === 'dark';
+  const next = isDark ? 'light' : 'dark';
+
+  /** With `from`, the new theme spreads over the page out of that element. */
+  const toggle = (from?: Element) => {
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!from || calm || !document.startViewTransition) return setTheme(next);
+
+    const root = document.documentElement;
+    const box = from.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+
+    root.dataset.themeWipe = '';
+    const transition = document.startViewTransition(() => {
+      flushSync(() => setTheme(next));
+      // The new picture is taken right after this, so the class cannot wait for an effect.
+      root.classList.remove('light', 'dark');
+      root.classList.add(next);
+    });
+    transition.ready.then(
+      () => root.animate(
+        { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+        { duration: 650, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+      ),
+      () => {}, // skipped, for example in a hidden tab: the theme has changed anyway
+    );
+    transition.finished.finally(() => { delete root.dataset.themeWipe; });
+  };
+
+  return { mounted, isDark, toggle };
+}
+
+/** Light/dark toggle. `wipe` spreads the new theme out from the button. */
+export function ThemeToggle({ className, wipe = false }: { className?: string; wipe?: boolean }) {
+  const { mounted, isDark, toggle } = useThemeSwitch();
 
   return (
     <button
       type="button"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      onClick={(e) => toggle(wipe ? e.currentTarget : undefined)}
       aria-label={isDark ? 'Use light theme' : 'Use dark theme'}
       title={isDark ? 'Light theme' : 'Dark theme'}
       className={cn(
