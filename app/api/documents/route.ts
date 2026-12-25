@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     return NextResponse.json(row, { status: 201 });
   } catch (cause) {
     console.error('[documents]', cause);
-    await db.from('documents').delete().eq('id', id);
+    await db.from('documents').update({ cancelled_at: new Date().toISOString() }).eq('id', id);
     return fail('read_failed', 502);
   }
 }

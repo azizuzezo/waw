@@ -20,7 +20,7 @@ const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
  * other. Every hour can be clicked, and tasks can be dropped on it.
  */
 export function DayLine({ day, items, rows: minRows = 4, onAdd, className }: {
-  day: Date; items: LineItem[]; rows?: number; onAdd: (at: Date) => void; className?: string;
+  day: Date; items: LineItem[]; rows?: number; onAdd?: (at: Date) => void; className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => new Date());
@@ -57,7 +57,7 @@ export function DayLine({ day, items, rows: minRows = 4, onAdd, className }: {
         {Array.from({ length: span }, (_, i) => first + i).map((h) => {
           const at = new Date(day);
           at.setHours(h, 0, 0, 0);
-          return <Hour key={h} at={at} left={x(h)} width={`${100 / span}%`} hideLabel={current && nowAt - h > -0.6 && nowAt - h < 0.95} onAdd={() => onAdd(at)} />;
+          return <Hour key={h} at={at} left={x(h)} width={`${100 / span}%`} hideLabel={current && nowAt - h > -0.6 && nowAt - h < 0.95} onAdd={onAdd ? () => onAdd(at) : undefined} />;
         })}
         {placed.map(({ item, from, to, row }) => {
           const past = +new Date(item.end) < +now;
@@ -86,14 +86,16 @@ export function DayLine({ day, items, rows: minRows = 4, onAdd, className }: {
   );
 }
 
-function Hour({ at, left, width, hideLabel, onAdd }: { at: Date; left: string; width: string; hideLabel: boolean; onAdd: () => void }) {
+function Hour({ at, left, width, hideLabel, onAdd }: { at: Date; left: string; width: string; hideLabel: boolean; onAdd?: () => void }) {
   const label = format(at, 'HH:mm');
   const { setNodeRef, isOver } = useDroppable({ id: `hour:${at.toISOString()}`, data: { at: at.toISOString(), label } });
   return (
     <div ref={setNodeRef} className="absolute inset-y-0" style={{ left, width }}>
       <span className={cn('text-xs font-medium tabular-nums text-muted-foreground', hideLabel && 'invisible')}>{label}</span>
       <span className="absolute bottom-2 left-0 top-6 border-l border-dashed border-input/60" aria-hidden />
-      <button type="button" aria-label={`Add an event at ${label}`} onClick={onAdd} className={cn('absolute inset-x-0.5 bottom-2 top-7 rounded-xl transition-colors hover:bg-foreground/5', FOCUS, isOver && 'bg-primary/20 ring-2 ring-primary')} />
+      {onAdd
+        ? <button type="button" aria-label={`Add an event at ${label}`} onClick={onAdd} className={cn('absolute inset-x-0.5 bottom-2 top-7 rounded-xl transition-colors hover:bg-foreground/5', FOCUS, isOver && 'bg-primary/20 ring-2 ring-primary')} />
+        : <span className="absolute inset-x-0.5 bottom-2 top-7 rounded-xl" aria-hidden />}
     </div>
   );
 }

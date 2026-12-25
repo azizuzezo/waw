@@ -18,6 +18,7 @@ import { whenText } from '@/lib/client/dates';
 import { textOn } from '@/lib/colors';
 import { createClient } from '@/lib/db/client';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
+import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
@@ -38,10 +39,12 @@ const GOOGLE: Record<string, [boolean, string]> = {
 export default function CalendarPage() {
   const db = createClient();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
+  const { canEdit } = useWorkspaceRole();
   const openTask = useUIStore((s) => s.setTaskDetailOpen);
   const workspaceId = currentWorkspace?.id;
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [view, setView] = useState<'day' | 'month' | 'agenda'>('month');
+  const [showCancelled, setShowCancelled] = useState(false);
   const [day, setDay] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; });
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
   const [tasks, setTasks] = useState<DueTask[]>([]);
@@ -62,7 +65,7 @@ export default function CalendarPage() {
     if (!workspaceId) return;
     const [ev, tk, mb] = await Promise.all([
       db.from('events').select('*, attendees:event_attendees(user_id,status)').eq('workspace_id', workspaceId).limit(1000),
-      db.from('tasks').select('id,title,due_date,completed_at').eq('workspace_id', workspaceId).not('due_date', 'is', null).limit(500),
+      db.from('tasks').select('id,title,due_date,completed_at').eq('workspace_id', workspaceId).neq('status', 'cancelled').not('due_date', 'is', null).limit(500),
       db.from('workspace_members').select('user_id, profile:profiles(full_name,email)').eq('workspace_id', workspaceId).limit(100),
     ]);
     setFailed(!!ev.error);
@@ -112,10 +115,12 @@ export default function CalendarPage() {
   const weeks = Math.ceil((differenceInCalendarDays(addDays(startOfMonth(addDays(month, 32)), -1), first) + 1) / 7);
   const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(first, i));
   const firstTime = first.getTime();
+  const cancelledCount = (events ?? []).filter((e) => e.cancelled_at).length;
+  const shownEvents = useMemo(() => (events ?? []).filter((e) => showCancelled || !e.cancelled_at), [events, showCancelled]);
   const byDay = useMemo(() => {
     const map = new Map<string, Entry[]>();
     const from = new Date(firstTime);
-    for (const event of events ?? []) {
+    for (const event of shownEvents) {
       for (const at of occurrencesInRange(event, from, addDays(from, 42))) {
         const day = dayKey(at);
         map.set(day, [...(map.get(day) ?? []), { key: `${event.id}::${day}`, day, event }]);
@@ -123,12 +128,12 @@ export default function CalendarPage() {
     }
     map.forEach((list) => list.sort((a, b) => Number(b.event.all_day) - Number(a.event.all_day) || format(new Date(a.event.start_at), 'HH:mm').localeCompare(format(new Date(b.event.start_at), 'HH:mm'))));
     return map;
-  }, [events, firstTime]);
+  }, [shownEvents, firstTime]);
 
   const drop = async (e: DragEndEvent) => {
     const entry = dragging;
     setDragging(null);
-    if (!entry || !e.over) return;
+    if (!entry || !e.over || !canEdit) return;
     const shift = differenceInCalendarDays(new Date(`${e.over.id}T00:00`), new Date(`${entry.day}T00:00`));
     if (!shift) return;
     const move = (iso: string) => addDays(new Date(iso), shift).toISOString();
@@ -151,10 +156,15 @@ export default function CalendarPage() {
               <Button variant="secondary" onClick={() => goTo(new Date(new Date().setHours(0, 0, 0, 0)))}>Today</Button>
               <Button variant="secondary" size="icon" aria-label={view === 'day' ? 'Next day' : 'Next month'} onClick={() => step(1)}><ChevronRight aria-hidden /></Button>
             </div>
-            <Button onClick={() => setDialog({ event: null, day: view === 'day' ? day : null })}><Plus aria-hidden /> New event</Button>
+            {canEdit && <Button onClick={() => setDialog({ event: null, day: view === 'day' ? day : null })}><Plus aria-hidden /> New event</Button>}
           </>
         }
       />
+      {cancelledCount > 0 && (
+        <label className="-mt-3 mb-4 flex w-fit items-center gap-2 text-sm text-muted-foreground">
+          <input type="checkbox" className="h-4 w-4 accent-primary" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} /> Show cancelled, {cancelledCount}
+        </label>
+      )}
       {(google || (google === null && process.env.NEXT_PUBLIC_GOOGLE_CALENDAR)) && (
         <div className="-mt-3 mb-5 flex flex-wrap gap-2">
           {google === null && <Button asChild variant="outline"><a href={`/api/google/connect?workspace=${currentWorkspace?.slug}`}>Connect Google Calendar</a></Button>}
@@ -189,14 +199,21 @@ export default function CalendarPage() {
                 const due = tasks.filter((t) => t.due_date === key && !t.completed_at);
                 return (
                   <Day key={key} id={key} outside={!isSameMonth(day, month)} today={isToday(day)}>
-                    <button
-                      type="button" onClick={() => setDialog({ event: null, day })} aria-label={`Add an event on ${format(day, 'd MMMM')}`}
-                      className={cn('group/day flex w-full items-center gap-1.5 rounded text-left', FOCUS)}
-                    >
-                      <span className={cn('px-1 text-lg font-semibold leading-8 tabular-nums tracking-[-0.03em] decoration-2 underline-offset-4 group-hover/day:underline sm:text-xl', HOLIDAYS[key] && !isToday(day) && 'text-destructive')}>{format(day, 'd')}</span>
-                      {HOLIDAYS[key] && <span className="hidden truncate text-xs text-muted-foreground md:inline">{HOLIDAYS[key]}</span>}
-                    </button>
-                    {entries.slice(0, 3).map((entry) => <Chip key={entry.key} entry={entry} onOpen={() => setDialog({ event: entry.event, day: null })} />)}
+                    {canEdit ? (
+                      <button
+                        type="button" onClick={() => setDialog({ event: null, day })} aria-label={`Add an event on ${format(day, 'd MMMM')}`}
+                        className={cn('group/day flex w-full items-center gap-1.5 rounded text-left', FOCUS)}
+                      >
+                        <span className={cn('px-1 text-lg font-semibold leading-8 tabular-nums tracking-[-0.03em] decoration-2 underline-offset-4 group-hover/day:underline sm:text-xl', HOLIDAYS[key] && !isToday(day) && 'text-destructive')}>{format(day, 'd')}</span>
+                        {HOLIDAYS[key] && <span className="hidden truncate text-xs text-muted-foreground md:inline">{HOLIDAYS[key]}</span>}
+                      </button>
+                    ) : (
+                      <span className="flex w-full items-center gap-1.5">
+                        <span className={cn('px-1 text-lg font-semibold leading-8 tabular-nums tracking-[-0.03em] sm:text-xl', HOLIDAYS[key] && !isToday(day) && 'text-destructive')}>{format(day, 'd')}</span>
+                        {HOLIDAYS[key] && <span className="hidden truncate text-xs text-muted-foreground md:inline">{HOLIDAYS[key]}</span>}
+                      </span>
+                    )}
+                    {entries.slice(0, 3).map((entry) => <Chip key={entry.key} entry={entry} canEdit={canEdit} onOpen={() => setDialog({ event: entry.event, day: null })} />)}
                     {due.slice(0, 2).map((t) => (
                       <button key={t.id} type="button" onClick={() => openTask(true, t.id)} title={`Task due: ${t.title}`} className={cn('flex min-h-6 w-full items-center gap-1.5 rounded px-1 text-left text-xs text-muted-foreground hover:text-foreground', FOCUS)}>
                         <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] border-[1.5px] border-current" aria-hidden /><span className="truncate">{t.title}</span>
@@ -211,7 +228,7 @@ export default function CalendarPage() {
           <DragOverlay>{dragging && <div className="rotate-2 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold shadow-2xl" style={{ background: dragging.event.color, color: textOn(dragging.event.color) }}>{dragging.event.title}</div>}</DragOverlay>
         </DndContext>
       )}
-      {events && view === 'agenda' && <Agenda month={month} events={events} tasks={tasks} onEvent={(event) => setDialog({ event, day: null })} onTask={(id) => openTask(true, id)} />}
+      {events && view === 'agenda' && <Agenda month={month} events={shownEvents} tasks={tasks} onEvent={(event) => setDialog({ event, day: null })} onTask={(id) => openTask(true, id)} />}
 
       <EventDialog open={!!dialog} event={dialog?.event ?? null} day={dialog?.day ?? null} members={members} onClose={() => setDialog(null)} onSaved={load} />
     </div>
@@ -256,14 +273,14 @@ function Day({ id, outside, today, children }: { id: string; outside: boolean; t
   return <div ref={setNodeRef} className={cn('min-h-24 min-w-0 space-y-1 rounded-xl p-1 sm:min-h-32 sm:rounded-2xl sm:p-2', today ? 'tone-sun' : outside ? 'text-muted-foreground opacity-60' : 'tone-fog', isOver && 'ring-2 ring-foreground')}>{children}</div>;
 }
 
-function Chip({ entry, onOpen }: { entry: Entry; onOpen: () => void }) {
+function Chip({ entry, canEdit, onOpen }: { entry: Entry; canEdit: boolean; onOpen: () => void }) {
   const { event } = entry;
   // A repeat is one event, so dragging one day of it would move them all.
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: entry.key, data: entry, disabled: event.recurrence !== 'none' });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: entry.key, data: entry, disabled: !canEdit || event.recurrence !== 'none' });
   return (
     <button
-      ref={setNodeRef} {...attributes} {...listeners} type="button" role="button" onClick={onOpen} title={event.title}
-      className={cn('flex min-h-7 w-full items-center gap-1.5 rounded-lg px-2 text-left text-[13px] font-semibold shadow-[inset_0_0_0_1px_rgb(16_33_63/0.25)]', FOCUS, isDragging && 'opacity-40')}
+      ref={setNodeRef} {...attributes} {...(canEdit ? listeners : {})} type="button" role="button" onClick={onOpen} title={event.title}
+      className={cn('flex min-h-7 w-full items-center gap-1.5 rounded-lg px-2 text-left text-[13px] font-semibold shadow-[inset_0_0_0_1px_rgb(16_33_63/0.25)]', FOCUS, isDragging && 'opacity-40', event.cancelled_at && 'opacity-50 line-through')}
       style={{ background: event.color, color: textOn(event.color) }}
     >
       {!event.all_day && <span className="hidden shrink-0 font-medium tabular-nums xl:inline">{format(new Date(event.start_at), 'HH:mm')}</span>}

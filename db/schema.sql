@@ -15,8 +15,9 @@ CREATE FUNCTION set_updated_at() RETURNS trigger
   LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at := now(); RETURN NEW; END $$;
 
 CREATE TYPE workspace_role AS ENUM ('owner', 'admin', 'member', 'viewer');
-CREATE TYPE project_status AS ENUM ('active', 'archived', 'completed');
+CREATE TYPE project_status AS ENUM ('active', 'archived', 'completed', 'cancelled');
 CREATE TYPE project_role AS ENUM ('lead', 'member', 'viewer');
+CREATE TYPE deletion_request_status AS ENUM ('pending', 'approved', 'rejected', 'withdrawn');
 CREATE TYPE task_priority AS ENUM ('no_priority', 'urgent', 'high', 'medium', 'low');
 CREATE TYPE notification_type AS ENUM (
   'task_assigned', 'task_comment', 'task_due_soon', 'task_overdue',
@@ -229,6 +230,7 @@ CREATE TABLE notes (
   icon text DEFAULT '📝',
   cover_image_url text,
   is_public boolean DEFAULT false,
+  cancelled_at timestamptz,
   created_by uuid REFERENCES profiles(id) ON DELETE SET NULL,
   created_at timestamptz DEFAULT now(),
   updated_at timestamptz DEFAULT now()
@@ -249,6 +251,7 @@ CREATE TABLE events (
   recurrence_until date,
   google_event_id text,
   synced_at timestamptz,
+  cancelled_at timestamptz,
   created_by uuid REFERENCES profiles(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -263,6 +266,25 @@ CREATE TABLE event_attendees (
   status text NOT NULL DEFAULT 'invited' CHECK (status IN ('invited', 'accepted', 'declined')),
   UNIQUE (event_id, user_id)
 );
+
+-- Work data is never deleted directly. A member asks an admin to delete it;
+-- the admin approves (the server then removes the row) or rejects. The
+-- request itself stays as an audit trail.
+CREATE TABLE deletion_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  resource_type text NOT NULL CHECK (resource_type IN ('task', 'project', 'note', 'document', 'event')),
+  resource_id uuid NOT NULL,
+  resource_title text NOT NULL,
+  reason text,
+  requested_by uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  status deletion_request_status NOT NULL DEFAULT 'pending',
+  reviewed_by uuid REFERENCES profiles(id) ON DELETE SET NULL,
+  reviewed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ON deletion_requests (workspace_id, status);
+CREATE INDEX ON deletion_requests (requested_by);
 
 CREATE TABLE google_calendar_connections (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -305,6 +327,7 @@ CREATE TABLE documents (
   file_name text NOT NULL,
   mime_type text,
   size_bytes bigint,
+  cancelled_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -438,6 +461,15 @@ CREATE FUNCTION is_workspace_admin(ws_id uuid, u_id uuid) RETURNS boolean
   )
 $$;
 
+-- Owner, admin and member can change work data. Viewer is read-only.
+CREATE FUNCTION is_workspace_editor(ws_id uuid, u_id uuid) RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM workspace_members
+    WHERE workspace_id = ws_id AND user_id = u_id AND role IN ('owner', 'admin', 'member')
+  )
+$$;
+
 CREATE FUNCTION shares_workspace(a uuid, b uuid) RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (
@@ -454,6 +486,11 @@ $$;
 CREATE FUNCTION can_admin_task(t_id uuid) RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (SELECT 1 FROM tasks WHERE id = t_id AND is_workspace_admin(workspace_id, current_user_id()))
+$$;
+
+CREATE FUNCTION can_edit_task(t_id uuid) RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM tasks WHERE id = t_id AND is_workspace_editor(workspace_id, current_user_id()))
 $$;
 
 -- ── Row level security ──────────────────────────────────────────────────────
@@ -509,7 +546,7 @@ CREATE POLICY manage ON api_keys FOR ALL
   WITH CHECK (is_workspace_admin(workspace_id, current_user_id()) AND created_by = current_user_id());
 
 CREATE POLICY read ON projects FOR SELECT USING (is_workspace_member(workspace_id, current_user_id()));
-CREATE POLICY add ON projects FOR INSERT WITH CHECK (is_workspace_member(workspace_id, current_user_id()));
+CREATE POLICY add ON projects FOR INSERT WITH CHECK (is_workspace_editor(workspace_id, current_user_id()));
 CREATE POLICY edit ON projects FOR UPDATE USING (
   is_workspace_admin(workspace_id, current_user_id())
   OR EXISTS (
@@ -517,7 +554,7 @@ CREATE POLICY edit ON projects FOR UPDATE USING (
     WHERE pm.project_id = projects.id AND pm.user_id = current_user_id() AND pm.role IN ('lead', 'member')
   )
 );
-CREATE POLICY remove ON projects FOR DELETE USING (is_workspace_admin(workspace_id, current_user_id()));
+-- No DELETE policy: projects are cancelled, or deleted after an admin approves a request.
 
 CREATE FUNCTION can_admin_project(p_id uuid) RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -537,27 +574,26 @@ CREATE POLICY manage ON task_statuses FOR ALL
   WITH CHECK (is_workspace_admin(workspace_id, current_user_id()));
 
 CREATE POLICY read ON tasks FOR SELECT USING (is_workspace_member(workspace_id, current_user_id()));
-CREATE POLICY add ON tasks FOR INSERT WITH CHECK (is_workspace_member(workspace_id, current_user_id()));
-CREATE POLICY edit ON tasks FOR UPDATE USING (is_workspace_member(workspace_id, current_user_id()));
-CREATE POLICY remove ON tasks FOR DELETE
-  USING (created_by = current_user_id() OR is_workspace_admin(workspace_id, current_user_id()));
+CREATE POLICY add ON tasks FOR INSERT WITH CHECK (is_workspace_editor(workspace_id, current_user_id()));
+CREATE POLICY edit ON tasks FOR UPDATE USING (is_workspace_editor(workspace_id, current_user_id()));
+-- No DELETE policy: tasks are cancelled (status = 'cancelled'), or deleted after an admin approves a request.
 
 CREATE POLICY read ON task_comments FOR SELECT USING (can_access_task(task_id));
 CREATE POLICY add ON task_comments FOR INSERT
-  WITH CHECK (user_id = current_user_id() AND can_access_task(task_id));
-CREATE POLICY edit ON task_comments FOR UPDATE USING (user_id = current_user_id());
+  WITH CHECK (user_id = current_user_id() AND can_edit_task(task_id));
+CREATE POLICY edit ON task_comments FOR UPDATE USING (user_id = current_user_id() AND can_edit_task(task_id));
 CREATE POLICY remove ON task_comments FOR DELETE
   USING (user_id = current_user_id() OR can_admin_task(task_id));
 
 CREATE POLICY read ON task_attachments FOR SELECT USING (can_access_task(task_id));
 CREATE POLICY add ON task_attachments FOR INSERT
-  WITH CHECK (uploaded_by = current_user_id() AND can_access_task(task_id));
+  WITH CHECK (uploaded_by = current_user_id() AND can_edit_task(task_id));
 CREATE POLICY remove ON task_attachments FOR DELETE
   USING (uploaded_by = current_user_id() OR can_admin_task(task_id));
 
 CREATE POLICY read ON task_collaborators FOR SELECT USING (can_access_task(task_id));
 CREATE POLICY add ON task_collaborators FOR INSERT
-  WITH CHECK (added_by = current_user_id() AND can_access_task(task_id));
+  WITH CHECK (added_by = current_user_id() AND can_edit_task(task_id));
 CREATE POLICY remove ON task_collaborators FOR DELETE
   USING (added_by = current_user_id() OR user_id = current_user_id() OR can_admin_task(task_id));
 
@@ -566,24 +602,23 @@ CREATE POLICY manage ON task_custom_fields FOR ALL
   USING (is_workspace_admin(workspace_id, current_user_id()))
   WITH CHECK (is_workspace_admin(workspace_id, current_user_id()));
 CREATE POLICY manage ON task_custom_field_values FOR ALL
-  USING (can_access_task(task_id)) WITH CHECK (can_access_task(task_id));
+  USING (can_edit_task(task_id)) WITH CHECK (can_edit_task(task_id));
 
 CREATE POLICY read ON notes FOR SELECT
   USING (is_public OR is_workspace_member(workspace_id, current_user_id()));
-CREATE POLICY add ON notes FOR INSERT WITH CHECK (is_workspace_member(workspace_id, current_user_id()));
-CREATE POLICY edit ON notes FOR UPDATE USING (is_workspace_member(workspace_id, current_user_id()));
-CREATE POLICY remove ON notes FOR DELETE
-  USING (created_by = current_user_id() OR is_workspace_admin(workspace_id, current_user_id()));
+CREATE POLICY add ON notes FOR INSERT WITH CHECK (is_workspace_editor(workspace_id, current_user_id()));
+CREATE POLICY edit ON notes FOR UPDATE USING (is_workspace_editor(workspace_id, current_user_id()));
+-- No DELETE policy: notes are cancelled (cancelled_at), or deleted after an admin approves a request.
 
 CREATE POLICY read ON documents FOR SELECT USING (
   is_workspace_member(workspace_id, current_user_id()) AND (shared OR created_by = current_user_id())
 );
 CREATE POLICY add ON documents FOR INSERT
-  WITH CHECK (created_by = current_user_id() AND is_workspace_member(workspace_id, current_user_id()));
+  WITH CHECK (created_by = current_user_id() AND is_workspace_editor(workspace_id, current_user_id()));
 CREATE POLICY edit ON documents FOR UPDATE
   USING (created_by = current_user_id())
-  WITH CHECK (created_by = current_user_id() AND is_workspace_member(workspace_id, current_user_id()));
-CREATE POLICY remove ON documents FOR DELETE USING (created_by = current_user_id());
+  WITH CHECK (created_by = current_user_id() AND is_workspace_editor(workspace_id, current_user_id()));
+-- No DELETE policy: documents are cancelled (cancelled_at), or deleted after an admin approves a request.
 
 CREATE POLICY own ON reminders FOR ALL
   USING (user_id = current_user_id())
@@ -592,13 +627,27 @@ CREATE POLICY own ON reminders FOR ALL
 CREATE POLICY read ON chat_messages FOR SELECT USING (user_id = current_user_id());
 CREATE POLICY remove ON chat_messages FOR DELETE USING (user_id = current_user_id());
 
-CREATE POLICY manage ON events FOR ALL
-  USING (is_workspace_member(workspace_id, current_user_id()))
-  WITH CHECK (is_workspace_member(workspace_id, current_user_id()));
+CREATE POLICY read ON events FOR SELECT USING (is_workspace_member(workspace_id, current_user_id()));
+CREATE POLICY add ON events FOR INSERT WITH CHECK (is_workspace_editor(workspace_id, current_user_id()));
+CREATE POLICY edit ON events FOR UPDATE USING (is_workspace_editor(workspace_id, current_user_id()));
+-- No DELETE policy: events are cancelled (cancelled_at), or deleted after an admin approves a request.
 -- The subquery is itself filtered by the events policy.
-CREATE POLICY manage ON event_attendees FOR ALL
-  USING (EXISTS (SELECT 1 FROM events e WHERE e.id = event_id))
-  WITH CHECK (EXISTS (SELECT 1 FROM events e WHERE e.id = event_id));
+CREATE POLICY read ON event_attendees FOR SELECT
+  USING (EXISTS (SELECT 1 FROM events e WHERE e.id = event_id));
+CREATE POLICY add ON event_attendees FOR INSERT
+  WITH CHECK (EXISTS (SELECT 1 FROM events e WHERE e.id = event_id AND is_workspace_editor(e.workspace_id, current_user_id())));
+CREATE POLICY edit ON event_attendees FOR UPDATE
+  USING (EXISTS (SELECT 1 FROM events e WHERE e.id = event_id AND is_workspace_editor(e.workspace_id, current_user_id())));
+CREATE POLICY remove ON event_attendees FOR DELETE
+  USING (EXISTS (SELECT 1 FROM events e WHERE e.id = event_id AND is_workspace_editor(e.workspace_id, current_user_id())));
+
+CREATE POLICY read ON deletion_requests FOR SELECT
+  USING (is_workspace_member(workspace_id, current_user_id()));
+CREATE POLICY add ON deletion_requests FOR INSERT
+  WITH CHECK (requested_by = current_user_id() AND is_workspace_editor(workspace_id, current_user_id()));
+CREATE POLICY edit ON deletion_requests FOR UPDATE
+  USING (is_workspace_admin(workspace_id, current_user_id()))
+  WITH CHECK (is_workspace_admin(workspace_id, current_user_id()));
 
 CREATE POLICY own ON google_calendar_connections FOR ALL
   USING (user_id = current_user_id()) WITH CHECK (user_id = current_user_id());
@@ -716,7 +765,7 @@ BEGIN
     'profiles', 'workspaces', 'workspace_members', 'workspace_invitations', 'api_keys', 'projects',
     'project_members', 'task_statuses', 'tasks', 'task_comments', 'task_attachments', 'task_collaborators',
     'task_custom_fields', 'task_custom_field_values', 'notes', 'documents',
-    'reminders', 'events', 'event_attendees', 'activity_logs', 'notifications'
+    'reminders', 'events', 'event_attendees', 'deletion_requests', 'activity_logs', 'notifications'
   ] LOOP
     EXECUTE format('CREATE TRIGGER bump_change_counter AFTER INSERT OR UPDATE OR DELETE ON %I
                     FOR EACH ROW EXECUTE FUNCTION bump_change_counter()', t);

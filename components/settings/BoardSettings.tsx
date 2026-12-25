@@ -70,7 +70,7 @@ export function BoardSettings({ workspaceId }: { workspaceId: string }) {
               <label className="mr-2 flex h-10 items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" className="h-4 w-4 accent-primary" checked={c.is_done} disabled={busy} onChange={() => run(db.from('task_statuses').update({ is_done: !c.is_done }).eq('id', c.id), 'The column could not be changed.', reload)} /> Finished</label>
               <IconButton label={`Move ${c.name} up`} disabled={busy || i === 0} onClick={() => swap(i, -1)}><ArrowUp className="h-4 w-4" aria-hidden /></IconButton>
               <IconButton label={`Move ${c.name} down`} disabled={busy || i === statuses.length - 1} onClick={() => swap(i, 1)}><ArrowDown className="h-4 w-4" aria-hidden /></IconButton>
-              <IconButton label={`Delete ${c.name}`} danger disabled={busy || statuses.length === 1} onClick={() => removeColumn(c)}><Trash2 className="h-4 w-4" aria-hidden /></IconButton>
+              <IconButton label={c.key === 'cancelled' ? 'The Cancelled column is used when cancelling tasks' : `Delete ${c.name}`} danger disabled={busy || statuses.length === 1 || c.key === 'cancelled'} onClick={() => removeColumn(c)}><Trash2 className="h-4 w-4" aria-hidden /></IconButton>
             </li>
           ))}
         </ul>

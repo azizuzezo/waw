@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Ban, RotateCcw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { DeleteRequestDialog } from '@/components/common/DeleteRequestDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, fieldClass, selectClass } from '@/components/ui/field';
@@ -11,6 +12,7 @@ import { api } from '@/lib/client/api';
 import { toLocalInput, whenText } from '@/lib/client/dates';
 import { COLORS } from '@/lib/colors';
 import { createClient } from '@/lib/db/client';
+import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
 import type { CalendarEvent, EventRecurrence } from '@/types';
@@ -24,6 +26,8 @@ export function EventDialog({ open, event, day, members, onClose, onSaved }: {
 }) {
   const db = createClient();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
+  const { canEdit, isAdmin } = useWorkspaceRole();
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
@@ -67,7 +71,7 @@ export function EventDialog({ open, event, day, members, onClose, onSaved }: {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentWorkspace || !currentUser) return;
+    if (!currentWorkspace || !currentUser || !canEdit) return;
     const from = new Date(allDay ? `${start.slice(0, 10)}T00:00` : start);
     const to = new Date(allDay ? `${end.slice(0, 10)}T23:59` : end);
     if (to <= from) { toast.error('The event has to end after it starts.'); return; }
@@ -119,11 +123,23 @@ export function EventDialog({ open, event, day, members, onClose, onSaved }: {
     }
   };
 
-  const remove = async () => {
+  const cancelEvent = async () => {
+    if (!event || !canEdit) return;
     setBusy('delete');
-    const { error } = await db.from('events').delete().eq('id', event!.id);
+    const { error } = await db.from('events').update({ cancelled_at: new Date().toISOString() }).eq('id', event.id);
     setBusy(null);
-    if (error) { toast.error('The event could not be deleted.'); return; }
+    if (error) { toast.error('The event could not be cancelled.'); return; }
+    toast.success('Event cancelled. You can restore it from Show cancelled.');
+    onSaved();
+    onClose();
+  };
+  const restoreEvent = async () => {
+    if (!event || !canEdit) return;
+    setBusy('delete');
+    const { error } = await db.from('events').update({ cancelled_at: null }).eq('id', event.id);
+    setBusy(null);
+    if (error) { toast.error('The event could not be restored.'); return; }
+    toast.success('Event restored.');
     onSaved();
     onClose();
   };
@@ -139,33 +155,39 @@ export function EventDialog({ open, event, day, members, onClose, onSaved }: {
           <DialogTitle>{event ? 'Edit event' : 'New event'}</DialogTitle>
           <DialogDescription>Everyone in {currentWorkspace?.name} can see it.</DialogDescription>
         </DialogHeader>
+        {event?.cancelled_at && (
+          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-destructive">
+            This event is cancelled.
+            {canEdit && <Button type="button" size="sm" variant="outline" className="h-9" onClick={restoreEvent} loading={busy === 'delete'}><RotateCcw aria-hidden /> Restore event</Button>}
+          </p>
+        )}
         <form onSubmit={save} className="space-y-4">
-          <Field label="Title" htmlFor="event-title"><Input id="event-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} /></Field>
+          <Field label="Title" htmlFor="event-title"><Input id="event-title" value={title} disabled={!canEdit} onChange={(e) => setTitle(e.target.value)} required maxLength={200} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Starts" htmlFor="event-start"><Input id="event-start" type={allDay ? 'date' : 'datetime-local'} value={time(start)} onChange={setTime(setStart, start)} required /></Field>
-            <Field label="Ends" htmlFor="event-end"><Input id="event-end" type={allDay ? 'date' : 'datetime-local'} value={time(end)} onChange={setTime(setEnd, end)} required /></Field>
+            <Field label="Starts" htmlFor="event-start"><Input id="event-start" type={allDay ? 'date' : 'datetime-local'} value={time(start)} disabled={!canEdit} onChange={setTime(setStart, start)} required /></Field>
+            <Field label="Ends" htmlFor="event-end"><Input id="event-end" type={allDay ? 'date' : 'datetime-local'} value={time(end)} disabled={!canEdit} onChange={setTime(setEnd, end)} required /></Field>
           </div>
-          <label className="flex w-fit items-center gap-2.5 text-sm font-medium"><input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="h-4 w-4 accent-primary" /> All day</label>
+          <label className="flex w-fit items-center gap-2.5 text-sm font-medium"><input type="checkbox" checked={allDay} disabled={!canEdit} onChange={(e) => setAllDay(e.target.checked)} className="h-4 w-4 accent-primary" /> All day</label>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Remind me" htmlFor="event-remind">
-              <select id="event-remind" value={remind} onChange={(e) => setRemind(e.target.value)} className={selectClass}>{REMIND.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              <select id="event-remind" value={remind} disabled={!canEdit} onChange={(e) => setRemind(e.target.value)} className={selectClass}>{REMIND.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             </Field>
             <Field label="Repeat" htmlFor="event-repeat">
-              <select id="event-repeat" value={recurrence} onChange={(e) => setRecurrence(e.target.value as EventRecurrence)} className={selectClass}>
+              <select id="event-repeat" value={recurrence} disabled={!canEdit} onChange={(e) => setRecurrence(e.target.value as EventRecurrence)} className={selectClass}>
                 <option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option>
               </select>
             </Field>
           </div>
-          {recurrence !== 'none' && <Field label="Repeat until" htmlFor="event-until" optional><Input id="event-until" type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></Field>}
-          <Field label="Place or link" htmlFor="event-place" optional><Input id="event-place" value={location} onChange={(e) => setLocation(e.target.value)} maxLength={300} /></Field>
-          <Field label="Notes" htmlFor="event-notes" optional><textarea id="event-notes" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className={fieldClass} /></Field>
+          {recurrence !== 'none' && <Field label="Repeat until" htmlFor="event-until" optional><Input id="event-until" type="date" value={until} disabled={!canEdit} onChange={(e) => setUntil(e.target.value)} /></Field>}
+          <Field label="Place or link" htmlFor="event-place" optional><Input id="event-place" value={location} disabled={!canEdit} onChange={(e) => setLocation(e.target.value)} maxLength={300} /></Field>
+          <Field label="Notes" htmlFor="event-notes" optional><textarea id="event-notes" value={description} disabled={!canEdit} onChange={(e) => setDescription(e.target.value)} rows={2} className={fieldClass} /></Field>
           {others.length > 0 && (
             <fieldset>
               <legend className="mb-1.5 text-sm font-semibold">Invite</legend>
               <div className="max-h-36 overflow-y-auto rounded-xl border px-3.5 py-1">
                 {others.map((m) => (
                   <label key={m.user_id} className="flex min-h-10 items-center gap-2.5 text-sm">
-                    <input type="checkbox" className="h-4 w-4 accent-primary" checked={invited.includes(m.user_id)} onChange={(e) => setInvited((p) => (e.target.checked ? [...p, m.user_id] : p.filter((x) => x !== m.user_id)))} />
+                    <input type="checkbox" className="h-4 w-4 accent-primary" checked={invited.includes(m.user_id)} disabled={!canEdit} onChange={(e) => setInvited((p) => (e.target.checked ? [...p, m.user_id] : p.filter((x) => x !== m.user_id)))} />
                     {m.profile!.full_name || m.profile!.email}
                   </label>
                 ))}
@@ -177,18 +199,31 @@ export function EventDialog({ open, event, day, members, onClose, onSaved }: {
             <div className="flex gap-1">
               {Object.entries(COLORS).map(([name, value]) => (
                 <label key={value} title={name} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-                  <input type="radio" name="color" className="sr-only" checked={color === value} onChange={() => setColor(value)} aria-label={name} />
+                  <input type="radio" name="color" className="sr-only" checked={color === value} disabled={!canEdit} onChange={() => setColor(value)} aria-label={name} />
                   <span className={cn('h-8 w-8 rounded-[10px]', color === value && 'ring-2 ring-foreground ring-offset-2 ring-offset-popover')} style={{ background: value }} />
                 </label>
               ))}
             </div>
           </fieldset>
           <div className="flex items-center justify-end gap-2 border-t pt-4">
-            {event && <Button type="button" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={remove} loading={busy === 'delete'} disabled={!!busy}><Trash2 aria-hidden /> Delete</Button>}
-            <Button type="button" variant="ghost" onClick={onClose} disabled={!!busy}>Cancel</Button>
-            <Button type="submit" loading={busy === 'save'} disabled={!title.trim() || !!busy}>{event ? 'Save changes' : 'Add event'}</Button>
+            {event && canEdit && !event.cancelled_at && <Button type="button" variant="ghost" className="mr-auto" onClick={cancelEvent} loading={busy === 'delete'} disabled={!!busy}><Ban aria-hidden /> Cancel event</Button>}
+            {event && canEdit && <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDeleteOpen(true)} disabled={!!busy}><Trash2 aria-hidden /> {isAdmin ? 'Delete' : 'Ask to delete'}</Button>}
+            <Button type="button" variant="ghost" onClick={onClose} disabled={!!busy}>Close</Button>
+            {canEdit && <Button type="submit" loading={busy === 'save'} disabled={!title.trim() || !!busy}>{event ? 'Save changes' : 'Add event'}</Button>}
           </div>
         </form>
+        {event && currentWorkspace && canEdit && (
+          <DeleteRequestDialog
+            open={deleteOpen}
+            onClose={() => setDeleteOpen(false)}
+            workspaceId={currentWorkspace.id}
+            resourceType="event"
+            resourceId={event.id}
+            resourceTitle={event.title}
+            isAdmin={isAdmin}
+            onDone={() => { onSaved(); onClose(); }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

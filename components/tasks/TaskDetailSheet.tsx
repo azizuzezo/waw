@@ -9,7 +9,8 @@ import { RichTextEditor, type RichTextValue } from '@/components/editor/RichText
 import { RichTextContent } from '@/components/editor/RichTextContent';
 import { notifyCollaborationEmail } from '@/lib/client/notify-email';
 import type { Task, Profile, TaskComment, TaskAttachment, TaskCollaborator } from '@/types';
-import { AlarmClock, Check, Link2, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { AlarmClock, Ban, Check, Link2, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { DeleteRequestDialog } from '@/components/common/DeleteRequestDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -23,6 +24,7 @@ import type { ToolResult } from '@/lib/tools/registry';
 import { toast } from 'sonner';
 import { formatRelativeTime, extractMentionIds, formatFileSize, getInitials } from '@/lib/utils';
 import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
+import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { useCustomFields } from '@/lib/hooks/useCustomFields';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
 import type { TaskCustomFieldValue } from '@/types';
@@ -42,6 +44,7 @@ function hasImageNode(node: unknown): boolean {
 export function TaskDetailSheet() {
   const { taskDetailOpen, taskDetailId, setTaskDetailOpen } = useUIStore();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
+  const { canEdit, isAdmin } = useWorkspaceRole();
   const { statuses, doneKeys, defaultKey } = useTaskStatuses(currentWorkspace?.id);
   const { fields: customFields } = useCustomFields(currentWorkspace?.id);
   const t = useT('tasks');
@@ -59,6 +62,8 @@ export function TaskDetailSheet() {
   const [assigneeId, setAssigneeId] = useState('');
   const [saving, setSaving] = useState(false);
   const [completing, setCompleting] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
 
   // Comments states
@@ -251,7 +256,7 @@ export function TaskDetailSheet() {
 
   // Save changes handler
   const handleSave = async () => {
-    if (!task) return;
+    if (!task || !canEdit) return;
     setSaving(true);
     try {
       const { data, error } = await db
@@ -340,8 +345,9 @@ export function TaskDetailSheet() {
 
   // One-click shortcut to the workspace's "done" column (and back again).
   const isDone = !!task && doneKeys.has(task.status);
+  const isCancelled = task?.status === 'cancelled';
   const handleToggleComplete = async () => {
-    if (!task) return;
+    if (!task || !canEdit) return;
     const next = isDone
       ? (statuses.find((s) => !s.is_done)?.key ?? defaultKey)
       : statuses.find((s) => s.is_done)?.key;
@@ -378,6 +384,42 @@ export function TaskDetailSheet() {
       toast.error(tc('errorContactSupport'));
     } finally {
       setCompleting(false);
+    }
+  };
+
+  // Cancel instead of delete: the task moves to the Cancelled column and can
+  // be restored. Deleting it for good needs an admin's approval.
+  const handleCancel = async () => {
+    if (!task || !canEdit) return;
+    setCancelling(true);
+    try {
+      const { error } = await db.from('tasks').update({ status: 'cancelled', completed_at: null }).eq('id', task.id);
+      if (error) throw error;
+      setTask({ ...task, status: 'cancelled', completed_at: null });
+      setStatus('cancelled');
+      toast.success('Task cancelled. You can restore it from the Cancelled column.');
+      window.dispatchEvent(new Event('task-updated'));
+    } catch {
+      toast.error(tc('errorContactSupport'));
+    } finally {
+      setCancelling(false);
+    }
+  };
+  const handleRestore = async () => {
+    if (!task || !canEdit) return;
+    const next = statuses.find((s) => !s.is_done && s.key !== 'cancelled')?.key ?? defaultKey;
+    setCancelling(true);
+    try {
+      const { error } = await db.from('tasks').update({ status: next, completed_at: null }).eq('id', task.id);
+      if (error) throw error;
+      setTask({ ...task, status: next, completed_at: null });
+      setStatus(next);
+      toast.success('Task restored.');
+      window.dispatchEvent(new Event('task-updated'));
+    } catch {
+      toast.error(tc('errorContactSupport'));
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -422,7 +464,7 @@ export function TaskDetailSheet() {
     e?.preventDefault();
     const { json, text } = commentRef.current;
     const hasImage = hasImageNode(json);
-    if ((!text.trim() && !hasImage) || !task || !currentUser) return;
+    if ((!text.trim() && !hasImage) || !task || !currentUser || !canEdit) return;
     setPostingComment(true);
 
     try {
@@ -499,7 +541,7 @@ export function TaskDetailSheet() {
   const handleUploadAttachment = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = ''; // allow re-selecting the same file later
-    if (!file || !task || !currentUser) return;
+    if (!file || !task || !currentUser || !canEdit) return;
 
     if (file.size > MAX_ATTACHMENT_BYTES) {
       toast.error(t('attachmentTooLargeToast'));
@@ -542,6 +584,7 @@ export function TaskDetailSheet() {
 
   // Delete attachment
   const handleDeleteAttachment = async (attachment: TaskAttachment) => {
+    if (!canEdit) return;
     setDeletingAttachmentId(attachment.id);
     try {
       // Removes both the file and its row.
@@ -558,7 +601,7 @@ export function TaskDetailSheet() {
 
   // Add a collaborator to this task + notify them.
   const handleAddCollaborator = async (userId: string) => {
-    if (!task || !currentWorkspace || !currentUser) return;
+    if (!task || !currentWorkspace || !currentUser || !canEdit) return;
     setAddingCollabId(userId);
     try {
       const { data, error } = await db
@@ -594,6 +637,7 @@ export function TaskDetailSheet() {
 
   // Remove a collaborator from this task.
   const handleRemoveCollaborator = async (collab: TaskCollaborator) => {
+    if (!canEdit) return;
     setRemovingCollabId(collab.id);
     try {
       const { error } = await db.from('task_collaborators').delete().eq('id', collab.id);
@@ -619,17 +663,21 @@ export function TaskDetailSheet() {
         ) : (
           <div className="space-y-8 px-5 pb-10 pt-5 sm:px-7">
             <header>
-              <div className="flex min-h-9 items-center gap-1 pr-12">
-                <Button type="button" size="sm" variant={isDone ? 'outline' : 'default'} onClick={handleToggleComplete} loading={completing} className="h-9">
-                  {isDone ? <RotateCcw aria-hidden /> : <Check aria-hidden />} {isDone ? 'Open again' : 'Mark as done'}
-                </Button>
+              <div className="flex min-h-9 flex-wrap items-center gap-1 pr-12">
+                {canEdit && (isCancelled
+                  ? <Button type="button" size="sm" variant="outline" onClick={handleRestore} loading={cancelling} className="h-9"><RotateCcw aria-hidden /> Restore task</Button>
+                  : <Button type="button" size="sm" variant={isDone ? 'outline' : 'default'} onClick={handleToggleComplete} loading={completing} className="h-9">
+                      {isDone ? <RotateCcw aria-hidden /> : <Check aria-hidden />} {isDone ? 'Open again' : 'Mark as done'}
+                    </Button>)}
+                {canEdit && !isCancelled && <Button type="button" size="sm" variant="ghost" className="h-9" onClick={handleCancel} loading={cancelling}><Ban aria-hidden /> Cancel task</Button>}
                 <Button type="button" size="sm" variant="ghost" className="h-9" onClick={() => setReminder({ title: task.title, taskId: task.id })}><AlarmClock aria-hidden /> Remind me</Button>
                 <Button type="button" size="icon" variant="ghost" className="h-9 w-9" onClick={handleCopyLink} aria-label="Copy link to this task" title="Copy link"><Link2 aria-hidden /></Button>
+                {canEdit && <Button type="button" size="sm" variant="ghost" className="h-9 text-destructive hover:text-destructive" onClick={() => setDeleteOpen(true)}><Trash2 aria-hidden /> {isAdmin ? 'Delete' : 'Ask to delete'}</Button>}
               </div>
               <SheetTitle className="sr-only">Task {taskRef(task.task_number)}</SheetTitle>
               <textarea
-                aria-label="Title" value={title} rows={1} maxLength={300} onChange={(e) => setTitle(e.target.value.replace(/\n/g, ' '))}
-                className="grow -mx-2 mt-4 w-[calc(100%+1rem)] resize-none rounded-xl bg-transparent px-2 py-1 text-3xl font-semibold leading-[1.08] tracking-[-0.04em] outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Title" value={title} rows={1} maxLength={300} disabled={!canEdit} onChange={(e) => setTitle(e.target.value.replace(/\n/g, ' '))}
+                className="grow -mx-2 mt-4 w-[calc(100%+1rem)] resize-none rounded-xl bg-transparent px-2 py-1 text-3xl font-semibold leading-[1.08] tracking-[-0.04em] outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:hover:bg-transparent"
               />
               <SheetDescription className="mt-2 text-[15px]">
                 {taskRef(task.task_number)} by {task.creator?.full_name || task.creator?.email || 'someone'}, changed {formatRelativeTime(task.updated_at)}
@@ -637,35 +685,35 @@ export function TaskDetailSheet() {
             </header>
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-4">
-              <Field label="Status" htmlFor="task-status"><select id="task-status" value={status} onChange={(e) => setStatus(e.target.value)} className={selectClass}>{statuses.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}</select></Field>
-              <Field label="Due" htmlFor="task-due"><Input id="task-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>
+              <Field label="Status" htmlFor="task-status"><select id="task-status" value={status} disabled={!canEdit} onChange={(e) => setStatus(e.target.value)} className={selectClass}>{statuses.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}</select></Field>
+              <Field label="Due" htmlFor="task-due"><Input id="task-due" type="date" value={dueDate} disabled={!canEdit} onChange={(e) => setDueDate(e.target.value)} /></Field>
               <Field label="Priority" htmlFor="task-priority">
-                <select id="task-priority" value={priority} onChange={(e) => setPriority(e.target.value)} className={selectClass}>
+                <select id="task-priority" value={priority} disabled={!canEdit} onChange={(e) => setPriority(e.target.value)} className={selectClass}>
                   <option value="no_priority">None</option><option value="urgent">Urgent</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
                 </select>
               </Field>
-              <Field label="Assignee" htmlFor="task-assignee"><select id="task-assignee" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={selectClass}><option value="">Nobody</option>{members.map((m) => <option key={m.id} value={m.id}>{m.full_name || m.email}</option>)}</select></Field>
+              <Field label="Assignee" htmlFor="task-assignee"><select id="task-assignee" value={assigneeId} disabled={!canEdit} onChange={(e) => setAssigneeId(e.target.value)} className={selectClass}><option value="">Nobody</option>{members.map((m) => <option key={m.id} value={m.id}>{m.full_name || m.email}</option>)}</select></Field>
               {customFields.map((f) => (
                 <Field key={f.id} label={f.name} htmlFor={`field-${f.id}`}>
                   {f.field_type === 'select' ? (
-                    <select id={`field-${f.id}`} value={fieldValues[f.id] || ''} onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))} className={selectClass}><option value="">Not set</option>{f.options.map((o) => <option key={o}>{o}</option>)}</select>
-                  ) : <Input id={`field-${f.id}`} type={f.field_type} value={fieldValues[f.id] || ''} onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))} />}
+                    <select id={`field-${f.id}`} value={fieldValues[f.id] || ''} disabled={!canEdit} onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))} className={selectClass}><option value="">Not set</option>{f.options.map((o) => <option key={o}>{o}</option>)}</select>
+                  ) : <Input id={`field-${f.id}`} type={f.field_type} value={fieldValues[f.id] || ''} disabled={!canEdit} onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))} />}
                 </Field>
               ))}
             </div>
 
             <section>
               <h3 className="mb-2 text-xl font-semibold tracking-[-0.03em]">Description</h3>
-              <RichTextEditor key={`desc-${task.id}`} content={task.description ?? null} placeholder="What does done look like?" onChange={(value) => { descriptionRef.current = value; }} mentionUsers={mentionUsers} className="text-[15px]" />
-              <Button onClick={handleSave} loading={saving} className="mt-4">Save changes</Button>
+              <RichTextEditor key={`desc-${task.id}`} content={task.description ?? null} placeholder="What does done look like?" editable={canEdit} onChange={(value) => { descriptionRef.current = value; }} mentionUsers={mentionUsers} className="text-[15px]" />
+              {canEdit && <Button onClick={handleSave} loading={saving} className="mt-4">Save changes</Button>}
             </section>
 
-            {!isDone && <Unstuck key={`stuck-${task.id}`} task={task} />}
+            {canEdit && !isDone && !isCancelled && <Unstuck key={`stuck-${task.id}`} task={task} />}
 
             <section>
               <div className="flex items-center justify-between">
                 <h3 className="text-xl font-semibold tracking-[-0.03em]">Also working on this</h3>
-                <Button type="button" size="sm" variant="ghost" className="-mr-3 h-9" onClick={() => setAddCollabOpen(true)}><Plus aria-hidden /> Add someone</Button>
+                {canEdit && <Button type="button" size="sm" variant="ghost" className="-mr-3 h-9" onClick={() => setAddCollabOpen(true)}><Plus aria-hidden /> Add someone</Button>}
               </div>
               {collaborators.length === 0 ? <p className="text-sm text-muted-foreground">Nobody else yet.</p> : (
                 <ul className="divide-y">
@@ -673,7 +721,7 @@ export function TaskDetailSheet() {
                     <li key={c.id} className="flex items-center gap-2.5 py-1 text-sm">
                       <Avatar className="h-7 w-7"><AvatarImage src={c.profile?.avatar_url || ''} alt="" /><AvatarFallback className="text-[11px]">{getInitials(c.profile?.full_name)}</AvatarFallback></Avatar>
                       <span className="flex-1 truncate font-medium">{c.profile?.full_name || c.profile?.email}</span>
-                      <SmallButton label={`Remove ${c.profile?.full_name || 'person'}`} disabled={removingCollabId === c.id} onClick={() => handleRemoveCollaborator(c)}><X className="h-4 w-4" aria-hidden /></SmallButton>
+                      {canEdit && <SmallButton label={`Remove ${c.profile?.full_name || 'person'}`} disabled={removingCollabId === c.id} onClick={() => handleRemoveCollaborator(c)}><X className="h-4 w-4" aria-hidden /></SmallButton>}
                     </li>
                   ))}
                 </ul>
@@ -683,7 +731,7 @@ export function TaskDetailSheet() {
             <section>
               <div className="flex items-center justify-between">
                 <h3 className="text-xl font-semibold tracking-[-0.03em]">Files</h3>
-                <Button type="button" variant="ghost" size="sm" className="-mr-3 h-9" onClick={() => fileInputRef.current?.click()} loading={uploading}><Plus aria-hidden /> Attach a file</Button>
+                {canEdit && <Button type="button" variant="ghost" size="sm" className="-mr-3 h-9" onClick={() => fileInputRef.current?.click()} loading={uploading}><Plus aria-hidden /> Attach a file</Button>}
                 <input ref={fileInputRef} type="file" className="hidden" onChange={handleUploadAttachment} />
               </div>
               {attachments.length === 0 ? <p className="text-sm text-muted-foreground">Nothing attached. Up to 10 MB per file.</p> : (
@@ -694,7 +742,7 @@ export function TaskDetailSheet() {
                         <span className="block truncate text-sm font-medium">{a.name}</span>
                         <span className="block text-[13px] text-muted-foreground">{formatFileSize(a.size_bytes)}, {a.uploader?.full_name || 'a teammate'}, {formatRelativeTime(a.created_at)}</span>
                       </button>
-                      {a.uploaded_by === currentUser?.id && <SmallButton label={`Delete ${a.name}`} disabled={deletingAttachmentId === a.id} onClick={() => handleDeleteAttachment(a)}><Trash2 className="h-4 w-4" aria-hidden /></SmallButton>}
+                      {canEdit && a.uploaded_by === currentUser?.id && <SmallButton label={`Delete ${a.name}`} disabled={deletingAttachmentId === a.id} onClick={() => handleDeleteAttachment(a)}><Trash2 className="h-4 w-4" aria-hidden /></SmallButton>}
                     </li>
                   ))}
                 </ul>
@@ -714,22 +762,38 @@ export function TaskDetailSheet() {
                   </li>
                 ))}
               </ul>
-              <RichTextEditor
-                key={`comment-${commentKey}`} content={null} placeholder="Write a comment, @ to mention" showToolbar={false}
-                onChange={(value) => {
-                  commentRef.current = value;
-                  const empty = !value.text.trim() && !hasImageNode(value.json);
-                  if (empty !== commentEmpty) setCommentEmpty(empty);
-                }}
-                onSubmit={() => handlePostComment()} className="mt-4 border border-input bg-background text-[15px]" mentionUsers={mentionUsers} onImageUpload={uploadCommentImage} showImageButton
-              />
-              <Button type="button" variant="outline" className="mt-2" onClick={() => handlePostComment()} loading={postingComment} disabled={commentEmpty}>Post comment</Button>
+              {canEdit && (
+                <>
+                  <RichTextEditor
+                    key={`comment-${commentKey}`} content={null} placeholder="Write a comment, @ to mention" showToolbar={false}
+                    onChange={(value) => {
+                      commentRef.current = value;
+                      const empty = !value.text.trim() && !hasImageNode(value.json);
+                      if (empty !== commentEmpty) setCommentEmpty(empty);
+                    }}
+                    onSubmit={() => handlePostComment()} className="mt-4 border border-input bg-background text-[15px]" mentionUsers={mentionUsers} onImageUpload={uploadCommentImage} showImageButton
+                  />
+                  <Button type="button" variant="outline" className="mt-2" onClick={() => handlePostComment()} loading={postingComment} disabled={commentEmpty}>Post comment</Button>
+                </>
+              )}
             </section>
           </div>
         )}
       </SheetContent>
 
       <ReminderDialog draft={reminder} onClose={() => setReminder(null)} />
+      {task && currentWorkspace && (
+        <DeleteRequestDialog
+          open={deleteOpen}
+          onClose={() => setDeleteOpen(false)}
+          workspaceId={currentWorkspace.id}
+          resourceType="task"
+          resourceId={task.id}
+          resourceTitle={task.title}
+          isAdmin={isAdmin}
+          onDone={() => { setTaskDetailOpen(false, null); window.dispatchEvent(new Event('task-updated')); }}
+        />
+      )}
       <Dialog open={addCollabOpen} onOpenChange={setAddCollabOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader className="text-left"><DialogTitle>Add someone</DialogTitle><DialogDescription>They get a notification and can follow this task.</DialogDescription></DialogHeader>

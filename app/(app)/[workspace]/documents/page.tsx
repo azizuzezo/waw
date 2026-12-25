@@ -20,20 +20,24 @@ import { api, errorText } from '@/lib/client/api';
 import { daysUntil, money, whenInText, whenText } from '@/lib/client/dates';
 import { DOCUMENT_CATEGORIES, type DocumentCategory, type DocumentRow } from '@/lib/documents/types';
 import { useDocuments } from '@/lib/hooks/useDocuments';
+import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { cn } from '@/lib/utils';
 
 type View = 'papers' | 'dates' | 'spending';
 
 export default function DocumentsPage() {
   const { documents, setDocuments, failed, reload } = useDocuments();
+  const { canEdit } = useWorkspaceRole();
   const params = useSearchParams();
   const [openId, setOpenId] = useState<string | null>(() => params.get('open'));
   const [view, setView] = useState<View>(() => (params.get('view') === 'spending' ? 'spending' : 'papers'));
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<DocumentCategory | ''>('');
+  const [showCancelled, setShowCancelled] = useState(false);
 
-  const ready = useMemo(() => (documents ?? []).filter((d) => d.status === 'ready'), [documents]);
-  const pending = (documents ?? []).filter((d) => d.status !== 'ready');
+  const ready = useMemo(() => (documents ?? []).filter((d) => d.status === 'ready' && (showCancelled || !d.cancelled_at)), [documents, showCancelled]);
+  const pending = (documents ?? []).filter((d) => d.status !== 'ready' && !d.cancelled_at);
+  const hasCancelled = (documents ?? []).some((d) => d.status === 'ready' && d.cancelled_at);
   const q = query.trim().toLowerCase();
   const found = ready.filter((d) => (!category || d.category === category) &&
     (!q || `${d.title} ${d.summary} ${d.facts.map((f) => f.value).join(' ')}`.toLowerCase().includes(q)));
@@ -50,7 +54,7 @@ export default function DocumentsPage() {
   return (
     <div className="pb-3">
       <PageHeader title="Documents" description="Private to you, unless you share one." />
-      <ScanBox onAdded={(doc) => setDocuments((prev) => [doc, ...(prev ?? []).filter((d) => d.id !== doc.id)])} />
+      {canEdit && <ScanBox onAdded={(doc) => setDocuments((prev) => [doc, ...(prev ?? []).filter((d) => d.id !== doc.id)])} />}
 
       {pending.length > 0 && (
         <ul className="mt-3 divide-y rounded-3xl border-2 border-border px-5 sm:mt-4">
@@ -88,6 +92,11 @@ export default function DocumentsPage() {
                     <option value="">All kinds</option>{used.map((c) => <option key={c} value={c}>{DOCUMENT_CATEGORIES[c].plural}</option>)}
                   </select>
                 )}
+                {hasCancelled && (
+                  <label className="flex w-fit items-center gap-2 text-sm text-muted-foreground">
+                    <input type="checkbox" className="h-4 w-4 accent-primary" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} /> Show cancelled
+                  </label>
+                )}
               </>
             )}
           </div>
@@ -106,7 +115,7 @@ export default function DocumentsPage() {
                         type="button" onClick={() => setOpenId(d.id)}
                         className={cn('flex aspect-[4/5] w-full flex-col overflow-hidden rounded-3xl p-4 text-left transition-transform duration-200 hover:-translate-y-1 hover:-rotate-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5', soon ? 'tone-coral' : spent ? 'tone-mint' : 'tone-fog')}
                       >
-                        <span className="text-sm font-semibold text-muted-foreground">{DOCUMENT_CATEGORIES[d.category].name}{d.shared && ', shared'}</span>
+                        <span className="text-sm font-semibold text-muted-foreground">{DOCUMENT_CATEGORIES[d.category].name}{d.shared && ', shared'}{d.cancelled_at && <span className="ml-1.5 text-destructive">Cancelled</span>}</span>
                         <span className="mt-1 line-clamp-3 break-words text-lg font-semibold leading-[1.12] tracking-[-0.035em] sm:text-[1.375rem]">{d.title}</span>
                         <span className="mt-4 block w-full"><Lines widths={[88, 64, 78]} /></span>
                         <span className="mt-auto block w-full pt-3">

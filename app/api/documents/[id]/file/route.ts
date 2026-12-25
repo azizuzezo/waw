@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { fail, UUID } from '@/lib/api/http';
 import { createClient } from '@/lib/db/server';
-import { deleteObject, presignDownload } from '@/lib/storage';
+import { presignDownload } from '@/lib/storage';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -17,12 +17,13 @@ export async function GET(_req: Request, { params }: Ctx) {
   });
 }
 
-/** Deletes the document and its file. The row's policy allows only its owner. */
+/** Cancels the document (soft). Deleting it for good needs an admin's approval. */
 export async function DELETE(_req: Request, { params }: Ctx) {
   const { id } = await params;
   const db = await createClient();
-  const { data } = UUID.test(id) ? await db.from('documents').delete().eq('id', id).select('id') : { data: null };
+  const { data } = UUID.test(id)
+    ? await db.from('documents').update({ cancelled_at: new Date().toISOString() }).eq('id', id).select('id')
+    : { data: null };
   if (!data?.length) return fail('not_found', 404);
-  await deleteObject('attachments', `documents/${id}`);
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, cancelled: true });
 }

@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, MoreHorizontal, Plus, X } from 'lucide-react';
+import { ArrowLeft, Ban, MoreHorizontal, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { DeleteRequestDialog } from '@/components/common/DeleteRequestDialog';
 import { ProjectDialog } from '@/components/projects/ProjectDialog';
 import { KanbanBoard, KanbanSkeleton } from '@/components/tasks/KanbanBoard';
 import { NewTaskDialog, TASK_SELECT, type TaskMember } from '@/components/tasks/NewTaskDialog';
@@ -20,6 +21,7 @@ import { createClient } from '@/lib/db/client';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
 import { useTaskMove } from '@/lib/hooks/useTaskMove';
 import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
+import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { getInitials } from '@/lib/utils';
@@ -32,6 +34,7 @@ export default function ProjectPage() {
   const router = useRouter();
   const db = createClient();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
+  const { canEdit, isAdmin } = useWorkspaceRole();
   const openTask = useUIStore((s) => s.setTaskDetailOpen);
   const workspaceId = currentWorkspace?.id;
   const { statuses } = useTaskStatuses(workspaceId);
@@ -41,10 +44,10 @@ export default function ProjectPage() {
   const [joined, setJoined] = useState<{ id: string; user_id: string }[]>([]);
   const [view, setView] = useState<'board' | 'list'>('list');
   const [adding, setAdding] = useState<{ status?: string } | null>(null);
-  const [panel, setPanel] = useState<'people' | 'edit' | 'delete' | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [panel, setPanel] = useState<'people' | 'edit' | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const move = useTaskMove(tasks, setTasks, statuses);
-  const isAdmin = people.some((p) => p.user_id === currentUser?.id && (p.role === 'admin' || p.role === 'owner'));
   const back = `/${currentWorkspace?.slug}/projects`;
 
   const load = useCallback(async () => {
@@ -81,20 +84,18 @@ export default function ProjectPage() {
     if (error) toast.error('They could not be removed.');
     void load();
   };
-  const archive = async () => {
-    const status = project!.status === 'archived' ? 'active' : 'archived';
+  const setStatus = async (status: Project['status'], message: string) => {
+    if (!canEdit) return;
+    setCancelling(true);
     const { data, error } = await db.from('projects').update({ status }).eq('id', projectId).select().maybeSingle();
+    setCancelling(false);
     if (error || !data) { toast.error('The project could not be changed.'); return; }
     setProject(data as Project);
-    toast.success(status === 'archived' ? 'Project archived' : 'Project is active again');
+    toast.success(message);
   };
-  const remove = async () => {
-    setBusy(true);
-    const { data, error } = await db.from('projects').delete().eq('id', projectId).select('id');
-    setBusy(false);
-    if (error || !data?.length) { toast.error('Only an admin can delete a project.'); return; }
-    router.replace(back);
-  };
+  const archive = () => setStatus(project!.status === 'archived' ? 'active' : 'archived', project!.status === 'archived' ? 'Project is active again' : 'Project archived');
+  const cancelProject = () => setStatus('cancelled', 'Project cancelled. You can restore it from the Cancelled list.');
+  const restoreProject = () => setStatus('active', 'Project restored.');
 
   const backLink = <Link href={back} className="-ml-2 mb-2 inline-flex h-11 items-center gap-2 rounded-xl px-2 font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="h-4 w-4" aria-hidden /> All projects</Link>;
   if (project === undefined) return <div>{backLink}<KanbanSkeleton /></div>;
@@ -114,30 +115,41 @@ export default function ProjectPage() {
               <span className="flex -space-x-2">{joinedPeople.slice(0, 4).map((j) => <Avatar key={j.id} className="h-7 w-7 border-2 border-background"><AvatarImage src={j.person!.profile?.avatar_url || ''} alt="" /><AvatarFallback className="text-[11px]">{getInitials(nameOf(j.person))}</AvatarFallback></Avatar>)}</span>
               {joinedPeople.length ? 'People' : 'Add people'}
             </button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="More"><MoreHorizontal aria-hidden /></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setPanel('edit')}>Edit project</DropdownMenuItem>
-                <DropdownMenuItem onSelect={archive}>{project.status === 'archived' ? 'Make active again' : 'Archive'}</DropdownMenuItem>
-                {isAdmin && <DropdownMenuItem onSelect={() => setPanel('delete')} className="text-destructive focus:text-destructive">Delete</DropdownMenuItem>}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button onClick={() => setAdding({})}><Plus aria-hidden /> New task</Button>
+            {canEdit && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="More"><MoreHorizontal aria-hidden /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setPanel('edit')}>Edit project</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={archive}>{project.status === 'archived' ? 'Make active again' : 'Archive'}</DropdownMenuItem>
+                  {project.status === 'cancelled'
+                    ? <DropdownMenuItem onSelect={restoreProject}>Restore project</DropdownMenuItem>
+                    : <DropdownMenuItem onSelect={cancelProject}><Ban aria-hidden /> Cancel project</DropdownMenuItem>}
+                  <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-destructive focus:text-destructive">{isAdmin ? 'Delete' : 'Ask to delete'}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {canEdit && <Button onClick={() => setAdding({})}><Plus aria-hidden /> New task</Button>}
           </>
         }
       />
+      {project.status === 'cancelled' && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-muted px-5 py-4 text-sm">
+          <span><span className="font-semibold">This project is cancelled.</span> <span className="text-muted-foreground">Its tasks are kept, and it is hidden from the active list.</span></span>
+          {canEdit && <Button size="sm" variant="outline" className="h-9" onClick={restoreProject} loading={cancelling}>Restore project</Button>}
+        </div>
+      )}
       {tasks.length === 0 ? (
-        <EmptyState title="No tasks in this project" description='Add the first one, or use "Break it down" in Tools to plan the whole thing.' action={<Button onClick={() => setAdding({})}>Add a task</Button>} />
+        <EmptyState title="No tasks in this project" description={canEdit ? 'Add the first one, or use "Break it down" in Tools to plan the whole thing.' : 'Nothing has been added yet.'} action={canEdit ? <Button onClick={() => setAdding({})}>Add a task</Button> : undefined} />
       ) : (
         <>
           <div className="mb-5"><Segmented id="project" value={view} onChange={setView} options={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }]} /></div>
           {view === 'list' ? <TaskRows tasks={tasks} columns={statuses} onOpen={(id) => openTask(true, id)} />
-            : <KanbanBoard tasks={tasks} columns={statuses} onTaskClick={(id) => openTask(true, id)} onMove={move} onAdd={(status) => setAdding({ status })} />}
+            : <KanbanBoard tasks={tasks} columns={statuses} onTaskClick={(id) => openTask(true, id)} onMove={move} onAdd={(status) => setAdding({ status })} canEdit={canEdit} />}
         </>
       )}
 
-      <NewTaskDialog open={!!adding} status={adding?.status} projectId={projectId} projects={[project]} members={people} onClose={() => setAdding(null)} onCreated={() => void load()} />
-      <ProjectDialog open={panel === 'edit'} project={project} onClose={() => setPanel(null)} onSaved={setProject} />
+      {canEdit && <NewTaskDialog open={!!adding} status={adding?.status} projectId={projectId} projects={[project]} members={people} onClose={() => setAdding(null)} onCreated={() => void load()} />}
+      {canEdit && <ProjectDialog open={panel === 'edit'} project={project} onClose={() => setPanel(null)} onSaved={setProject} />}
       <Dialog open={panel === 'people'} onOpenChange={(o) => !o && setPanel(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader className="text-left"><DialogTitle>People on this project</DialogTitle><DialogDescription>{isAdmin ? 'Everyone in the workspace can see it. People here are the ones working on it.' : 'Ask an admin to add or remove people.'}</DialogDescription></DialogHeader>
@@ -158,12 +170,18 @@ export default function ProjectPage() {
           </ul>
         </DialogContent>
       </Dialog>
-      <Dialog open={panel === 'delete'} onOpenChange={(o) => !o && !busy && setPanel(null)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader className="text-left"><DialogTitle>Delete {project.name}?</DialogTitle><DialogDescription>{tasks.length ? `Its ${tasks.length} ${tasks.length === 1 ? 'task is' : 'tasks are'} deleted too. ` : ''}This cannot be undone.</DialogDescription></DialogHeader>
-          <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setPanel(null)} disabled={busy}>Keep it</Button><Button variant="destructive" onClick={remove} loading={busy}>Delete project</Button></div>
-        </DialogContent>
-      </Dialog>
+      {canEdit && (
+        <DeleteRequestDialog
+          open={deleteOpen}
+          onClose={() => setDeleteOpen(false)}
+          workspaceId={workspaceId!}
+          resourceType="project"
+          resourceId={project.id}
+          resourceTitle={project.name}
+          isAdmin={isAdmin}
+          onDone={() => { if (isAdmin) router.replace(back); else void load(); }}
+        />
+      )}
     </div>
   );
 }

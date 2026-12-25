@@ -4,7 +4,7 @@
 
 export type WorkspaceRole = 'owner' | 'admin' | 'member' | 'viewer';
 export type ProjectRole = 'lead' | 'member' | 'viewer';
-export type ProjectStatus = 'active' | 'archived' | 'completed';
+export type ProjectStatus = 'active' | 'archived' | 'completed' | 'cancelled';
 // Kanban columns are per-workspace and admin-editable (see TaskStatusDef /
 // task_statuses table) — the key is an arbitrary workspace-scoped string,
 // no longer a fixed set. 'backlog' | 'todo' | ... | 'cancelled' are just
@@ -202,10 +202,30 @@ export interface Note {
   icon: string;
   cover_image_url: string | null;
   is_public: boolean;
+  cancelled_at: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
   creator?: Profile;
+}
+
+export type DeletionResourceType = 'task' | 'project' | 'note' | 'document' | 'event';
+export type DeletionRequestStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
+
+export interface DeletionRequest {
+  id: string;
+  workspace_id: string;
+  resource_type: DeletionResourceType;
+  resource_id: string;
+  resource_title: string;
+  reason: string | null;
+  requested_by: string;
+  status: DeletionRequestStatus;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  requester?: Profile;
+  reviewer?: Profile;
 }
 
 export interface ActivityLog {
@@ -251,6 +271,7 @@ export interface CalendarEvent {
   recurrence_until: string | null;
   google_event_id: string | null;
   synced_at: string | null;
+  cancelled_at: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;

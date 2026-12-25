@@ -26,6 +26,7 @@ import { useFirstStep } from '@/lib/hooks/useFirstStep';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
 import { usePresence } from '@/lib/hooks/usePresence';
 import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
+import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
@@ -48,6 +49,7 @@ const FOCUS = 'rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-
 export default function TodayPage() {
   const db = createClient();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
+  const { canEdit } = useWorkspaceRole();
   const setTaskDetailOpen = useUIStore((s) => s.setTaskDetailOpen);
   const workspaceId = currentWorkspace?.id;
   const userId = currentUser?.id;
@@ -69,9 +71,9 @@ export default function TodayPage() {
     const [tasks, events, reminders, papers] = await Promise.all([
       db.from('tasks').select('id,task_number,title,status,priority,due_date,assignee_id,completed_at,project:projects(name,color)').eq('workspace_id', workspaceId)
         .or(`assignee_id.eq.${userId},assignee_id.is.null`).order('due_date', { ascending: true, nullsFirst: false }).limit(300),
-      db.from('events').select('*').eq('workspace_id', workspaceId).lt('start_at', soon).limit(300),
+      db.from('events').select('*').eq('workspace_id', workspaceId).is('cancelled_at', null).lt('start_at', soon).limit(300),
       db.from('reminders').select('id,title,remind_at').eq('workspace_id', workspaceId).eq('status', 'scheduled').lt('remind_at', soon).order('remind_at').limit(20),
-      db.from('documents').select('id,title,category,amount,currency,spent_on,spend_category,dates').eq('workspace_id', workspaceId).eq('status', 'ready').order('created_at', { ascending: false }).limit(300),
+      db.from('documents').select('id,title,category,amount,currency,spent_on,spend_category,dates').eq('workspace_id', workspaceId).eq('status', 'ready').is('cancelled_at', null).order('created_at', { ascending: false }).limit(300),
     ]);
     const bad = tasks.error || events.error || reminders.error || papers.error;
     setFailed(!!bad);
@@ -84,6 +86,7 @@ export default function TodayPage() {
   ], load, !!workspaceId);
 
   const complete = async (task: TaskRow) => {
+    if (!canEdit) return;
     const done = statuses.find((s) => s.is_done);
     if (!done) return;
     const put = (patch: Partial<TaskRow>) => setData((d) => d && { ...d, tasks: d.tasks.map((t) => (t.id === task.id ? { ...t, ...patch } : t)) });
@@ -151,7 +154,7 @@ export default function TodayPage() {
     const task = dragging;
     setDragging(null);
     const slot = e.over?.data.current as { at: string; label: string } | undefined;
-    if (!task || !slot || !workspaceId || !userId) return;
+    if (!task || !slot || !workspaceId || !userId || !canEdit) return;
     const { data: row, error } = await db.from('events').insert({
       workspace_id: workspaceId, created_by: userId, title: task.title, description: `Task #${task.task_number}`, color: COLORS.Amber,
       start_at: slot.at, end_at: new Date(+new Date(slot.at) + 36e5).toISOString(), all_day: false, recurrence: 'none',
@@ -159,7 +162,7 @@ export default function TodayPage() {
     if (error) { toast.error('The task could not be planned.'); return; }
     setData((d) => d && { ...d, events: [...d.events.filter((x) => x.id !== row.id), row as CalendarEvent] });
     toast.success(`Planned for ${slot.label}`, {
-      action: { label: 'Undo', onClick: async () => { const undo = await db.from('events').delete().eq('id', row.id); if (undo.error) toast.error('That could not be undone.'); void load(); } },
+      action: { label: 'Undo', onClick: async () => { const undo = await db.from('events').update({ cancelled_at: new Date().toISOString() }).eq('id', row.id); if (undo.error) toast.error('That could not be undone.'); void load(); } },
     });
   };
 
@@ -202,15 +205,17 @@ export default function TodayPage() {
           {data && ([[left + doneToday ? `${doneToday} of ${left + doneToday}` : '0', 'done today'], [deadlines, 'deadlines this week'], ...(spent.total ? [[short(spent.total, spent.currency), `spent in ${monthName}`]] : [])] as [string | number, string][]).map(([value, label]) => (
             <p key={label}><span className="display block whitespace-nowrap text-[1.375rem] tabular-nums sm:text-[1.875rem]">{value}</span><span className="block text-xs leading-tight text-muted-foreground sm:text-[13px]">{label}</span></p>
           ))}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button size="lg" className="max-sm:h-12 max-sm:px-4"><Plus aria-hidden /> Add</Button></DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem asChild><Link href={`${base}/tasks?new=1`}><CheckSquare aria-hidden /> Task</Link></DropdownMenuItem>
-              <DropdownMenuItem asChild><Link href={`${base}/reminders?new=1`}><AlarmClock aria-hidden /> Reminder</Link></DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setDialog({ event: null, day: null })}><Plus aria-hidden /> Event</DropdownMenuItem>
-              <DropdownMenuItem asChild><Link href={`${base}/documents`}><ScanText aria-hidden /> Scan a paper</Link></DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {canEdit && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button size="lg" className="max-sm:h-12 max-sm:px-4"><Plus aria-hidden /> Add</Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem asChild><Link href={`${base}/tasks?new=1`}><CheckSquare aria-hidden /> Task</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href={`${base}/reminders?new=1`}><AlarmClock aria-hidden /> Reminder</Link></DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setDialog({ event: null, day: null })}><Plus aria-hidden /> Event</DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href={`${base}/documents`}><ScanText aria-hidden /> Scan a paper</Link></DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </header>
 
@@ -231,8 +236,8 @@ export default function TodayPage() {
             </div>
             {view === 'day' ? (
               <>
-                {tray.length > 0 && <ul className="kanban-scroll -mx-0.5 mb-2 flex gap-1.5 overflow-x-auto px-0.5 pb-1.5" aria-label="Tasks without a time">{tray.map((t) => <TrayTask key={t.id} task={t} onOpen={() => setTaskDetailOpen(true, t.id)} />)}</ul>}
-                {loading ? <Skeleton className="flex-1 rounded-[1.25rem]" /> : <DayLine className="flex-1" day={week[0].date} items={week[0].timed} rows={3} onAdd={(at) => setDialog({ event: null, day: at })} />}
+                {tray.length > 0 && <ul className="kanban-scroll -mx-0.5 mb-2 flex gap-1.5 overflow-x-auto px-0.5 pb-1.5" aria-label="Tasks without a time">{tray.map((t) => <TrayTask key={t.id} task={t} canEdit={canEdit} onOpen={() => setTaskDetailOpen(true, t.id)} />)}</ul>}
+                {loading ? <Skeleton className="flex-1 rounded-[1.25rem]" /> : <DayLine className="flex-1" day={week[0].date} items={week[0].timed} rows={3} onAdd={canEdit ? (at) => setDialog({ event: null, day: at }) : undefined} />}
               </>
             ) : (
               <div className="kanban-scroll flex-1 overflow-x-auto rounded-[1.25rem] bg-card p-2">
@@ -265,7 +270,7 @@ export default function TodayPage() {
         <Block tone="fog" order={3} aria-labelledby="papers" className="flex h-[21.75rem] flex-col p-5 sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 id="papers" className="text-[17px] font-semibold">Papers with a date</h2>
-            <Button asChild size="sm" className="h-10 px-4"><Link href={`${base}/documents`}><ScanText aria-hidden /> Scan</Link></Button>
+            {canEdit && <Button asChild size="sm" className="h-10 px-4"><Link href={`${base}/documents`}><ScanText aria-hidden /> Scan</Link></Button>}
           </div>
           {loading ? <Skeleton className="mt-4 flex-1" />
             : desk.length > 0 ? <div className="mt-6"><PaperStack papers={desk} base={base} /></div>
@@ -288,9 +293,11 @@ export default function TodayPage() {
               const days = t.due_date ? daysUntil(t.due_date) : null;
               return (
                 <li key={t.id} className="flex items-center gap-3 border-b border-border">
-                  <button type="button" onClick={() => complete(t)} aria-label={`Mark "${t.title}" as done`} className="group/check -mx-2 flex h-13 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-input text-transparent transition-colors group-hover/check:border-foreground group-hover/check:bg-foreground group-hover/check:text-background"><Check className="h-3.5 w-3.5" strokeWidth={3.5} aria-hidden /></span>
-                  </button>
+                  {canEdit ? (
+                    <button type="button" onClick={() => complete(t)} aria-label={`Mark "${t.title}" as done`} className="group/check -mx-2 flex h-13 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-input text-transparent transition-colors group-hover/check:border-foreground group-hover/check:bg-foreground group-hover/check:text-background"><Check className="h-3.5 w-3.5" strokeWidth={3.5} aria-hidden /></span>
+                    </button>
+                  ) : <span className="h-6 w-6 shrink-0 rounded-full border-2 border-input" aria-hidden />}
                   <button type="button" onClick={() => setTaskDetailOpen(true, t.id)} className={cn('flex min-h-13 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 py-2 text-left', FOCUS)}>
                     <span className="min-w-0 break-words font-medium leading-tight">{t.title}</span>
                     <span className={cn('text-[13px] text-muted-foreground', days !== null && days < 0 && 'font-semibold text-destructive')}>{days === null ? t.project?.name : days < 0 ? lateText(days) : whenText(t.due_date!, false)}</span>
@@ -315,11 +322,11 @@ const lateText = (days: number) => `${-days} ${days === -1 ? 'day' : 'days'} lat
 /** 526720 as "Rp 527K", for the row of numbers at the top. */
 const short = (amount: number, currency: string) => new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol', notation: 'compact', maximumFractionDigits: amount >= 1e6 ? 1 : 0 }).format(amount);
 
-function TrayTask({ task, onOpen }: { task: TaskRow; onOpen: () => void }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: task.id, data: task });
+function TrayTask({ task, canEdit, onOpen }: { task: TaskRow; canEdit: boolean; onOpen: () => void }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: task.id, data: task, disabled: !canEdit });
   return (
     <li className="shrink-0">
-      <button ref={setNodeRef} {...attributes} {...listeners} type="button" role="button" onClick={onOpen} className={cn('flex h-9 max-w-56 cursor-grab touch-manipulation select-none items-center gap-1.5 rounded-full bg-secondary pl-2.5 pr-4 text-[13px] font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', isDragging && 'opacity-40')}>
+      <button ref={setNodeRef} {...attributes} {...(canEdit ? listeners : {})} type="button" role="button" onClick={onOpen} className={cn('flex h-9 max-w-56 cursor-grab touch-manipulation select-none items-center gap-1.5 rounded-full bg-secondary pl-2.5 pr-4 text-[13px] font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', isDragging && 'opacity-40')}>
         <GripVertical className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden /><span className="truncate">{task.title}</span>
       </button>
     </li>

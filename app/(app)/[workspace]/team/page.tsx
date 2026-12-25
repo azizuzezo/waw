@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CopyButton } from '@/components/tools/ToolOutput';
+import { DeleteRequestsPanel } from '@/components/team/DeleteRequestsPanel';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Block } from '@/components/ui/block';
 import { Button } from '@/components/ui/button';
@@ -128,6 +129,7 @@ export default function TeamPage() {
           )}
         </ul>
       )}
+      {isAdmin && workspaceId && <DeleteRequestsPanel workspaceId={workspaceId} />}
       {invites.length > 0 && (
         <Block tone="fog" className="mt-3 sm:mt-4">
           <h2 className="text-2xl font-semibold tracking-[-0.035em]">Waiting for an answer</h2>
@@ -147,7 +149,7 @@ export default function TeamPage() {
           <DialogHeader className="text-left"><DialogTitle>Invite someone</DialogTitle><DialogDescription>They sign in with the Google account for this email address.</DialogDescription></DialogHeader>
           <form onSubmit={invite} className="space-y-4">
             <Field label="Email" htmlFor="invite-email"><Input id="invite-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></Field>
-            <Field label="Role" htmlFor="invite-role" hint={{ admin: 'Can manage people and settings.', member: 'Can add and change tasks, notes and events.', viewer: 'For people who mostly need to look.' }[role]}>
+            <Field label="Role" htmlFor="invite-role" hint={{ admin: 'Can manage people and settings, approve deletes, and delete.', member: 'Can add and change work data, cancel it, and ask an admin to delete.', viewer: 'Read-only: can look, cannot change anything.' }[role]}>
               <select id="invite-role" value={role} onChange={(e) => setRole(e.target.value as keyof typeof ROLES)} className={selectClass}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
             </Field>
             <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button><Button type="submit" loading={busy} disabled={!email.trim()}>Send invitation</Button></div>

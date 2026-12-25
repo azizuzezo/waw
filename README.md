@@ -22,6 +22,16 @@ Say what needs doing, and Waw turns it into tasks, reads your paperwork for dead
 
 **A normal workspace around it.** Task board, calendar, notes, projects, team roles, live updates and a REST API.
 
+## Roles and deleting
+
+| Role | Can do |
+| --- | --- |
+| Owner / Admin | Manage people and settings, approve delete requests, delete work data |
+| Member | Add and change tasks, projects, notes, events and documents; cancel them; ask an admin to delete |
+| Viewer | Read-only |
+
+Work data is never deleted straight away. Anyone who can edit can **cancel** it: a task moves to the Cancelled column, a project to Cancelled, and a note, document or event is marked cancelled and can be restored. Deleting for good needs an admin — a member sends a request, and the admin approves or rejects it in Team → Delete requests.
+
 ## Screenshots
 
 | Today | A day with Waw |
@@ -79,6 +89,12 @@ neon env pull --file .env.local
 
 npm run db:setup   # creates the tables in an empty database
 npm run dev
+```
+
+An existing database needs the roles/cancel/delete-requests migration once:
+
+```bash
+psql "$DATABASE_URL_UNPOOLED" -f db/migrations/2026-12-25-roles-cancel-delete-requests.sql
 ```
 
 Fill in the remaining values in `.env.local`; each one is explained there. Open http://localhost:3000. Timed messages, WhatsApp and email need the deployed Worker.

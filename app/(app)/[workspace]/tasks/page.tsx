@@ -17,6 +17,7 @@ import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
 import { useRealtimeTasks } from '@/lib/hooks/useRealtimeTasks';
 import { useTaskMove } from '@/lib/hooks/useTaskMove';
 import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
+import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
@@ -27,6 +28,7 @@ type View = 'board' | 'list';
 export default function TasksPage() {
   const db = createClient();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
+  const { canEdit } = useWorkspaceRole();
   const openTask = useUIStore((s) => s.setTaskDetailOpen);
   const params = useSearchParams();
   const workspaceId = currentWorkspace?.id;
@@ -81,7 +83,7 @@ export default function TasksPage() {
 
   return (
     <div>
-      <PageHeader title="Tasks" actions={<Button size="lg" onClick={() => setCreating({})}><Plus aria-hidden /> New task</Button>} />
+      <PageHeader title="Tasks" actions={canEdit ? <Button size="lg" onClick={() => setCreating({})}><Plus aria-hidden /> New task</Button> : undefined} />
       <div className="mb-5 flex flex-wrap items-center gap-2.5">
         <div className="relative min-w-44 flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden />
@@ -94,13 +96,13 @@ export default function TasksPage() {
 
       {state === 'failed' ? <p role="alert" className="rounded-3xl bg-muted p-6 text-sm">Tasks could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>
         : state === 'loading' || columnsLoading ? <KanbanSkeleton />
-        : tasks.length === 0 ? <EmptyState title="No tasks yet" description="Add one here, or paste a message into Tools and let Waw find them." action={<Button onClick={() => setCreating({})}>Add the first task</Button>} />
+        : tasks.length === 0 ? <EmptyState title="No tasks yet" description={canEdit ? 'Add one here, or paste a message into Tools and let Waw find them.' : 'Nothing has been added yet.'} action={canEdit ? <Button onClick={() => setCreating({})}>Add the first task</Button> : undefined} />
         : shown.length === 0 ? <EmptyState title="No task matches" action={<Button variant="outline" onClick={() => { setQuery(''); setMine(false); setProject(''); }}>Show all tasks</Button>} />
         : view === 'list' ? <TaskRows tasks={shown} columns={statuses} onOpen={(id) => openTask(true, id)} showProject />
-        : <KanbanBoard tasks={shown} columns={statuses} onTaskClick={(id) => openTask(true, id)} onMove={move} onAdd={(status) => setCreating({ status })} />}
+        : <KanbanBoard tasks={shown} columns={statuses} onTaskClick={(id) => openTask(true, id)} onMove={move} onAdd={(status) => setCreating({ status })} canEdit={canEdit} />}
 
-      <NewTaskDialog open={!!creating} status={creating?.status} onClose={() => setCreating(null)} projects={projects} members={members}
-        onCreated={(task) => { setTasks((prev) => [task, ...prev.filter((t) => t.id !== task.id)]); void loadAround(); }} />
+      {canEdit && <NewTaskDialog open={!!creating} status={creating?.status} onClose={() => setCreating(null)} projects={projects} members={members}
+        onCreated={(task) => { setTasks((prev) => [task, ...prev.filter((t) => t.id !== task.id)]); void loadAround(); }} />}
     </div>
   );
 }

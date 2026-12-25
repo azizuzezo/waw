@@ -26,7 +26,13 @@ export function ActionCards({ actions, canUndo }: { actions: AssistantAction[]; 
   if (!shown.length) return null;
 
   const undo = async (action: AssistantAction) => {
-    const { error } = await createClient().from(KINDS[action.kind].table!).delete().eq('id', action.id);
+    const db = createClient();
+    // Work data is cancelled, not deleted. Reminders are personal and can go.
+    const { error } = action.kind === 'task'
+      ? await db.from('tasks').update({ status: 'cancelled', completed_at: null }).eq('id', action.id)
+      : action.kind === 'event' || action.kind === 'note'
+        ? await db.from(KINDS[action.kind].table!).update({ cancelled_at: new Date().toISOString() }).eq('id', action.id)
+        : await db.from(KINDS[action.kind].table!).delete().eq('id', action.id);
     if (error) toast.error('That could not be undone.');
     else setUndone((prev) => [...prev, action.id]);
   };

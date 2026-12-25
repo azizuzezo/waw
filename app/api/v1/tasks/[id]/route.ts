@@ -68,15 +68,17 @@ export async function PATCH(request: Request, { params }: Ctx) {
   }
 }
 
-// DELETE /api/v1/tasks/:id
+// DELETE /api/v1/tasks/:id — cancels the task. Work data is never hard-deleted
+// through the API; an admin can approve a delete request in the app.
 export async function DELETE(request: Request, { params }: Ctx) {
   const ctx = await resolveApiKey(request);
   if (!ctx) return unauthorized();
   try {
     const id = await resolveTaskId(ctx.workspaceId, (await params).id);
     if (!id) return notFound();
-    await sql`DELETE FROM tasks WHERE id = ${id}`;
-    return corsJson({ data: { deleted: true } });
+    await sql`UPDATE tasks SET status = 'cancelled', completed_at = NULL WHERE id = ${id}`;
+    const [task] = await findTasks(ctx.workspaceId, { id });
+    return corsJson({ data: presentTask(task, request, ctx.workspaceSlug), cancelled: true });
   } catch (error) {
     return serverError('DELETE /api/v1/tasks/:id', error);
   }

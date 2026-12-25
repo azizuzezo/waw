@@ -26,6 +26,8 @@ interface KanbanBoardProps {
   onAdd?: (status: TaskStatus) => void;
   /** Column to bring into view on first render (e.g. from the dashboard's flow bar). */
   focusColumn?: string | null;
+  /** Viewers can look but not drag, add or complete tasks. */
+  canEdit?: boolean;
 }
 
 const dropAnimation: DropAnimation = {
@@ -147,10 +149,11 @@ function TaskCard({ task, done, saving, onClick, onComplete, overlay }: {
   );
 }
 
-function SortableTaskCard({ task, done, saving, onClick, onComplete }: { task: Task; done: boolean; saving: boolean; onClick: () => void; onComplete?: () => void }) {
+function SortableTaskCard({ task, done, saving, onClick, onComplete, canEdit }: { task: Task; done: boolean; saving: boolean; onClick: () => void; onComplete?: () => void; canEdit: boolean }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     data: { type: 'task', task },
+    disabled: !canEdit,
   });
   // dnd-kit makes the wrapper a focusable role="button"; the card inside is
   // already the keyboard target, so drop those to avoid a second, dead tab stop.
@@ -162,15 +165,15 @@ function SortableTaskCard({ task, done, saving, onClick, onComplete }: { task: T
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(isDragging && 'rounded-2xl border-2 border-dashed border-foreground/40 [&>*]:invisible')}
       {...dragAttributes}
-      {...listeners}
+      {...(canEdit ? listeners : {})}
     >
       <TaskCard task={task} done={done} saving={saving} onClick={onClick} onComplete={onComplete} />
     </div>
   );
 }
 
-function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete }: {
-  col: TaskStatusDef; tasks: Task[]; saving: Set<string>; onTaskClick: (id: string) => void; onAdd?: (status: string) => void; onComplete?: (id: string) => void;
+function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete, canEdit }: {
+  col: TaskStatusDef; tasks: Task[]; saving: Set<string>; onTaskClick: (id: string) => void; onAdd?: (status: string) => void; onComplete?: (id: string) => void; canEdit: boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.key, data: { type: 'column', status: col.key } });
   const t = useT('tasks');
@@ -211,6 +214,7 @@ function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete }: {
               saving={saving.has(task.id)}
               onClick={() => onTaskClick(task.id)}
               onComplete={onComplete ? () => onComplete(task.id) : undefined}
+              canEdit={canEdit}
             />
           ))}
           {tasks.length === 0 && (
@@ -234,7 +238,7 @@ function Column({ col, tasks, saving, onTaskClick, onAdd, onComplete }: {
   );
 }
 
-export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusColumn }: KanbanBoardProps) {
+export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusColumn, canEdit = true }: KanbanBoardProps) {
   const t = useT('tasks');
   const [items, setItems] = useState<Task[]>(tasks);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
@@ -296,6 +300,7 @@ export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusC
   };
 
   function handleDragStart(e: DragStartEvent) {
+    if (!canEdit) return;
     setActiveTask(findTask(String(e.active.id)));
   }
 
@@ -402,8 +407,9 @@ export function KanbanBoard({ tasks, columns, onTaskClick, onMove, onAdd, focusC
               tasks={byStatus[col.key] || []}
               saving={saving}
               onTaskClick={onTaskClick}
-              onAdd={onAdd}
-              onComplete={doneColumn ? handleComplete : undefined}
+              onAdd={canEdit ? onAdd : undefined}
+              onComplete={canEdit && doneColumn ? handleComplete : undefined}
+              canEdit={canEdit}
             />
           ))}
         </div>

@@ -14,6 +14,7 @@ import { textOn } from '@/lib/colors';
 import { createClient } from '@/lib/db/client';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
 import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
+import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
 import type { Project } from '@/types';
@@ -29,6 +30,7 @@ const WASH = 'radial-gradient(115% 130% at 0 0, color-mix(in oklab, var(--hue) v
 export default function ProjectsPage() {
   const db = createClient();
   const { currentWorkspace } = useWorkspaceStore();
+  const { canEdit } = useWorkspaceRole();
   const workspaceId = currentWorkspace?.id;
   const { doneKeys } = useTaskStatuses(workspaceId);
   const [projects, setProjects] = useState<Project[] | null>(null);
@@ -61,7 +63,7 @@ export default function ProjectsPage() {
         <Link
           href={`/${currentWorkspace?.slug}/projects/${p.id}`}
           className={cn(CARD, 'tone-fog min-h-52 flex-col transition-transform duration-200 [--hue:var(--project)] hover:-translate-y-1 dark:[--hue:color-mix(in_oklab,var(--project)_var(--keep),white)] sm:min-h-64')}
-          style={{ '--project': p.color, '--keep': deep ? '58%' : '100%', '--wash': deep ? '24%' : '44%', backgroundImage: p.status === 'archived' ? undefined : WASH } as React.CSSProperties}
+          style={{ '--project': p.color, '--keep': deep ? '58%' : '100%', '--wash': deep ? '24%' : '44%', backgroundImage: p.status !== 'active' ? undefined : WASH } as React.CSSProperties}
         >
           <span className="flex items-start justify-between gap-4">
             <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl font-semibold ring-1 ring-inset ring-white/20" style={{ background: p.color, color: textOn(p.color) }}>
@@ -87,33 +89,36 @@ export default function ProjectsPage() {
       </li>
     );
   };
-  const active = projects?.filter((p) => p.status !== 'archived') ?? [];
+  const active = projects?.filter((p) => p.status !== 'archived' && p.status !== 'cancelled') ?? [];
   const archived = projects?.filter((p) => p.status === 'archived') ?? [];
+  const cancelled = projects?.filter((p) => p.status === 'cancelled') ?? [];
 
   return (
     <div>
-      <PageHeader title="Projects" actions={<Button size="lg" onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button>} />
+      <PageHeader title="Projects" actions={canEdit ? <Button size="lg" onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button> : undefined} />
       {failed && !projects && <p role="alert" className="rounded-3xl bg-muted p-6">Projects could not be loaded. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
       {!projects && !failed && <div className={GRID}>{[0, 1, 2].map((i) => <Skeleton key={i} className="h-52 rounded-3xl sm:h-64 sm:rounded-4xl" />)}</div>}
-      {projects && active.length === 0 && <EmptyState title="No projects yet" description="Group tasks that belong together, like a house move or a product launch." action={<Button onClick={() => setCreating(true)}>Create a project</Button>} />}
+      {projects && active.length === 0 && <EmptyState title="No projects yet" description={canEdit ? 'Group tasks that belong together, like a house move or a product launch.' : 'Nothing has been added yet.'} action={canEdit ? <Button onClick={() => setCreating(true)}>Create a project</Button> : undefined} />}
       {active.length > 0 && (
         <ul className={GRID}>
           {active.map(row)}
-          <li className="rise min-w-0" style={{ '--i': Math.min(active.length, 8) } as React.CSSProperties}>
-            <button
-              type="button"
-              onClick={() => setCreating(true)}
-              className={cn(CARD, 'items-center gap-4 border-2 border-dashed border-input transition-colors hover:border-foreground/50 hover:bg-secondary md:min-h-64 md:flex-col md:items-start md:justify-between')}
-            >
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-secondary transition-colors group-hover:bg-foreground group-hover:text-background">
-                <Plus className="h-6 w-6" aria-hidden />
-              </span>
-              <span className="min-w-0">
-                <span className="display block text-2xl md:text-[2rem]">New project</span>
-                <span className="mt-1 block text-[15px] leading-snug text-muted-foreground md:mt-2">Group tasks that belong together.</span>
-              </span>
-            </button>
-          </li>
+          {canEdit && (
+            <li className="rise min-w-0" style={{ '--i': Math.min(active.length, 8) } as React.CSSProperties}>
+              <button
+                type="button"
+                onClick={() => setCreating(true)}
+                className={cn(CARD, 'items-center gap-4 border-2 border-dashed border-input transition-colors hover:border-foreground/50 hover:bg-secondary md:min-h-64 md:flex-col md:items-start md:justify-between')}
+              >
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-secondary transition-colors group-hover:bg-foreground group-hover:text-background">
+                  <Plus className="h-6 w-6" aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="display block text-2xl md:text-[2rem]">New project</span>
+                  <span className="mt-1 block text-[15px] leading-snug text-muted-foreground md:mt-2">Group tasks that belong together.</span>
+                </span>
+              </button>
+            </li>
+          )}
         </ul>
       )}
       {archived.length > 0 && (
@@ -125,7 +130,16 @@ export default function ProjectsPage() {
           <ul className={cn(GRID, 'mt-3')}>{archived.map(row)}</ul>
         </details>
       )}
-      <ProjectDialog open={creating} onClose={() => setCreating(false)} onSaved={(p) => setProjects((prev) => [...(prev ?? []), p])} />
+      {cancelled.length > 0 && (
+        <details className="group/cancelled mt-6 sm:mt-8">
+          <summary className="-ml-2 flex h-11 w-fit list-none items-center gap-1.5 rounded-xl px-2 text-lg font-semibold tracking-[-0.02em] transition-colors hover:bg-accent [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="h-5 w-5 transition-transform group-open/cancelled:rotate-90" aria-hidden />
+            Cancelled, {cancelled.length}
+          </summary>
+          <ul className={cn(GRID, 'mt-3')}>{cancelled.map(row)}</ul>
+        </details>
+      )}
+      {canEdit && <ProjectDialog open={creating} onClose={() => setCreating(false)} onSaved={(p) => setProjects((prev) => [...(prev ?? []), p])} />}
     </div>
   );
 }

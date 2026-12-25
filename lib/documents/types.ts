@@ -38,8 +38,9 @@ export interface DocumentRow {
   spend_category: keyof typeof SPEND_CATEGORIES | null;
   file_name: string;
   mime_type: string | null;
+  cancelled_at: string | null;
   created_at: string;
 }
 
 export const DOCUMENT_COLUMNS =
-  'id,created_by,shared,status,title,category,summary,facts,dates,tables,amount,currency,spent_on,spend_category,file_name,mime_type,created_at';
+  'id,created_by,shared,status,title,category,summary,facts,dates,tables,amount,currency,spent_on,spend_category,file_name,mime_type,cancelled_at,created_at';

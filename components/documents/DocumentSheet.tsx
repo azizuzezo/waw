@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { AlarmClock, Check, Download, ExternalLink, ListChecks, NotebookPen, Trash2 } from 'lucide-react';
+import { AlarmClock, Ban, Check, Download, ExternalLink, ListChecks, NotebookPen, RotateCcw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { DeleteRequestDialog } from '@/components/common/DeleteRequestDialog';
 import { ReminderDialog, type ReminderDraft } from '@/components/reminders/ReminderDialog';
 import { CopyButton } from '@/components/tools/ToolOutput';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import { daysUntil, money, whenInText, whenText } from '@/lib/client/dates';
 import { download, saveNote, toCsv } from '@/lib/client/save';
 import { createClient } from '@/lib/db/client';
 import { DOCUMENT_CATEGORIES, SPEND_CATEGORIES, type DocumentCategory, type DocumentDate, type DocumentRow } from '@/lib/documents/types';
+import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
 
@@ -42,7 +44,8 @@ export function DocumentSheet({ doc, onClose, onChange, onDeleted }: {
 function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: DocumentRow) => void; onDeleted: (id: string) => void }) {
   const db = createClient();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
-  const mine = doc.created_by === currentUser?.id;
+  const { canEdit, isAdmin } = useWorkspaceRole();
+  const mine = doc.created_by === currentUser?.id && canEdit;
   const [text, setText] = useState<string | null>(null);
   const [reminded, setReminded] = useState<string[]>([]);
   const [draft, setDraft] = useState<ReminderDraft | null>(null);
@@ -50,6 +53,7 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
   const [answers, setAnswers] = useState<{ question: string; answer: string }[]>([]);
   const [asking, setAsking] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const base = `/${currentWorkspace?.slug}`;
 
   useEffect(() => {
@@ -78,13 +82,20 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
       setAsking(false);
     }
   };
-  const remove = async () => {
+  const cancelDoc = async () => {
     try {
       await api(`/api/documents/${doc.id}/file`, undefined, 'DELETE');
-      onDeleted(doc.id);
+      onChange({ ...doc, cancelled_at: new Date().toISOString() });
+      toast.success('Document cancelled. You can restore it from Show cancelled.');
     } catch (error) {
       toast.error(errorText(error));
     }
+  };
+  const restoreDoc = async () => {
+    const { error } = await db.from('documents').update({ cancelled_at: null }).eq('id', doc.id);
+    if (error) { toast.error('The document could not be restored.'); return; }
+    onChange({ ...doc, cancelled_at: null });
+    toast.success('Document restored.');
   };
 
   const reminderTitle = (d: DocumentDate) => `${doc.title}: ${d.label}`.slice(0, 200);
@@ -97,6 +108,12 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
         <SheetTitle className="mt-3 break-words text-3xl font-semibold leading-[1.08] tracking-[-0.04em]">{doc.title}</SheetTitle>
         {doc.amount && <p className="display mt-4 text-5xl tabular-nums">{money(Number(doc.amount), doc.currency)}</p>}
         <SheetDescription className="mt-4 text-[17px] leading-snug text-foreground">{doc.summary}</SheetDescription>
+        {doc.cancelled_at && (
+          <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold text-destructive">
+            Cancelled.
+            {canEdit && <Button size="sm" variant="outline" className="h-9" onClick={restoreDoc}><RotateCcw aria-hidden /> Restore document</Button>}
+          </p>
+        )}
         {doc.category === 'bill' && mine && (doc.spent_on
           ? <p className="mt-4 flex items-center gap-2 font-semibold"><Check className="h-5 w-5" aria-hidden /> Paid {whenInText(doc.spent_on, false)} <button type="button" onClick={() => save({ spent_on: null })} className="font-semibold text-muted-foreground hover:underline">Undo</button></p>
           : <Button className="mt-5" size="lg" onClick={() => save({ spent_on: today() })}><Check aria-hidden /> Mark as paid</Button>)}
@@ -145,13 +162,13 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
       <section>
         <h3 className="text-xl font-semibold tracking-[-0.03em]">Use it</h3>
         <div className="mt-2.5 flex flex-wrap gap-2">
-          <Button asChild size="sm" variant="outline" className="h-9"><Link href={`${base}/tools/message?document=${doc.id}`}><ListChecks aria-hidden /> Turn into tasks</Link></Button>
-          <Button size="sm" variant="outline" className="h-9" disabled={!text} onClick={async () => {
+          {canEdit && <Button asChild size="sm" variant="outline" className="h-9"><Link href={`${base}/tools/message?document=${doc.id}`}><ListChecks aria-hidden /> Turn into tasks</Link></Button>}
+          {canEdit && <Button size="sm" variant="outline" className="h-9" disabled={!text} onClick={async () => {
             try {
               await saveNote({ workspaceId: currentWorkspace!.id, userId: currentUser!.id }, doc.title, text!);
               toast.success('Saved to your notes');
             } catch { toast.error('The note could not be saved.'); }
-          }}><NotebookPen aria-hidden /> Save as note</Button>
+          }}><NotebookPen aria-hidden /> Save as note</Button>}
           {doc.tables.map((rows, i) => (
             <Button key={i} size="sm" variant="outline" className="h-9" onClick={() => download(`${doc.title}${doc.tables.length > 1 ? ` ${i + 1}` : ''}.csv`, toCsv(rows), 'text/csv')}>
               <Download aria-hidden /> Table {doc.tables.length > 1 && `${i + 1} `}to CSV
@@ -189,14 +206,29 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
             <label htmlFor="share" className="text-sm"><span className="font-semibold">Share with {currentWorkspace?.name}</span><span className="block text-muted-foreground">{doc.shared ? 'Everyone in this workspace can open it.' : 'Only you can see it.'}</span></label>
             <Switch id="share" checked={doc.shared} onCheckedChange={(shared) => save({ shared })} />
           </div>
-          {confirming ? (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="mr-auto font-semibold">Delete the document and its reminders?</span>
-              <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep it</Button>
-              <Button size="sm" variant="destructive" onClick={remove}>Delete</Button>
-            </div>
-          ) : <Button size="sm" variant="ghost" className="-ml-3 text-destructive hover:text-destructive" onClick={() => setConfirming(true)}><Trash2 aria-hidden /> Delete document</Button>}
+          <div className="flex flex-wrap items-center gap-2">
+            {!doc.cancelled_at && <Button size="sm" variant="ghost" className="-ml-3" onClick={cancelDoc}><Ban aria-hidden /> Cancel document</Button>}
+            {confirming ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-semibold">{isAdmin ? 'Delete the document and its reminders?' : 'Ask an admin to delete this document?'}</span>
+                <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep it</Button>
+                <Button size="sm" variant="destructive" onClick={() => { setConfirming(false); setDeleteOpen(true); }}>{isAdmin ? 'Delete' : 'Ask to delete'}</Button>
+              </div>
+            ) : <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirming(true)}><Trash2 aria-hidden /> {isAdmin ? 'Delete document' : 'Ask to delete'}</Button>}
+          </div>
         </section>
+      )}
+      {currentWorkspace && canEdit && (
+        <DeleteRequestDialog
+          open={deleteOpen}
+          onClose={() => setDeleteOpen(false)}
+          workspaceId={currentWorkspace.id}
+          resourceType="document"
+          resourceId={doc.id}
+          resourceTitle={doc.title}
+          isAdmin={isAdmin}
+          onDone={() => { if (isAdmin) onDeleted(doc.id); }}
+        />
       )}
       <ReminderDialog draft={draft} onClose={() => setDraft(null)} />
     </div>
