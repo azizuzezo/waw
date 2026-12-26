@@ -1,4 +1,5 @@
 import 'server-only';
+import { isGuest } from '@/lib/guest/shared';
 import { bindings } from '@/lib/hub';
 
 const FROM = { email: 'hello@waw.ai.id', name: 'Waw' };
@@ -25,6 +26,7 @@ export interface EmailInput {
 
 /** Sends one email. All text is escaped here, so callers pass it as is. */
 export async function sendEmail({ to, subject, body, action, replyTo }: EmailInput): Promise<void> {
+  if (isGuest(to)) return; // a guest's address is made up
   const paragraphs = body.trim().split(/\n{2,}/).map((p) =>
     `<p style="margin:0 0 14px">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
   const button = action

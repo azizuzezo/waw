@@ -6,6 +6,7 @@ import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { Rail } from '@/components/layout/Rail';
 import { WMark } from '@/components/ui/block';
+import { GuestBar } from '@/components/layout/GuestBar';
 import { MobileBar } from '@/components/layout/MobileBar';
 import { CommandPalette } from '@/components/layout/CommandPalette';
 import { TaskDetailSheet } from '@/components/tasks/TaskDetailSheet';
@@ -147,6 +148,7 @@ export default function AppLayout({
       <Rail />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileBar />
+        <GuestBar />
         <main className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-2 sm:px-6 lg:pb-6 lg:pl-2 lg:pr-7 lg:pt-7">
           {/* Ask and Notes scroll inside themselves; the other pages grow. */}
           <div className={cn('mx-auto max-w-[90rem]', /\/(ask|notes)$/.test(pathname) ? 'h-full' : 'min-h-full')}><PageTransition>{children}</PageTransition></div>

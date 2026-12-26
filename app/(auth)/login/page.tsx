@@ -64,6 +64,7 @@ function Login() {
         {loading ? <Spinner /> : <GoogleMark />}
         {loading ? t('loginSubmittingLabel') : t('loginSubmitLabel')}
       </button>
+      <Link href="/try" className="mt-3 flex h-16 w-full items-center justify-center rounded-2xl bg-secondary text-lg font-semibold transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Try it without an account</Link>
       <p className="mt-5 text-sm text-muted-foreground">
         {t('termsAgreementPrefix')}{' '}
         <Link href="/terms-of-service" className="underline underline-offset-2 hover:text-foreground">{t('termsOfServiceLink')}</Link>

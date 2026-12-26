@@ -20,6 +20,15 @@ const MESSAGES: Record<string, string> = {
   code_expired: 'That code has expired. Ask for a new one.',
   need_two_options: 'Write at least two options, one per line.',
   speak_failed: 'That could not be read aloud. Try again.',
+  feature_limit: 'This one has a small daily limit, and it is used up for today. Try again tomorrow.',
+  legwork_failed: 'The research did not finish. Try again.',
+  dub_failed: 'That recording could not be translated. Try again with a clear voice and little noise.',
+  bad_audio: 'That recording is empty or too long. Keep it under 30 seconds.',
+  transcribe_failed: 'That could not be turned into text. Try again.',
+  call_failed: 'The call could not start. Try again in a minute.',
+  guest: 'Guests cannot do this. Sign in with Google to use it.',
+  guest_limit: 'Too many guest spaces were opened from here today. Sign in with Google instead.',
+  guest_failed: 'The guest space could not be opened. Try again, or sign in with Google.',
   unauthorized: 'You have been signed out. Reload the page to sign in again.',
 };
 

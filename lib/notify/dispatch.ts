@@ -2,6 +2,8 @@ import 'server-only';
 import { writeBriefing } from '@/lib/assistant/briefing';
 import { sql } from '@/lib/db/admin';
 import { APP_URL, emailConfigured, sendEmail } from '@/lib/email';
+import { removeOldGuests } from '@/lib/guest/server';
+import { isGuest } from '@/lib/guest/shared';
 import { sendWhatsApp } from '@/lib/hub';
 import { habitNudge } from './habits';
 import { nextLocalTime } from './settings';
@@ -27,7 +29,7 @@ async function deliver(to: Recipient, message: Message): Promise<string> {
     if (result.ok) sent.push('WhatsApp');
     else failed = 'WhatsApp failed';
   }
-  if ((to.by_email || failed) && emailConfigured()) {
+  if ((to.by_email || failed) && emailConfigured() && !isGuest(to.email)) {
     try {
       await sendEmail({ to: to.email, subject: message.title, body: message.body, action: { label: message.label, url } });
       sent.push('email');
@@ -117,6 +119,7 @@ async function sendBriefings() {
 
 /** Sends everything that is due. Returns when to run again, if at all. */
 export async function dispatch(): Promise<number | null> {
+  await removeOldGuests().catch((error) => console.error('[guests]', error));
   const sent = (await sendReminders()) + (await sendBriefings());
   const [row] = await sql`
     SELECT least(

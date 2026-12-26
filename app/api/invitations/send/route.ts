@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/db/server';
+import { isGuest } from '@/lib/guest/shared';
 import { APP_URL, emailConfigured, sendEmail } from '@/lib/email';
 
 interface InvitePayload {
@@ -34,6 +35,8 @@ export async function POST(request: Request) {
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  if (isGuest(user.email)) return NextResponse.json({ error: 'guest' }, { status: 403 });
 
   if (!emailConfigured()) {
     return NextResponse.json({ error: 'Email not configured', sent: 0 }, { status: 200 });

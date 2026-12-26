@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ChevronRight, X } from 'lucide-react';
+import { isGuest } from '@/lib/guest/shared';
 import { api } from '@/lib/client/api';
 import { createClient } from '@/lib/db/client';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
@@ -15,7 +16,7 @@ export function SetupSteps() {
   const key = `waw-setup-hidden:${currentUser?.id}`;
 
   useEffect(() => {
-    if (!workspaceId || localStorage.getItem(key)) return;
+    if (!workspaceId || isGuest(currentUser?.email) || localStorage.getItem(key)) return;
     let stale = false;
     Promise.all([
       api<{ settings: { phoneVerified: boolean; briefingEnabled: boolean } }>('/api/settings/notifications'),
@@ -29,7 +30,7 @@ export function SetupSteps() {
       ]);
     }, () => {});
     return () => { stale = true; };
-  }, [workspaceId, key]);
+  }, [workspaceId, key, currentUser?.email]);
 
   if (!steps.length) return null;
   return (

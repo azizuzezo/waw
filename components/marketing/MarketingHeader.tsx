@@ -16,7 +16,8 @@ export function MarketingHeader() {
         <Link href="/about" className={`${LINK} hover:bg-accent max-sm:hidden`}>About</Link>
         <Link href="/contact" className={`${LINK} hover:bg-accent max-sm:hidden`}>Contact</Link>
         <ThemeToggle wipe />
-        <Link href="/login" className={`${LINK} ml-1 bg-foreground px-5 text-background hover:bg-foreground/85`}>Sign in</Link>
+        <Link href="/login" className={`${LINK} hover:bg-accent`}>Sign in</Link>
+        <Link href="/try" className={`${LINK} ml-1 bg-foreground px-5 text-background hover:bg-foreground/85`}>Try it</Link>
       </nav>
     </header>
   );
