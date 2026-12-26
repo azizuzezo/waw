@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ActionCards } from '@/components/assistant/ActionCards';
+import { TalkButton } from '@/components/assistant/TalkButton';
 import { Composer } from '@/components/assistant/Composer';
 import { toneClass, type Tone } from '@/components/ui/block';
 import { Button } from '@/components/ui/button';
@@ -72,7 +73,7 @@ export default function AskPage() {
     <div className="mx-auto flex h-full max-w-4xl flex-col">
       <header className="flex items-end justify-between gap-4 pb-5">
         <h1 className="display text-[2.25rem] sm:text-[2.875rem]">Ask Waw</h1>
-        {!!messages?.length && <Button variant="ghost" size="sm" onClick={clear} disabled={busy}>Clear conversation</Button>}
+        <div className="flex flex-wrap items-center justify-end gap-2"><TalkButton onSave={send} />{!!messages?.length && <Button variant="ghost" size="sm" onClick={clear} disabled={busy}>Clear conversation</Button>}</div>
       </header>
 
       <div ref={log} className="-mx-2 min-h-0 flex-1 space-y-4 overflow-y-auto px-2 pb-6 pt-1" role="log" aria-label="Conversation" aria-busy={busy}>
