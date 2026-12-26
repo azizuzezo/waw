@@ -18,6 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Field, selectClass } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ReminderDialog, type ReminderDraft } from '@/components/reminders/ReminderDialog';
+import { LegworkCard } from '@/components/tasks/LegworkCard';
 import { StepList } from '@/components/tools/ToolOutput';
 import { api, errorText, timezone } from '@/lib/client/api';
 import type { ToolResult } from '@/lib/tools/registry';
@@ -683,6 +684,8 @@ export function TaskDetailSheet() {
                 {taskRef(task.task_number)} by {task.creator?.full_name || task.creator?.email || 'someone'}, changed {formatRelativeTime(task.updated_at)}
               </SheetDescription>
             </header>
+
+            {canEdit && !isDone && !isCancelled && <LegworkCard key={`legwork-${task.id}`} task={task} />}
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-4">
               <Field label="Status" htmlFor="task-status"><select id="task-status" value={status} disabled={!canEdit} onChange={(e) => setStatus(e.target.value)} className={selectClass}>{statuses.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}</select></Field>

@@ -155,6 +155,7 @@ CREATE TABLE tasks (
   position double precision DEFAULT 0,
   estimated_hours numeric(6, 2),
   labels text[] DEFAULT '{}',
+  legwork jsonb, -- what the research agent found, or its job while it works
   created_at timestamptz DEFAULT now(),
   updated_at timestamptz DEFAULT now(),
   UNIQUE (workspace_id, task_number)
@@ -475,6 +476,25 @@ CREATE TABLE ai_usage (
   PRIMARY KEY (user_id, day)
 );
 
+-- Requests per person and day for one costly feature. Server only.
+CREATE TABLE feature_usage (
+  user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  feature text NOT NULL,
+  day date NOT NULL,
+  requests integer NOT NULL DEFAULT 1,
+  PRIMARY KEY (user_id, feature, day)
+);
+CREATE INDEX ON feature_usage (feature, day);
+
+-- One row per guest account Waw is about to create. Sign-ups by email are
+-- refused without one (app/api/auth-hook). Server only.
+CREATE TABLE guest_tickets (
+  email text PRIMARY KEY,
+  visitor text NOT NULL, -- keyed hash of the address, never the address itself
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ON guest_tickets (created_at);
+
 -- One counter per (table, scope). Triggers bump it on every write, and open
 -- tabs poll it to learn that something changed without refetching everything.
 CREATE TABLE change_counters (
@@ -540,7 +560,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
   END LOOP;
 END $$;
--- workspace_task_counters, change_counters, ai_usage and notification_settings have no policies on purpose:
+-- workspace_task_counters, change_counters, ai_usage, feature_usage, guest_tickets and notification_settings have no policies on purpose:
 -- only SECURITY DEFINER functions and the server touch them.
 
 CREATE POLICY read ON profiles FOR SELECT
@@ -888,7 +908,7 @@ END $$;
 
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
-REVOKE ALL ON workspace_task_counters, change_counters, ai_usage, notification_settings FROM authenticated;
+REVOKE ALL ON workspace_task_counters, change_counters, ai_usage, feature_usage, guest_tickets, notification_settings FROM authenticated;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
 REVOKE EXECUTE ON FUNCTION ensure_profile(uuid) FROM authenticated;

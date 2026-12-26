@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, pointerWithin, TouchSensor, useDraggable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { AlarmClock, ArrowRight, ArrowUpRight, Check, CheckSquare, GripVertical, Play, Plus, ScanText } from 'lucide-react';
+import { AlarmClock, ArrowRight, ArrowUpRight, Check, CheckSquare, GripVertical, Play, Plus, ScanText, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { DayLine, type LineItem } from '@/components/calendar/DayLine';
 import { EventDialog } from '@/components/calendar/EventDialog';
@@ -362,7 +362,8 @@ function Hero({ loading, task, workspaceId, doneToday, onStart, onOpen, onSkip }
                 </div>
                 <div className="mt-3.5 flex flex-wrap gap-2.5">
                   <Button size="lg" onClick={onStart}><Play aria-hidden /> Start 5 minutes</Button>
-                  {onSkip && <Button size="lg" variant="secondary" onClick={onSkip}>Later</Button>}
+                  <Button size="lg" variant="secondary" onClick={onOpen}><Search aria-hidden /> Do the legwork</Button>
+                  {onSkip && <Button size="lg" variant="ghost" onClick={onSkip}>Later</Button>}
                 </div>
               </div>
             )}

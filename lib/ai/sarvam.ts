@@ -1,4 +1,5 @@
 import 'server-only';
+import { SPOKEN } from './languages';
 
 /** Thin client for the Sarvam APIs Waw uses. Docs: https://docs.sarvam.ai */
 const BASE = 'https://api.sarvam.ai';
@@ -106,27 +107,53 @@ export async function extractJson<T>(system: string, user: string, schema: objec
   return JSON.parse(content ?? '') as T;
 }
 
-// ── Mayura (Sarvam Translate): Indian languages and English ─────────────────
+// ── Mayura and Sarvam Translate: 22 Indian languages and English ───────────
 
-export async function translate(text: string, target: string, source = 'auto'): Promise<string> {
-  const { translated_text } = await postJson<{ translated_text: string }>('/translate', {
-    input: text.slice(0, 1000),
-    source_language_code: source,
-    target_language_code: target,
-    model: 'mayura:v1',
-  });
-  if (!translated_text?.trim()) throw new Error('Sarvam returned no translation');
-  return translated_text.trim();
+const MAYURA_LANGUAGES = new Set<string>(SPOKEN.map((l) => l.code));
+
+/** Cuts text at sentence ends, so no piece is longer than the model takes. */
+function pieces(text: string, max: number): string[] {
+  const out: string[] = [];
+  let rest = text;
+  while (rest.length > max) {
+    const head = rest.slice(0, max);
+    const cut = Math.max(head.lastIndexOf('\n'), head.lastIndexOf('. ') + 1, head.lastIndexOf('। ') + 1);
+    const at = cut > max / 3 ? cut : head.lastIndexOf(' ') > 0 ? head.lastIndexOf(' ') : max;
+    out.push(rest.slice(0, at));
+    rest = rest.slice(at);
+  }
+  return [...out, rest].filter((p) => p.trim());
 }
 
-// ── Bulbul (text to speech): read a summary aloud ───────────────────────────
+/** Mayura detects the source language. The languages it lacks go through Sarvam Translate, from English. */
+export async function translate(text: string, target: string): Promise<string> {
+  const viaMayura = MAYURA_LANGUAGES.has(target);
+  const english = viaMayura ? text : await translate(text, 'en-IN');
+  const done = await Promise.all(pieces(english, viaMayura ? 1000 : 2000).map(async (input) => {
+    const { translated_text } = await postJson<{ translated_text: string }>('/translate', {
+      input,
+      source_language_code: viaMayura ? 'auto' : 'en-IN',
+      target_language_code: target,
+      model: viaMayura ? 'mayura:v1' : 'sarvam-translate:v1',
+    });
+    return translated_text?.trim() ?? '';
+  }));
+  const result = done.join('\n').trim();
+  if (!result) throw new Error('Sarvam returned no translation');
+  return result;
+}
 
+// ── Bulbul (text to speech): read a text aloud ──────────────────────────────
+
+/** Base64 MP3. English has its own persona; Bulbul v3 speaks the other languages. */
 export async function speak(text: string, languageCode = 'en-IN'): Promise<string> {
+  const voice = languageCode === 'en-IN'
+    ? { model: 'bulbul:v4-flash', speaker: 'simran_en_customer' }
+    : { model: 'bulbul:v3', speaker: 'priya' };
   const { audios } = await postJson<{ audios: string[] }>('/text-to-speech', {
     text: text.slice(0, 2500),
     language_code: languageCode,
-    model: 'bulbul:v4-flash',
-    speaker: 'simran_en_customer',
+    ...voice,
     output_audio_codec: 'mp3',
   });
   const audio = audios?.[0];
@@ -134,8 +161,9 @@ export async function speak(text: string, languageCode = 'en-IN'): Promise<strin
   return audio;
 }
 
-// ── Speech to text (Saaras): clips of up to 30 seconds ──────────────────────
+// ── Speech, for clips of up to 30 seconds ───────────────────────────────────
 
+/** Saaras writes down the words exactly as they were said. */
 export async function transcribe(audio: File): Promise<string> {
   const form = new FormData();
   form.append('file', audio, audio.name);
@@ -143,6 +171,108 @@ export async function transcribe(audio: File): Promise<string> {
   form.append('language_code', 'unknown');
   const { transcript } = await call<{ transcript: string }>('/speech-to-text', { method: 'POST', body: form });
   return transcript.trim();
+}
+
+/**
+ * Dictate writes down what the person meant: no fillers, only the corrected
+ * version of a date, and the names it is given spelled their way.
+ */
+export async function dictate(audio: File, names: string[]): Promise<string> {
+  const form = new FormData();
+  form.append('file', audio, audio.name);
+  if (names.length) form.append('vocabulary', JSON.stringify(names.map((word) => ({ word }))));
+  form.append('context', JSON.stringify({ text: 'Someone tells their to-do assistant what to add, plan or look up.' }));
+  const { text } = await call<{ text: string }>('/v2/dictate', { method: 'POST', body: form });
+  return text.trim();
+}
+
+// ── Content Studio (Dubbing): a voice message in another language ───────────
+
+/** Creates the job, hands over the recording and starts it. Returns the job's ID. */
+export async function startDub(audio: File, target: string): Promise<string> {
+  const { data } = await postJson<{ data: { job_id: string; upload_url: string } }>('/dubbing/jobs', {
+    src_lang: 'auto',
+    target_langs: [target === 'od-IN' ? 'or-IN' : target], // Dubbing has its own code for Odia
+    export_options: ['audio', 'srt'],
+    voice_cloning: true,
+    num_speakers: 1,
+    register: 'modern-colloquial',
+    job_name: 'waw-voice-message',
+  });
+  const upload = await fetch(data.upload_url, {
+    method: 'PUT',
+    headers: { 'Content-Type': audio.type, 'x-ms-blob-type': 'BlockBlob' },
+    body: await audio.arrayBuffer(),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!upload.ok) throw new Error(`Dubbing upload ${upload.status}`);
+  await postJson(`/dubbing/jobs/${encodeURIComponent(data.job_id)}/start`, {});
+  return data.job_id;
+}
+
+export interface Dub { url: string; text: string }
+
+/** The spoken message and its words once both are ready, or null while the job runs. */
+export async function readDub(jobId: string): Promise<Dub | null> {
+  const path = `/dubbing/jobs/${encodeURIComponent(jobId)}`;
+  const { data: live } = await call<{ data: { status: string; error_message: string | null } }>(`${path}/live-status`);
+  if (live.status === 'failed') throw new Error(`Dubbing failed: ${live.error_message}`);
+  if (live.status !== 'completed') return null;
+
+  const { data } = await call<{ data: { exports: { export_type: string; status: string; download_url?: string | null }[] } }>(`${path}/export-status`);
+  if (data.exports.some((e) => e.status === 'failed')) throw new Error('Dubbing export failed');
+  const link = (type: string) => data.exports.find((e) => e.export_type === type && e.status === 'completed')?.download_url;
+  const [url, subtitles] = [link('audio'), link('srt')];
+  if (!url || !subtitles) return null;
+  const srt = await (await fetch(subtitles, { signal: AbortSignal.timeout(15_000) })).text();
+  // Subtitles are blocks of a number, a time and then the words.
+  const text = srt.trim().split(/\r?\n\r?\n/).map((block) => block.split(/\r?\n/).slice(2).join(' ')).join(' ').trim();
+  return { url, text };
+}
+
+// ── Cowork: an agent that works on its own, with web search ─────────────────
+
+/** Cowork agents answer on the Managed Agents API, which has its own host and header. */
+async function cowork<T>(path: string, body?: unknown): Promise<T> {
+  const key = process.env.SARVAM_API_KEY;
+  if (!key) throw new Error('SARVAM_API_KEY is not set');
+  const res = await fetch(`https://chat.sarvamclaw.sarvam.ai${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'X-Panja-Origin': 'managed_agents', 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) throw new Error(`Sarvam Cowork ${path} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  return res.json();
+}
+
+/** Gives an agent a job and returns at once with "session/turn". */
+export async function startAgent(agentId: string, endUserId: string, text: string): Promise<string> {
+  const session = await cowork<{ id: string }>('/v1/conversations', { agentId, endUserId });
+  const turn = await cowork<{ responseId: string }>('/v1/responses', {
+    id: session.id, agentId, stream: false,
+    message: { id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text }] },
+  });
+  return `${session.id}/${turn.responseId}`;
+}
+
+interface AgentTurn {
+  status: string;
+  structuredOutput: unknown;
+  output: { parts?: { type: string; toolName?: string; output?: { results?: { url?: string }[] } }[] }[];
+}
+
+/** The agent's answer with every page its searches returned, or null while it works. */
+export async function readAgent<T>(job: string): Promise<{ answer: T; pages: Set<string> } | null> {
+  const [session, turn] = job.split('/').map(encodeURIComponent);
+  const path = `/v1/conversations/${session}/responses/${turn}`;
+  const { status } = await cowork<{ status: string }>(`${path}/status`);
+  if (status === 'in_progress' || status === 'queued') return null;
+  if (status !== 'completed') throw new Error(`Cowork turn ${status}`);
+  const done = await cowork<AgentTurn>(path);
+  if (!done.structuredOutput) throw new Error('Cowork returned no answer');
+  const pages = done.output.flatMap((m) => m.parts ?? []).flatMap((p) => p.output?.results ?? []).flatMap((r) => r.url ?? []);
+  return { answer: done.structuredOutput as T, pages: new Set(pages) };
 }
 
 // ── Document AI (Parse): PDFs, scans and photos to text ─────────────────────
