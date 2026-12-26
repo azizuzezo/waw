@@ -54,8 +54,8 @@ function Hero() {
           {planted ? `It is on the flag now. The way up starts with five minutes, and Waw walks it with you.` : 'It goes on the flag at the top. Waw gets you there in small steps, with a reminder on WhatsApp.'}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Link href="/login" className={`${CTA} bg-foreground text-background`}>Start with Google</Link>
-          <span className="font-medium">Free, no card</span>
+          <Link href={planted ? `/try?task=${encodeURIComponent(planted)}` : '/try'} className={`${CTA} bg-foreground text-background`}>{planted ? 'Get it done' : 'Open Waw'}</Link>
+          <span className="font-medium">Free, no sign-in</span>
         </div>
         <BuiltWithSarvam className="mt-5 text-base text-foreground" />
       </div>

@@ -11,13 +11,15 @@ import { SITE_NAME, SITE_URL } from '@/lib/seo';
 import { TOOL_CATEGORIES, TOOLS } from '@/lib/tools/registry';
 
 const FAQ = [
+  ['Do I need an account?', 'No. Open Waw and you get a guest space with an ordinary week in it. It works like any other, except for WhatsApp, email and invitations, and it is deleted after 7 days. Sign in with Google when you want to keep things.'],
   ['Is it really free?', 'Yes. There is no paid plan and no card to enter. To keep it that way, each person can make 60 AI requests a day. Tasks, notes, reminders and everything else have no limit.'],
   ['Who can see the papers I scan?', 'Only you. A document is visible to teammates after you turn on sharing for that one document. To read it, Waw sends it to Sarvam AI, which provides the text recognition and language models.'],
   ['How do WhatsApp reminders work?', "You enter your number and type in the code Waw sends to it. From then on reminders arrive as WhatsApp messages titled WAW Reminder. They come from the number of DuaCincin, another product by the same developer. To add or change something, open Waw: replies on WhatsApp are not read."],
   ['Can it make mistakes?', 'Yes. It can misread a blurry photo or misjudge a date, so check amounts and deadlines that matter. Every document keeps the original file next to what was read from it.'],
-  ['Which languages can I write in?', 'Write in the language you use every day and Waw answers in it. The buttons and menus are in English. Speaking to it works in English and Indian languages.'],
+  ['Which languages can I write in?', 'Write in the language you use every day and Waw answers in it. The buttons and menus are in English. You can speak to it in English and Indian languages, translate into 22 of them, and have papers and answers read aloud in ten.'],
 ];
 
+const VOICE_TOOL = { name: 'Say it in their language', description: 'Record a message and get it in one of ten Indian languages, still in your voice.' };
 const MESSAGE_TOOL = { name: 'Message to tasks', description: 'Paste a chat or an email, or add a screenshot, and get the tasks in it.' };
 
 const TITLE = 'display text-[2.25rem] sm:text-5xl';
@@ -51,16 +53,16 @@ export default function LandingPage() {
             </section>
 
             <section className="mx-auto w-full max-w-[84rem] px-5 pt-28 sm:px-8 sm:pt-40">
-              <h2 className={`${TITLE} max-w-[15em]`}>{TOOLS.length + 1} small tools for the parts where you get stuck</h2>
+              <h2 className={`${TITLE} max-w-[15em]`}>{TOOLS.length + 2} small tools for the parts where you get stuck</h2>
               <ToolList groups={TOOL_CATEGORIES.map((c) => ({
                 id: c.id, name: c.name, hint: c.hint, tone: c.tone,
-                tools: [...TOOLS.filter((t) => t.category === c.id).map(({ name, description }) => ({ name, description })), ...(c.id === 'understand' ? [MESSAGE_TOOL] : [])],
+                tools: [...TOOLS.filter((t) => t.category === c.id).map(({ name, description }) => ({ name, description })), ...(c.id === 'understand' ? [MESSAGE_TOOL] : c.id === 'write' ? [VOICE_TOOL] : [])],
               }))} />
               <p className={`${TEXT} mt-10 max-w-2xl`}>Around them is a normal workspace: a task board, calendar, notes, projects and a team you can invite.</p>
             </section>
 
             <section className="mx-auto grid w-full max-w-[84rem] gap-x-14 gap-y-8 px-5 py-28 sm:px-8 sm:py-40 lg:grid-cols-[1fr_1.5fr]">
-              <h2 className={TITLE}>Before you sign in</h2>
+              <h2 className={TITLE}>Before you start</h2>
               <div className="landing-faq divide-y divide-foreground/20 border-y border-foreground/20">
                 {FAQ.map(([q, a]) => (
                   <details key={q} className="group">
@@ -78,7 +80,7 @@ export default function LandingPage() {
       <div data-finale className="landing-dawn relative text-white">
         <section className="relative z-[2] mx-auto min-h-[125svh] w-full max-w-[92rem] px-5 pt-[12svh] sm:px-8">
           <h2 className="display max-w-[9em] text-[clamp(2.8rem,7vw,6.25rem)] leading-[1] tracking-[-0.05em]">What have you been meaning to do?</h2>
-          <Link href="/login" className="mt-9 inline-flex h-14 items-center rounded-full bg-white px-7 text-lg font-semibold text-[#10213F] transition-transform active:scale-[0.98] focus-visible:outline-white">Tell Waw</Link>
+          <Link href="/try" className="mt-9 inline-flex h-14 items-center rounded-full bg-white px-7 text-lg font-semibold text-[#10213F] transition-transform active:scale-[0.98] focus-visible:outline-white">Tell Waw</Link>
         </section>
         <div className="landing-foot relative z-[2] bg-[#10213F]"><SiteFooter /></div>
       </div>

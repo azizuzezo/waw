@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="https://waw.ai.id"><b>Open Waw</b></a> ·
+  <a href="https://waw.ai.id/try"><b>Open Waw, no sign-in</b></a> ·
   <a href="#what-are-you-putting-off">Try it here</a> ·
   <a href="#what-it-does">Features</a> ·
   <a href="#how-reminders-arrive-on-time">Reminders</a> ·
@@ -44,6 +44,16 @@ Press the one that sounds like you.
 Take a photo of it. Waw names and files it, reads the amount and the due date, and offers a reminder before that date. Once you have paid, mark it as paid and it counts towards the month's spending.
 
 **You use:** Documents, then Reminders.
+
+</details>
+
+<details>
+<summary><b>"I do not even know what it takes."</b></summary>
+<br>
+
+Open the task and press **Look it up**. An agent searches the web and comes back in about 20 seconds with what to have ready, what it costs, how long it takes, the steps in order and the pages it used. The steps go straight to your board.
+
+**You use:** Tasks.
 
 </details>
 
@@ -111,6 +121,25 @@ One box for everything. It adds tasks, reminders, events and notes, finishes tas
 </details>
 
 <details>
+<summary><b>Legwork</b></summary>
+<br>
+
+For "renew my passport" Waw finds the official page, the fee, the papers to bring and the first step that takes five minutes. The agent works on its own, so you can close the task and come back. Only pages its searches really returned are shown as sources ([`app/api/legwork/route.ts`](app/api/legwork/route.ts)).
+
+</details>
+
+<details>
+<summary><b>Your language</b></summary>
+<br>
+
+- **Speak** to Waw in English or an Indian language.
+- **Listen** to papers, answers and legwork in English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi or Odia.
+- **Translate** any text into 22 Indian languages.
+- **Say it in their language:** record a message and send it in one of those languages, still in your own voice.
+
+</details>
+
+<details>
 <summary><b>Documents</b></summary>
 <br>
 
@@ -119,13 +148,13 @@ Take a photo of a bill, receipt, lease, ID or handwritten note. Waw names and fi
 </details>
 
 <details>
-<summary><b>Tools</b>: all nineteen</summary>
+<summary><b>Tools</b>: the forms</summary>
 <br>
 
 | Group | Tools |
 | --- | --- |
 | Plan and start | Get unstuck, Break it down, What should I do first?, Plan my day |
-| Write | Reply to a message, Write a message, Make it better, Translate |
+| Write | Reply to a message, Write a message, Make it better, Translate, Say it in their language |
 | Understand | Summarize, Explain simply, Message to tasks |
 | Decide and check | Help me choose, Is this a scam? |
 | Home and study | Meals and shopping list, Trip checklist, Study plan |
@@ -231,9 +260,12 @@ Either way, a number is used only after its owner types in the code Waw sent to 
 | **Sarvam Prism** (Decisions API) | Answers with probabilities: sorts papers, ranks how urgent a task is, weighs options, looks for signs of a scam |
 | **Token Factory** (DeepSeek V4.1 Flash) | Pulls out tasks and dates as structured data, and calls the actions behind Ask Waw |
 | **Sarvam 105B** | Writes the tools and the morning briefing, and answers questions about a document |
-| **Bulbul** | Reads a document summary aloud |
-| **Mayura** (Sarvam Translate) | Translates into Indian languages in the Translate tool |
-| **Saaras** | Turns what you say into text |
+| **Cowork** (Managed Agents API) | Does the legwork: an agent with web search researches one task and answers as structured data |
+| **Dictate** | Turns rambling speech into a clean request for Ask Waw, with the names of your people and projects spelled right |
+| **Saaras** | Writes down your exact words when you fill in a tool by voice, and steps in if Dictate fails |
+| **Bulbul** | Reads papers, answers and legwork aloud in 11 languages |
+| **Mayura** and **Sarvam Translate** | Put any text into 22 Indian languages, and prepare what Bulbul reads |
+| **Content Studio** (Dubbing API) | Turns a voice message into another language in the speaker's own voice |
 
 The client is one file: [`lib/ai/sarvam.ts`](lib/ai/sarvam.ts).
 
@@ -269,7 +301,7 @@ Anyone who can edit can **cancel** work without losing it. **Deleting for good**
 ## Stack
 
 - **App:** Next.js 16, React 19, TypeScript and Tailwind CSS 4 on Cloudflare Workers
-- **Data:** [Neon](https://neon.com), with Postgres 18, Auth (Google sign-in), Data API and Object Storage
+- **Data:** [Neon](https://neon.com), with Postgres 18, Auth (Google sign-in and guests), Data API and Object Storage
 - **Access:** row level security on every table. The browser queries Postgres directly, and the database decides what each person can see
 
 <details>
@@ -309,7 +341,13 @@ neon env pull --file .env.local
 
 **3. Fill in the remaining values** in `.env.local`. Each one is explained there.
 
-**4. Create the tables and start**
+**4. Create the research agent** and put the ID it prints in `.env.local`
+
+```bash
+node --env-file=.env.local scripts/legwork-agent.mjs
+```
+
+**5. Create the tables and start**
 
 ```bash
 npm run db:setup   # creates the tables in an empty database
@@ -322,11 +360,12 @@ Open http://localhost:3000. Timed messages, WhatsApp and email need the deployed
 <summary><b>Already have a Waw database?</b> Run the migrations once</summary>
 <br>
 
-They add roles, cancelling and delete requests, then habits and spending limits.
+They add roles, cancelling and delete requests, then habits and spending limits, then guests and legwork.
 
 ```bash
 psql "$DATABASE_URL_UNPOOLED" -f db/migrations/2026-12-25-roles-cancel-delete-requests.sql
 psql "$DATABASE_URL_UNPOOLED" -f db/migrations/2026-12-25-habits-and-budgets.sql
+psql "$DATABASE_URL_UNPOOLED" -f db/migrations/2026-12-26-guests-and-legwork.sql
 neon data-api refresh-schema --database <name>
 ```
 
@@ -340,6 +379,17 @@ Waw runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudf
 2. Put the `NEXT_PUBLIC_` values in `.env.production.local`.
 3. Email: set `RESEND_API_KEY`, or run `npx wrangler email sending enable <domain>` and set `EMAIL_TO_ANYONE=1` (needs the Workers Paid plan).
 4. Run `npm run deploy`, then upload the other values as secrets: `npx wrangler secret bulk secrets.json`.
+
+### Guests
+
+People can open Waw without an account. A guest is a normal account with a made-up address, a random password nobody sees, and a space that is deleted after 7 days. Turn it on in this order, so that a password can never be used to claim someone else's address:
+
+```bash
+neon neon-auth config webhook update --enabled --url https://<your domain>/api/auth-hook --enabled-events user.before_create
+neon neon-auth config email-password update --enabled
+```
+
+Neon Auth then asks [`/api/auth-hook`](app/api/auth-hook/route.ts) before it creates any account. Only addresses verified by Google and guests Waw itself just asked for get through.
 
 ### WhatsApp
 

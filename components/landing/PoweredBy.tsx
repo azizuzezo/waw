@@ -1,13 +1,16 @@
 const WORDMARK = 'url(/sarvam-wordmark.svg) left center / contain no-repeat';
 
 const PRODUCTS = [
-  ['Saaras', 'Turns what you say into text, so you can talk to Ask Waw.'],
+  ['Cowork', 'Does the legwork: an agent searches the web for one task and brings back papers, costs, steps and links.'],
+  ['Dictate', 'Turns rambling speech into a clean request for Ask Waw, with your names spelled right.'],
+  ['Saaras', 'Writes down exactly what you said when you fill in a tool by voice.'],
   ['Token Factory', 'Runs DeepSeek V4.1 Flash, which finds tasks and dates and presses the buttons behind Ask Waw.'],
   ['Sarvam Prism', 'Ranks what cannot wait, sorts your papers, weighs options and looks for signs of a scam.'],
   ['Document AI', 'Reads photos, scans and PDFs, tables included.'],
   ['Sarvam 105B', 'Writes your morning briefing and most of the tools, and answers questions about a document.'],
-  ['Mayura', 'Translates into Indian languages in the Translate tool.'],
-  ['Bulbul', 'Reads the summary of a document out loud.'],
+  ['Mayura', 'With Sarvam Translate, puts any text into 22 Indian languages.'],
+  ['Bulbul', 'Reads papers and answers aloud in English and ten Indian languages.'],
+  ['Content Studio', 'Turns your voice message into another language and keeps your voice.'],
 ];
 
 /** Which Sarvam product does what in the app. Keep in step with lib/ai/sarvam.ts. */
