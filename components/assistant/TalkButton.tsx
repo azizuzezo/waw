@@ -67,7 +67,7 @@ export function TalkButton({ onSave }: { onSave: (text: string) => Promise<boole
   };
 
   if (!enabled) return null;
-  if (state === 'idle') return <Button variant="outline" onClick={call}><Phone aria-hidden /> Talk to Waw</Button>;
+  if (state === 'idle') return <Button variant="outline" onClick={call}><Phone aria-hidden /> Call Waw</Button>;
   return (
     <div role="dialog" aria-label="Call with Waw" className="tone-blue fixed inset-x-3 bottom-3 z-50 flex max-h-[80dvh] flex-col rounded-4xl p-6 shadow-2xl sm:left-auto sm:w-[26rem]">
       <p className="display text-3xl">{state === 'calling' ? 'Calling Waw' : state === 'live' ? 'Waw is listening' : 'Call ended'}</p>

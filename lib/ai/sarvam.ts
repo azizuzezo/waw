@@ -177,13 +177,13 @@ export async function transcribe(audio: File): Promise<string> {
  * Dictate writes down what the person meant: no fillers, only the corrected
  * version of a date, and the names it is given spelled their way.
  */
-export async function dictate(audio: File, names: string[]): Promise<string> {
+export async function dictate(audio: File, names: string[]): Promise<{ text: string; language: string | null }> {
   const form = new FormData();
   form.append('file', audio, audio.name);
   if (names.length) form.append('vocabulary', JSON.stringify(names.map((word) => ({ word }))));
   form.append('context', JSON.stringify({ text: 'Someone tells their to-do assistant what to add, plan or look up.' }));
-  const { text } = await call<{ text: string }>('/v2/dictate', { method: 'POST', body: form });
-  return text.trim();
+  const { text, language_code } = await call<{ text: string; language_code: string | null }>('/v2/dictate', { method: 'POST', body: form });
+  return { text: text.trim(), language: language_code };
 }
 
 // ── Content Studio (Dubbing): a voice message in another language ───────────

@@ -119,6 +119,8 @@ One box for everything. It adds tasks, reminders, events and notes, finishes tas
 - "I have to renew my passport and call mom"
 - "When does my lease end?"
 
+**Or just talk.** Press the round button and speak: Waw hears when you stop, does what you asked, answers aloud in your language and listens again. Tap to interrupt. Dictate listens, DeepSeek on Token Factory acts, and Bulbul speaks sentence by sentence, so the answer starts before all of it is made ([`lib/client/voice-loop.ts`](lib/client/voice-loop.ts), [`app/api/voice/route.ts`](app/api/voice/route.ts)).
+
 </details>
 
 <details>
@@ -268,7 +270,7 @@ Either way, a number is used only after its owner types in the code Waw sent to 
 | **Cowork** (Managed Agents API) | Does the legwork: an agent with web search researches one task and answers as structured data |
 | **Dictate** | Turns rambling speech into a clean request for Ask Waw, with the names of your people and projects spelled right |
 | **Saaras** | Writes down your exact words when you fill in a tool by voice, and steps in if Dictate fails |
-| **Bulbul** | Reads papers, answers and legwork aloud in 11 languages |
+| **Bulbul** | Answers aloud in spoken conversations, and reads papers, answers and legwork aloud in 11 languages |
 | **Mayura** and **Sarvam Translate** | Put any text into 22 Indian languages, and prepare what Bulbul reads |
 | **Content Studio** (Dubbing API) | Turns a voice message into another language in the speaker's own voice |
 

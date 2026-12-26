@@ -8,10 +8,21 @@ interface OpenTask {
   number: number;
   title: string;
   due: string | null;
+  /** The due date in words, seen from today. */
+  when?: string;
   priority: string;
   status: string;
   project: string;
   assignee: string | null;
+}
+
+/** "today", "tomorrow", "in 3 days": worked out here, because models slip when they compare dates. */
+export function dayWord(day: string, today: string): string {
+  const days = Math.round((Date.parse(day.slice(0, 10)) - Date.parse(today)) / 864e5);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days === -1) return 'yesterday';
+  return days < 0 ? `${-days} days ago` : `in ${days} days`;
 }
 
 /**
@@ -55,16 +66,17 @@ export async function loadContext(userId: string, workspaceId: string, timezone:
     clock: localTime(now, timezone),
     team: team as { id: string; name: string }[],
     projects: projects as { id: string; name: string }[],
-    tasks: tasks as OpenTask[],
+    tasks: (tasks as OpenTask[]).map((t) => ({ ...t, when: t.due ? dayWord(t.due, today) : undefined })),
     events: events.map((e) => ({
       title: e.title,
+      when: e.recurrence === 'none' ? dayWord(localDate(e.start_at, timezone), today) : undefined,
       start: e.all_day ? localDate(e.start_at, timezone) : localTime(e.start_at, timezone),
       end: e.all_day ? undefined : localTime(e.end_at, timezone),
       location: e.location ?? undefined,
       repeats: e.recurrence === 'none' ? undefined : e.recurrence,
     })),
     reminders: reminders.map((r) => ({
-      id: r.id, title: r.title, at: localTime(r.remind_at, timezone), repeat: r.repeat === 'none' ? undefined : r.repeat,
+      id: r.id, title: r.title, at: localTime(r.remind_at, timezone), when: dayWord(localDate(r.remind_at, timezone), today), repeat: r.repeat === 'none' ? undefined : r.repeat,
     })),
     sentReminders: sentReminders.map((r) => ({
       title: r.title, sent: localTime(r.last_sent_at, timezone), task: r.task_number ?? undefined,

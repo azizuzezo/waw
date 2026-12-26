@@ -25,6 +25,7 @@ const MESSAGES: Record<string, string> = {
   dub_failed: 'That recording could not be translated. Try again with a clear voice and little noise.',
   bad_audio: 'That recording is empty or too long. Keep it under 30 seconds.',
   transcribe_failed: 'That could not be turned into text. Try again.',
+  voice_failed: 'Something went wrong on the way. Tap to try again.',
   call_failed: 'The call could not start. Try again in a minute.',
   guest: 'Guests cannot do this. Sign in with Google to use it.',
   guest_limit: 'Too many guest spaces were opened from here today. Sign in with Google instead.',

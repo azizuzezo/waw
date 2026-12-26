@@ -11,6 +11,7 @@ import { SITE_NAME, SITE_URL } from '@/lib/seo';
 import { TOOL_CATEGORIES, TOOLS } from '@/lib/tools/registry';
 
 const FAQ = [
+  ['Can I talk to it?', 'Yes. Press the round button in Ask Waw and speak in English or an Indian language. Waw does what you ask, answers aloud and listens again, so you can keep your hands free. Tap to interrupt it.'],
   ['Do I need an account?', 'No. Open Waw and you get a guest space with an ordinary week in it. It works like any other, except for WhatsApp, email and invitations, and it is deleted after 7 days. Sign in with Google when you want to keep things.'],
   ['Is it really free?', 'Yes. There is no paid plan and no card to enter. To keep it that way, each person can make 60 AI requests a day. Tasks, notes, reminders and everything else have no limit.'],
   ['Who can see the papers I scan?', 'Only you. A document is visible to teammates after you turn on sharing for that one document. To read it, Waw sends it to Sarvam AI, which provides the text recognition and language models.'],

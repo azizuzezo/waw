@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ActionCards } from '@/components/assistant/ActionCards';
 import { Composer } from '@/components/assistant/Composer';
+import { VoiceMode } from '@/components/assistant/VoiceMode';
 import { Block } from '@/components/ui/block';
 import { RichLines } from '@/components/ui/rich-lines';
 import { Spinner } from '@/components/ui/spinner';
@@ -19,6 +20,7 @@ export function AskPanel({ onChanged }: { onChanged: () => void }) {
   const workspace = useWorkspaceStore((s) => s.currentWorkspace);
   const [talk, setTalk] = useState<{ you: string; answer: AssistantMessage | null }[]>([]);
   const [busy, setBusy] = useState(false);
+  const [voice, setVoice] = useState(false);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [talk]);
 
@@ -62,7 +64,8 @@ export function AskPanel({ onChanged }: { onChanged: () => void }) {
           ))}
         </div>
       </div>
-      <Composer onSend={send} busy={busy} placeholder="What needs doing?" />
+      <Composer onSend={send} busy={busy} onVoice={() => setVoice(true)} placeholder="What needs doing?" />
+      <VoiceMode open={voice} onClose={() => { setVoice(false); onChanged(); }} />
     </Block>
   );
 }

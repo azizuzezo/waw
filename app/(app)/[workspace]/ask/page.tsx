@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AudioLines } from 'lucide-react';
 import { toast } from 'sonner';
 import { ActionCards } from '@/components/assistant/ActionCards';
+import { VoiceMode } from '@/components/assistant/VoiceMode';
 import { TalkButton } from '@/components/assistant/TalkButton';
 import { Composer } from '@/components/assistant/Composer';
 import { toneClass, type Tone } from '@/components/ui/block';
@@ -29,6 +31,7 @@ export default function AskPage() {
   const [messages, setMessages] = useState<AssistantMessage[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [voice, setVoice] = useState(false);
   const log = useRef<HTMLDivElement>(null);
   const workspaceId = currentWorkspace?.id;
   const newest = messages?.at(-1)?.id;
@@ -73,7 +76,7 @@ export default function AskPage() {
     <div className="mx-auto flex h-full max-w-4xl flex-col">
       <header className="flex items-end justify-between gap-4 pb-5">
         <h1 className="display text-[2.25rem] sm:text-[2.875rem]">Ask Waw</h1>
-        <div className="flex flex-wrap items-center justify-end gap-2"><TalkButton onSave={send} />{!!messages?.length && <Button variant="ghost" size="sm" onClick={clear} disabled={busy}>Clear conversation</Button>}</div>
+        <div className="flex flex-wrap items-center justify-end gap-2"><TalkButton onSave={send} /><Button onClick={() => setVoice(true)}><AudioLines aria-hidden /> Talk with Waw</Button>{!!messages?.length && <Button variant="ghost" size="sm" onClick={clear} disabled={busy}>Clear conversation</Button>}</div>
       </header>
 
       <div ref={log} className="-mx-2 min-h-0 flex-1 space-y-4 overflow-y-auto px-2 pb-6 pt-1" role="log" aria-label="Conversation" aria-busy={busy}>
@@ -117,9 +120,10 @@ export default function AskPage() {
       </div>
 
       <div className="pt-2 lg:-mb-5">
-        <Composer onSend={send} busy={busy} autoFocus placeholder="Add, plan, remind or ask" />
+        <Composer onSend={send} busy={busy} onVoice={() => setVoice(true)} autoFocus placeholder="Add, plan, remind or ask" />
         <p className="mt-2 text-center text-xs text-muted-foreground">Waw can be wrong. Check dates and amounts that matter.</p>
       </div>
+      <VoiceMode open={voice} onClose={() => { setVoice(false); void load(); }} />
     </div>
   );
 }
