@@ -17,14 +17,30 @@ export const ENGLISH = { code: 'en-IN', name: 'English', own: 'English' } as con
 /** Languages with a voice. */
 export const SPOKEN = [ENGLISH, ...INDIAN_LANGUAGES];
 
-/** Sarvam Translate writes these too, but there is no voice for them yet. */
+/** Sarvam Translate writes these too, but Bulbul has no voice for them yet. */
 export const WRITTEN_ONLY = [
-  { code: 'as-IN', name: 'Assamese' }, { code: 'ur-IN', name: 'Urdu' }, { code: 'ne-IN', name: 'Nepali' },
-  { code: 'kok-IN', name: 'Konkani' }, { code: 'ks-IN', name: 'Kashmiri' }, { code: 'sd-IN', name: 'Sindhi' },
-  { code: 'sa-IN', name: 'Sanskrit' }, { code: 'sat-IN', name: 'Santali' }, { code: 'mni-IN', name: 'Manipuri' },
-  { code: 'brx-IN', name: 'Bodo' }, { code: 'mai-IN', name: 'Maithili' }, { code: 'doi-IN', name: 'Dogri' },
+  { code: 'as-IN', name: 'Assamese', own: 'অসমীয়া' },
+  { code: 'ur-IN', name: 'Urdu', own: 'اردو' },
+  { code: 'ne-IN', name: 'Nepali', own: 'नेपाली' },
+  { code: 'kok-IN', name: 'Konkani', own: 'कोंकणी' },
+  { code: 'ks-IN', name: 'Kashmiri', own: 'کٲشُر' },
+  { code: 'sd-IN', name: 'Sindhi', own: 'सिन्धी' },
+  { code: 'sa-IN', name: 'Sanskrit', own: 'संस्कृतम्' },
+  { code: 'sat-IN', name: 'Santali', own: 'ᱥᱟᱱᱛᱟᱲᱤ' },
+  { code: 'mni-IN', name: 'Manipuri', own: 'ꯃꯤꯇꯩꯂꯣꯟ' },
+  { code: 'brx-IN', name: 'Bodo', own: 'बर\'' },
+  { code: 'mai-IN', name: 'Maithili', own: 'मैथिली' },
+  { code: 'doi-IN', name: 'Dogri', own: 'डोगरी' },
 ] as const;
 
-export const isSpoken = (code: unknown): code is string => SPOKEN.some((l) => l.code === code);
-export const languageCode = (name: string): string | undefined =>
-  [...SPOKEN, ...WRITTEN_ONLY].find((l) => l.name === name)?.code;
+/** English and the 22 scheduled languages of India. */
+export const LANGUAGES = [...SPOKEN, ...WRITTEN_ONLY];
+
+/** Languages a voice message can be turned into: Dubbing also speaks Assamese. */
+export const DUBBED = [...SPOKEN, WRITTEN_ONLY[0]];
+
+const has = (list: readonly { code: string }[]) => (code: unknown): code is string => list.some((l) => l.code === code);
+export const isSpoken = has(SPOKEN);
+export const isLanguage = has(LANGUAGES);
+export const isDubbed = has(DUBBED);
+export const languageCode = (name: string): string | undefined => LANGUAGES.find((l) => l.name === name)?.code;

@@ -135,8 +135,8 @@ For "renew my passport" Waw finds the official page, the fee, the papers to brin
 
 - **Speak** to Waw in English or an Indian language.
 - **Listen** to papers, answers and legwork in English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi or Odia.
-- **Translate** any text into 22 Indian languages.
-- **Say it in their language:** record a message and send it in one of those languages, still in your own voice.
+- **Read** any text, paper or answer in all 22 scheduled languages of India. The twelve without a voice yet are shown as text: Assamese, Urdu, Nepali, Konkani, Kashmiri, Sindhi, Sanskrit, Santali, Manipuri, Bodo, Maithili and Dogri.
+- **Say it in their language:** record a message and send it in any language you can listen in, or in Assamese, still in your own voice.
 
 </details>
 

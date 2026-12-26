@@ -1,4 +1,4 @@
-import { SPOKEN, WRITTEN_ONLY } from '@/lib/ai/languages';
+import { LANGUAGES } from '@/lib/ai/languages';
 
 /** The assistant's ready-made tools. Prompts live in ./prompts (server only). */
 export const TOOL_CATEGORIES = [
@@ -100,7 +100,7 @@ export const TOOLS: Tool[] = [
     description: 'Into 22 Indian languages, English and more, with names, numbers and tone kept.',
     fields: [
       long('text', 'Text', 'Paste the text'),
-      choice('language', 'Into', [...[...SPOKEN, ...WRITTEN_ONLY].map((l) => l.name), 'Indonesian', 'Malay', 'Arabic', 'Mandarin Chinese', 'Japanese', 'Spanish', 'French']),
+      choice('language', 'Into', [...LANGUAGES.map((l) => l.name), 'Indonesian', 'Malay', 'Arabic', 'Mandarin Chinese', 'Japanese', 'Spanish', 'French']),
     ],
   },
   // Understand

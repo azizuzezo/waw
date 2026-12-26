@@ -16,10 +16,10 @@ const FAQ = [
   ['Who can see the papers I scan?', 'Only you. A document is visible to teammates after you turn on sharing for that one document. To read it, Waw sends it to Sarvam AI, which provides the text recognition and language models.'],
   ['How do WhatsApp reminders work?', "You enter your number and type in the code Waw sends to it. From then on reminders arrive as WhatsApp messages titled WAW Reminder. They come from the number of DuaCincin, another product by the same developer. To add or change something, open Waw: replies on WhatsApp are not read."],
   ['Can it make mistakes?', 'Yes. It can misread a blurry photo or misjudge a date, so check amounts and deadlines that matter. Every document keeps the original file next to what was read from it.'],
-  ['Which languages can I write in?', 'Write in the language you use every day and Waw answers in it. The buttons and menus are in English. You can speak to it in English and Indian languages, translate into 22 of them, and have papers and answers read aloud in ten.'],
+  ['Which languages can I write in?', 'Write in the language you use every day and Waw answers in it. The buttons and menus are in English. You can speak to it in English and Indian languages, get papers and answers in all 22 scheduled languages of India, and hear them in ten.'],
 ];
 
-const VOICE_TOOL = { name: 'Say it in their language', description: 'Record a message and get it in one of ten Indian languages, still in your voice.' };
+const VOICE_TOOL = { name: 'Say it in their language', description: 'Record a message and get it in one of eleven Indian languages, still in your voice.' };
 const MESSAGE_TOOL = { name: 'Message to tasks', description: 'Paste a chat or an email, or add a screenshot, and get the tasks in it.' };
 
 const TITLE = 'display text-[2.25rem] sm:text-5xl';

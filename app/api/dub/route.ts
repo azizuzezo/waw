@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { openJob, sealJob, takeFeature } from '@/lib/ai/guard';
-import { isSpoken } from '@/lib/ai/languages';
+import { isDubbed } from '@/lib/ai/languages';
 import { readDub, startDub } from '@/lib/ai/sarvam';
 import { fail } from '@/lib/api/http';
 import { auth } from '@/lib/auth/server';
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
   const form = await req.formData().catch(() => null);
   const [audio, language] = [form?.get('audio'), form?.get('language')];
-  if (!isSpoken(language)) return fail('bad_request', 400);
+  if (!isDubbed(language)) return fail('bad_request', 400);
   // A WAV of 30 seconds at 16 kHz is just under 1 MB.
   if (!(audio instanceof File) || audio.type !== 'audio/wav' || audio.size < 16_000 || audio.size > 1_100_000) return fail('bad_audio', 400);
   if (!(await takeFeature(userId, 'dub'))) return fail('feature_limit', 429);

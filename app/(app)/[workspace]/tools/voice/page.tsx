@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { CopyButton } from '@/components/tools/ToolOutput';
 import { Block } from '@/components/ui/block';
 import { Button } from '@/components/ui/button';
-import { SPOKEN } from '@/lib/ai/languages';
+import { DUBBED } from '@/lib/ai/languages';
 import { api, errorText } from '@/lib/client/api';
 import { toWav } from '@/lib/client/record';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
@@ -97,7 +97,7 @@ export default function VoiceMessagePage() {
       if (alive.current) setBusy(false);
     }
   };
-  const target = SPOKEN.find((l) => l.code === (dub?.language ?? language))!;
+  const target = DUBBED.find((l) => l.code === (dub?.language ?? language))!;
 
   return (
     <div>
@@ -121,12 +121,12 @@ export default function VoiceMessagePage() {
           <fieldset>
             <legend className="font-semibold">They speak</legend>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {SPOKEN.map((l) => (
+              {DUBBED.map((l) => (
                 <button key={l.code} type="button" aria-pressed={language === l.code} aria-label={l.name} title={l.name} disabled={busy} onClick={() => setLanguage(l.code)} className={cn('h-11 rounded-full px-4 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', language === l.code ? 'bg-foreground text-background' : 'bg-secondary hover:bg-accent')}><span lang={l.code}>{l.own}</span></button>
               ))}
             </div>
           </fieldset>
-          <Button type="button" size="xl" onClick={run} loading={busy} disabled={!clip || recording} className="w-full sm:w-auto">{busy ? 'Working on it' : `Say it in ${SPOKEN.find((l) => l.code === language)!.name}`}</Button>
+          <Button type="button" size="xl" onClick={run} loading={busy} disabled={!clip || recording} className="w-full sm:w-auto">{busy ? 'Working on it' : `Say it in ${DUBBED.find((l) => l.code === language)!.name}`}</Button>
         </Block>
 
         <section aria-label="Result" aria-live="polite" aria-busy={busy} className="tone-fog rounded-3xl p-5 sm:rounded-4xl sm:p-7 lg:min-h-[32rem]">

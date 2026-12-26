@@ -17,7 +17,7 @@ export function RichLines({ text, className }: { text: string; className?: strin
     else blocks.push({ list: false, lines: [raw] });
   }
   return (
-    <div className={cn('space-y-2.5 break-words text-[15px] leading-relaxed', className)}>
+    <div dir="auto" className={cn('space-y-2.5 break-words text-[15px] leading-relaxed', className)}>
       {blocks.filter((b) => b.lines.length).map((block, i) => block.list ? (
         <ul key={i} className="list-disc space-y-1 pl-5 marker:text-muted-foreground">{block.lines.map((l, j) => <li key={j}>{bold(l)}</li>)}</ul>
       ) : (

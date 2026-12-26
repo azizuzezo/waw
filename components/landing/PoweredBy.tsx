@@ -8,7 +8,7 @@ const PRODUCTS = [
   ['Sarvam Prism', 'Ranks what cannot wait, sorts your papers, weighs options and looks for signs of a scam.'],
   ['Document AI', 'Reads photos, scans and PDFs, tables included.'],
   ['Sarvam 105B', 'Writes your morning briefing and most of the tools, and answers questions about a document.'],
-  ['Mayura', 'With Sarvam Translate, puts any text into 22 Indian languages.'],
+  ['Mayura', 'With Sarvam Translate, puts any text, paper or answer into all 22 scheduled languages of India.'],
   ['Bulbul', 'Reads papers and answers aloud in English and ten Indian languages.'],
   ['Content Studio', 'Turns your voice message into another language and keeps your voice.'],
 ];
