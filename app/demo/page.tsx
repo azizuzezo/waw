@@ -6,7 +6,7 @@ import { pageMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = pageMetadata({
   title: 'Watch Waw work',
-  description: 'Two minutes with the real app: a task, the legwork an agent does for it, a rambling voice note, a bill and a message in Tamil.',
+  description: 'Two minutes with the real app: a task, the legwork an agent does for it, a spoken conversation in English and Hindi, a bill and a message in Tamil.',
   path: '/demo',
 });
 
