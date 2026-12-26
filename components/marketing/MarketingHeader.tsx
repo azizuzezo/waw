@@ -13,6 +13,7 @@ export function MarketingHeader() {
     <header className="mx-auto flex h-20 w-full max-w-[92rem] items-center justify-between gap-4 px-4 sm:px-8">
       <Link href="/" aria-label="Waw home" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Logo height={34} priority /></Link>
       <nav aria-label="Site" className="flex items-center gap-1">
+        <Link href="/demo" className={`${LINK} hover:bg-accent max-sm:hidden`}>Demo</Link>
         <Link href="/about" className={`${LINK} hover:bg-accent max-sm:hidden`}>About</Link>
         <Link href="/contact" className={`${LINK} hover:bg-accent max-sm:hidden`}>Contact</Link>
         <ThemeToggle wipe />

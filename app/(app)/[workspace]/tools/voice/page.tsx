@@ -130,7 +130,7 @@ export default function VoiceMessagePage() {
         </Block>
 
         <section aria-label="Result" aria-live="polite" aria-busy={busy} className="tone-fog rounded-3xl p-5 sm:rounded-4xl sm:p-7 lg:min-h-[32rem]">
-          {busy ? <p className="max-w-md animate-pulse text-2xl font-semibold leading-tight tracking-[-0.03em]">Learning your voice and saying it in {target.name}. This takes about a minute.</p>
+          {busy ? <p className="max-w-md animate-pulse text-2xl font-semibold leading-tight tracking-[-0.03em]">Learning your voice and saying it in {target.name}. This takes one to two minutes.</p>
             : dub ? (
               <div>
                 <h2 className="display text-4xl">In {target.name}, in your voice</h2>

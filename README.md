@@ -24,6 +24,7 @@
 
 <p align="center">
   <a href="https://waw.ai.id/try"><b>Open Waw, no sign-in</b></a> ·
+  <a href="https://waw.ai.id/demo">Watch the demo</a> ·
   <a href="#what-are-you-putting-off">Try it here</a> ·
   <a href="#what-it-does">Features</a> ·
   <a href="#how-reminders-arrive-on-time">Reminders</a> ·
@@ -194,6 +195,10 @@ Task board, calendar, notes, projects, team roles, live updates and a [REST API]
 </picture>
 
 ## See it
+
+<a href="https://waw.ai.id/demo"><img src="public/shots/demo.webp" width="100%" alt="Demo video: Waw has looked up how to renew a driving licence, with the cost, the papers to have ready and the steps"></a>
+
+**[Watch the demo](https://waw.ai.id/demo)**, two minutes in the real app. Only the waiting is cut, and the narrator is Bulbul.
 
 <a href="https://waw.ai.id"><img src="public/shots/today.webp" width="100%" alt="The Today page: one task to start with, the day as a line, Ask Waw, papers with a date, and spending"></a>
 
