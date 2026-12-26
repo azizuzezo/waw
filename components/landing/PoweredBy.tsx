@@ -3,7 +3,6 @@ const WORDMARK = 'url(/sarvam-wordmark.svg) left center / contain no-repeat';
 const PRODUCTS = [
   ['Cowork', 'Does the legwork: an agent searches the web for one task and brings back papers, costs, steps and links.'],
   ['Dictate', 'Listens when you talk with Waw, and turns rambling speech into a clean request.'],
-  ['Voice Agents', 'Takes a real call about your day: Waw knows your list and helps you agree on a first step.'],
   ['Saaras', 'Writes down exactly what you said when you fill in a tool by voice.'],
   ['Token Factory', 'Runs DeepSeek V4.1 Flash, which finds tasks and dates and presses the buttons behind Ask Waw.'],
   ['Sarvam Prism', 'Ranks what cannot wait, sorts your papers, weighs options and looks for signs of a scam.'],

@@ -268,7 +268,6 @@ Either way, a number is used only after its owner types in the code Waw sent to 
 | **Token Factory** (DeepSeek V4.1 Flash) | Pulls out tasks and dates as structured data, and calls the actions behind Ask Waw |
 | **Sarvam 105B** | Writes the tools and the morning briefing, and answers questions about a document |
 | **Cowork** (Managed Agents API) | Does the legwork: an agent with web search researches one task and answers as structured data |
-| **Voice Agents** | Call Waw from Ask: the agent knows your open tasks, and what you agree on is saved when you say so. The key stays on the server ([`app/api/voice-agent`](app/api/voice-agent)) |
 | **Dictate** | Turns rambling speech into a clean request for Ask Waw, with the names of your people and projects spelled right |
 | **Saaras** | Writes down your exact words when you fill in a tool by voice, and steps in if Dictate fails |
 | **Bulbul** | Answers aloud in spoken conversations, and reads papers, answers and legwork aloud in 11 languages |
