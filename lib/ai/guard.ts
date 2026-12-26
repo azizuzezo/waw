@@ -17,6 +17,7 @@ export async function takeQuota(userId: string): Promise<boolean> {
 const FEATURES = {
   legwork: { each: 6, all: 250 },
   dub: { each: 3, all: 40 },
+  call: { each: 4, all: 60 },
 };
 
 /** Counts one use of a costly feature; false once a limit is reached. */
