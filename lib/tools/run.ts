@@ -1,4 +1,5 @@
 import 'server-only';
+import { languageCode } from '@/lib/ai/languages';
 import { decide, extractJson, SARVAM_105B, translate, write } from '@/lib/ai/sarvam';
 import { dayTable, loadContext } from '@/lib/assistant/context';
 import type { Tool, ToolResult } from './registry';
@@ -27,11 +28,6 @@ const TEXT: Record<string, string> = {
   invoice: `Write one chat message, ready to send. State the amount and the due date, ask for payment and offer to help if something is wrong. First reminder: warm. Second: direct. Last: firm, with a clear date, no threats. ${BLANKS}`,
   caption: 'Write 3 different captions for that place, separated by a line with only "---". Use only the facts given. Different openings, no clichés, at most 3 relevant hashtags each, none for WhatsApp.',
   complaint: `Write only the answer, ready to send. Name the problem, apologise once if the shop is at fault, state the fix and when. Do not argue and do not promise more than the fix. ${BLANKS}`,
-};
-
-/** Languages Mayura translates directly; the rest go through Token Factory. */
-const MAYURA: Record<string, string> = {
-  English: 'en-IN', Hindi: 'hi-IN', Tamil: 'ta-IN', Bengali: 'bn-IN', Marathi: 'mr-IN', Telugu: 'te-IN',
 };
 
 const LIST: Record<string, string> = {
@@ -87,8 +83,9 @@ export async function runTool(
     };
   }
   if (tool.id === 'translate') {
-    const target = MAYURA[input.language];
-    if (target && input.text.length <= 1000) return { type: 'text', text: await translate(input.text, target) };
+    // Mayura and Sarvam Translate know the Indian languages; the rest go through 105B.
+    const target = languageCode(input.language);
+    if (target && input.text.length <= 8000) return { type: 'text', text: await translate(input.text, target) };
   }
   const extra = context ? `\n\nTime now: ${context.clock}\nOpen tasks: ${JSON.stringify(context.tasks)}\nEvents: ${JSON.stringify(context.events)}` : '';
   return { type: 'text', text: await write([TEXT[tool.id], dates, STYLE].join('\n'), form + extra, SARVAM_105B) };

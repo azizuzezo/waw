@@ -13,7 +13,11 @@ const MESSAGE_TOOL = {
   id: 'message', category: 'understand', name: 'Message to tasks',
   description: 'Finds every task, deadline and owner in an email, chat or letter, and drafts your reply.',
 };
-const ALL = [...TOOLS.map(({ id, category, name, description }) => ({ id, category: category as string, name, description })), MESSAGE_TOOL];
+const VOICE_TOOL = {
+  id: 'voice', category: 'write', name: 'Say it in their language',
+  description: 'Record a message and get it in Hindi, Tamil or eight more languages, still in your voice.',
+};
+const ALL = [...TOOLS.map(({ id, category, name, description }) => ({ id, category: category as string, name, description })), VOICE_TOOL, MESSAGE_TOOL];
 
 export default function ToolsPage() {
   const slug = useWorkspaceStore((s) => s.currentWorkspace?.slug);

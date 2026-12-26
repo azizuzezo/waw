@@ -1,3 +1,5 @@
+import { SPOKEN, WRITTEN_ONLY } from '@/lib/ai/languages';
+
 /** The assistant's ready-made tools. Prompts live in ./prompts (server only). */
 export const TOOL_CATEGORIES = [
   { id: 'plan', tone: 'blue', name: 'Plan and start', hint: 'Turn a vague thing into a first step' },
@@ -95,10 +97,10 @@ export const TOOLS: Tool[] = [
   },
   {
     id: 'translate', category: 'write', name: 'Translate', output: 'text', action: 'Translate',
-    description: 'Natural translation that keeps names, numbers and tone.',
+    description: 'Into 22 Indian languages, English and more, with names, numbers and tone kept.',
     fields: [
       long('text', 'Text', 'Paste the text'),
-      choice('language', 'Into', ['English', 'Indonesian', 'Hindi', 'Tamil', 'Bengali', 'Marathi', 'Telugu', 'Malay', 'Arabic', 'Mandarin Chinese', 'Japanese', 'Spanish', 'French']),
+      choice('language', 'Into', [...[...SPOKEN, ...WRITTEN_ONLY].map((l) => l.name), 'Indonesian', 'Malay', 'Arabic', 'Mandarin Chinese', 'Japanese', 'Spanish', 'French']),
     ],
   },
   // Understand

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound, useParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { MicButton } from '@/components/assistant/MicButton';
 import { ToolOutput } from '@/components/tools/ToolOutput';
 import { Block } from '@/components/ui/block';
 import { Button } from '@/components/ui/button';
@@ -61,7 +62,12 @@ export default function ToolPage() {
             const props = { id: `tool-${f.id}`, value: input[f.id], onChange: (e: { target: { value: string } }) => setInput((v) => ({ ...v, [f.id]: e.target.value })) };
             return (
               <Field key={f.id} label={f.label} htmlFor={props.id} optional={f.optional}>
-                {f.kind === 'long' ? <textarea {...props} rows={4} maxLength={20_000} placeholder={f.placeholder} className={`${fieldClass} grow max-h-96 min-h-32 text-[17px] leading-snug`} />
+                {f.kind === 'long' ? (
+                  <div className="relative">
+                    <textarea {...props} rows={4} maxLength={20_000} placeholder={f.placeholder} className={`${fieldClass} grow max-h-96 min-h-32 pr-14 text-[17px] leading-snug`} />
+                    <span className="absolute bottom-2 right-2"><MicButton exact disabled={busy} onText={(said) => setInput((v) => ({ ...v, [f.id]: v[f.id] ? `${v[f.id]} ${said}` : said }))} /></span>
+                  </div>
+                )
                   : f.kind === 'choice' ? <select {...props} className={selectClass}>{f.options!.map((o) => <option key={o}>{o}</option>)}</select>
                   : <Input {...props} type={f.kind === 'date' ? 'date' : 'text'} maxLength={500} placeholder={f.placeholder} />}
               </Field>

@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { AlarmClock, Ban, Check, Download, ExternalLink, ListChecks, NotebookPen, RotateCcw, Square, Trash2, Volume2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlarmClock, Ban, Check, Download, ExternalLink, ListChecks, NotebookPen, RotateCcw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { DeleteRequestDialog } from '@/components/common/DeleteRequestDialog';
+import { ListenButton } from '@/components/common/ListenButton';
 import { ReminderDialog, type ReminderDraft } from '@/components/reminders/ReminderDialog';
 import { CopyButton } from '@/components/tools/ToolOutput';
 import { Button } from '@/components/ui/button';
@@ -54,36 +55,7 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
   const [asking, setAsking] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const base = `/${currentWorkspace?.slug}`;
-
-  useEffect(() => () => { audioRef.current?.pause(); }, []);
-
-  const listen = async () => {
-    if (speaking) {
-      audioRef.current?.pause();
-      audioRef.current = null;
-      setSpeaking(false);
-      return;
-    }
-    if (!currentWorkspace) return;
-    setSpeaking(true);
-    try {
-      const { audio, mime } = await api<{ audio: string; mime: string }>('/api/speak', {
-        workspaceId: currentWorkspace.id,
-        text: `${doc.title}. ${doc.summary ?? ''}`.slice(0, 2500),
-      });
-      const el = new Audio(`data:${mime};base64,${audio}`);
-      audioRef.current = el;
-      el.onended = () => { audioRef.current = null; setSpeaking(false); };
-      el.onerror = () => { audioRef.current = null; setSpeaking(false); toast.error('That could not be read aloud.'); };
-      await el.play();
-    } catch (error) {
-      setSpeaking(false);
-      toast.error(errorText(error));
-    }
-  };
 
   useEffect(() => {
     db.from('documents').select('body').eq('id', doc.id).maybeSingle().then(({ data }) => setText(data?.body ?? ''));
@@ -191,7 +163,7 @@ function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: 
       <section>
         <h3 className="text-xl font-semibold tracking-[-0.03em]">Use it</h3>
         <div className="mt-2.5 flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" className="h-9" onClick={listen}>{speaking ? <Square aria-hidden /> : <Volume2 aria-hidden />} {speaking ? 'Stop' : 'Listen'}</Button>
+          <ListenButton text={`${doc.title}. ${doc.summary ?? ''}`} />
           {canEdit && <Button asChild size="sm" variant="outline" className="h-9"><Link href={`${base}/tools/message?document=${doc.id}`}><ListChecks aria-hidden /> Turn into tasks</Link></Button>}
           {canEdit && <Button size="sm" variant="outline" className="h-9" disabled={!text} onClick={async () => {
             try {

@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils';
 
 const MAX_MS = 29_000; // the speech API takes clips of up to 30 seconds
 
-/** Records a short clip and hands back the text. */
-export function MicButton({ onText, disabled }: { onText: (text: string) => void; disabled?: boolean }) {
+/** Records a short clip and hands back the text, tidied up unless `exact` asks for the words as spoken. */
+export function MicButton({ onText, disabled, exact }: { onText: (text: string) => void; disabled?: boolean; exact?: boolean }) {
   const [state, setState] = useState<'idle' | 'recording' | 'reading'>('idle');
   const recorder = useRef<MediaRecorder | null>(null);
   useEffect(() => () => recorder.current?.stream.getTracks().forEach((t) => t.stop()), []);
@@ -35,6 +35,7 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
         const type = rec.mimeType.split(';')[0] || 'audio/webm';
         const form = new FormData();
         form.append('audio', new File(chunks, `speech.${type.split('/')[1]}`, { type }));
+        if (exact) form.append('exact', '1');
         const { text } = await api<{ text: string }>('/api/transcribe', form);
         if (text) onText(text);
         else toast.info('No speech was heard. Try again closer to the microphone.');

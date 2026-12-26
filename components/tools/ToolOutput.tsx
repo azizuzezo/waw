@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Check, Copy, NotebookPen, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { ListenButton } from '@/components/common/ListenButton';
 import { Button } from '@/components/ui/button';
 import { RichLines } from '@/components/ui/rich-lines';
 import { whenText } from '@/lib/client/dates';
@@ -120,7 +121,7 @@ export function ToolOutput({ result, title }: { result: ToolResult; title: strin
         {parts.map((part, i) => (
           <div key={i}>
             <RichLines text={part} className="text-[17px]" />
-            <div className="mt-4 flex flex-wrap gap-1.5"><CopyButton text={part} />{parts.length === 1 && <SaveNote title={title} text={part} />}</div>
+            <div className="mt-4 flex flex-wrap gap-1.5"><CopyButton text={part} /><ListenButton text={part} />{parts.length === 1 && <SaveNote title={title} text={part} />}</div>
           </div>
         ))}
       </div>
