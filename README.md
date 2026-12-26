@@ -168,11 +168,11 @@ Task board, calendar, notes, projects, team roles, live updates and a [REST API]
 
 <a href="https://waw.ai.id"><img src="public/shots/today.webp" width="100%" alt="The Today page: one task to start with, the day as a line, Ask Waw, papers with a date, and spending"></a>
 
-| The landing page | A day with Waw |
+| The landing page | The climb |
 | --- | --- |
-| <img src="public/shots/landing.webp" alt="Waw landing page"> | <img src="public/shots/day.webp" alt="The landing page's day timeline"> |
+| <img src="public/shots/landing.webp" alt="Waw landing page"> | <img src="public/shots/day.webp" alt="A stop on the climb: Sarvam Prism gives each task a likelihood"> |
 
-The preview on [the landing page](https://waw.ai.id) works without signing in: type a task, start the clock, press a paper.
+The preview on [the landing page](https://waw.ai.id) works without signing in: type what you are putting off and it goes on the flag, play the voice note, ask Prism about a task, press a block on the bill, hear the note in five languages, draw your own flag.
 
 ## How reminders arrive on time
 

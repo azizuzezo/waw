@@ -19,13 +19,31 @@ html[data-theme-wipe]::view-transition-new(root) { animation: none; mix-blend-mo
 .landing-bar[data-on] { background: #1673E6; }
 .dark .landing-bar[data-on] { background: #7DB6FF; }
 
-/* The last screen: the sun goes down, or the moon comes up. */
-.landing-orb { background: #FFE9BC; box-shadow: 0 0 90px 24px rgb(255 214 150 / 0.55); }
-.landing-orb-shade { opacity: 0; background: #6E4657; }
-.dark .landing-orb { background: #EDF2FF; box-shadow: 0 0 70px 6px rgb(170 195 255 / 0.28); }
-.dark .landing-orb-shade { opacity: 1; background: #C9D5EE; }
-.landing-stars { opacity: 0; }
-.dark .landing-stars { opacity: 1; }
+/* ---------- The climb ---------- */
+/* Morning to sunset over the height of the climb. The first part lets the sky of the page through. */
+.climb-sky { background: linear-gradient(to bottom, transparent 0, rgb(150 198 246 / 0.6) 20%, #A9D2FA 40%, #BBDCFB 57%, #FFE0B4 70%, #FBBB8A 79%, #E58F83 89%, #6B4C86 100%); }
+.dark .climb-sky { background: linear-gradient(to bottom, transparent 0, #101F42 40%, #2B2A5C 64%, #6A4263 80%, #7A4A5E 90%, #2A2A5C 100%); }
+.landing-night { background: linear-gradient(to bottom, #6B4C86 0, #2B2F66 34rem, #0D1A38 72rem, #0B1530 100%); }
+.dark .landing-night { background: linear-gradient(to bottom, #2A2A5C 0, #131F45 34rem, #0B1530 72rem); }
+.landing-dawn { background: linear-gradient(to bottom, #0B1530 0, #1E2A62 24svh, #4A4A8E 52svh, #B3688F 88svh, #F4A27C 112svh, #FFD29A 132svh); }
+.dark .landing-dawn { background: linear-gradient(to bottom, #0B1530 0, #141F4A 34svh, #2E2E68 66svh, #6A4263 98svh, #A8664F 130svh); }
+
+/* The foot of the range fades out, so the canvas has no lower edge when it moves. */
+.climb-canvas { mask-image: linear-gradient(to bottom, #000 84%, transparent); will-change: transform; }
+
+/* Nearly solid: the text has to win from whatever the mountain does behind it. */
+.climb-card { background: rgb(255 255 255 / 0.93); color: var(--foreground); --shape: rgb(16 33 63 / 0.16); --secondary: #E8F0FA; --muted: #EDF3FB; --accent: #DAE6F5; --border: #D8E2EF; box-shadow: 0 30px 60px -30px rgb(16 33 63 / 0.45); }
+.dark .climb-card { background: rgb(21 33 59 / 0.94); --shape: rgb(190 212 255 / 0.22); --secondary: #223254; --muted: #1D2B4A; --accent: #2B3E66; --border: #2B3B5E; box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7); }
+
+/* A task that has not been found yet. Without scripts it is simply there. */
+@media (scripting: enabled) { .climb-wait { opacity: 0; translate: 0 14px; } }
+
+.sarvam-row dt { transition: translate 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s; }
+.sarvam-row:hover dt { translate: 0.75rem 0; color: var(--mark); }
+
+/* A flag being pulled out sideways: the tools of a group arrive with their colour. */
+@keyframes tool-panel { from { clip-path: inset(0 100% 0 0 round 1.75rem); } to { clip-path: inset(0 0 0 0 round 1.75rem); } }
+.tool-panel { animation: tool-panel 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
 .landing-faq > details::details-content { interpolate-size: allow-keywords; overflow: clip; contain: layout; }
 .landing-faq > details:not([open])::details-content { block-size: 0; }
@@ -36,25 +54,4 @@ html[data-theme-wipe]::view-transition-new(root) { animation: none; mix-blend-mo
     transition-duration: 0.28s;
     transition-behavior: allow-discrete;
   }
-
-  /* The day fills in along its line as you read down. Without support, the
-     dashed line is simply there and every picture is in place. */
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    @keyframes landing-line { from { transform: scaleY(0); } }
-    @keyframes landing-arrive { from { opacity: 0.25; transform: translateY(56px) scale(0.97); } }
-    .landing-moment { view-timeline: --moment; }
-    .landing-line {
-      transform-origin: top;
-      animation: landing-line auto linear both;
-      animation-timeline: --moment;
-      animation-range: cover 35% cover 75%;
-    }
-    .landing-arrive {
-      animation: landing-arrive auto cubic-bezier(0.22, 1, 0.36, 1) backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry 70%;
-    }
-  }
 }
-@supports not ((animation-timeline: view()) and (animation-range: entry)) { .landing-line { display: none; } }
-@media (prefers-reduced-motion: reduce) { .landing-line { display: none; } }

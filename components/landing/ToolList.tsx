@@ -3,26 +3,37 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
-export interface ToolGroup { id: string; name: string; tools: { name: string; description: string }[] }
+export interface ToolGroup { id: string; name: string; hint: string; tone: string; tools: { name: string; description: string }[] }
 
-/** Every tool by name. Pressing one says what it does, under its own group. */
+const TONES: Record<string, string> = { blue: 'tone-blue', sun: 'tone-sun', mint: 'tone-mint', coral: 'tone-coral', fog: 'bg-[#DCEBFB] text-[#10213F] [--muted-foreground:#445775]', ink: 'bg-white text-[#10213F] [--muted-foreground:#445775]' };
+
+/** Pick a moment on the left, see its tools on the right. The colours are those of the app. */
 export function ToolList({ groups }: { groups: ToolGroup[] }) {
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState(groups[0].id);
+  const group = groups.find((g) => g.id === open) ?? groups[0];
   return (
-    <dl className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-      {groups.map((g) => (
-        <div key={g.id} className="border-t border-foreground/20 pt-4">
-          <dt className="text-xl font-semibold tracking-[-0.02em]">{g.name}</dt>
-          <dd className="mt-3">
-            <div className="flex flex-wrap gap-1.5">
-              {g.tools.map((t) => (
-                <button key={t.name} type="button" aria-pressed={open === t.name} onClick={() => setOpen(open === t.name ? null : t.name)} className={cn('min-h-11 rounded-full px-4 py-1.5 text-left text-[15px] font-medium transition-colors active:scale-[0.98]', open === t.name ? 'bg-foreground text-background' : 'bg-card text-card-foreground hover:bg-accent')}>{t.name}</button>
-              ))}
+    <div className="mt-10 grid gap-x-12 gap-y-6 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      <div role="group" aria-label="Kinds of tools" className="flex flex-wrap gap-x-2 lg:flex-col lg:items-start">
+        {groups.map((g) => (
+          <button
+            key={g.id} type="button" aria-pressed={g.id === group.id} onClick={() => setOpen(g.id)}
+            className={cn('display min-h-11 rounded-xl px-2 py-1 text-left text-[1.4rem] transition-[color,translate] duration-200 sm:text-3xl lg:-ml-2 lg:py-2 lg:text-[2.6rem]', g.id === group.id ? 'text-mark lg:translate-x-3' : 'text-foreground/65 hover:text-foreground')}
+          >
+            {g.name}
+          </button>
+        ))}
+      </div>
+      <div key={group.id} className={cn('tool-panel min-h-[25rem] rounded-4xl p-6 sm:p-9', TONES[group.tone])}>
+        <p className="font-semibold">{group.hint}</p>
+        <dl className="mt-5 divide-y divide-current/15">
+          {group.tools.map((t) => (
+            <div key={t.name} className="py-3.5">
+              <dt className="text-xl font-semibold tracking-[-0.02em]">{t.name}</dt>
+              <dd className="mt-0.5 leading-snug text-muted-foreground sm:text-[17px]">{t.description}</dd>
             </div>
-            <p role="status" className="mt-3 leading-snug empty:mt-0 text-muted-foreground">{g.tools.find((t) => t.name === open)?.description}</p>
-          </dd>
-        </div>
-      ))}
-    </dl>
+          ))}
+        </dl>
+      </div>
+    </div>
   );
 }

@@ -588,9 +588,7 @@ h1, h2, h3, h4, h5, h6 {
 @keyframes grow-up { from { transform: scaleY(0); } }
 .grow-up { transform-origin: bottom; animation: grow-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 18ms + 200ms); }
 
-/* The last screen of the landing page: afternoon, sunset, night. */
-.landing-dusk { background: linear-gradient(to bottom, transparent 0, rgb(255 205 150 / 0.75) 16%, #F2A07C 30%, #A9668C 45%, #3F3F7A 62%, #131F42 82%); }
-.dark .landing-dusk { background: linear-gradient(to bottom, transparent 0, rgb(120 70 60 / 0.55) 18%, #5A3A5C 38%, #1E2450 62%, #0A1228 85%); }
+/* The footer of the landing page is on navy in both themes. */
 .landing-foot { --foreground: #FFFFFF; --muted-foreground: #C3CDE6; --ring: #FFFFFF; color: #FFFFFF; }
 
 /* Text areas that grow with their text; older browsers keep min-height. */
