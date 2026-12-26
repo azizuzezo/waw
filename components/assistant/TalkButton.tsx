@@ -21,6 +21,7 @@ export function TalkButton({ onSave }: { onSave: (text: string) => Promise<boole
   const [state, setState] = useState<'idle' | 'calling' | 'live' | 'ended'>('idle');
   const [lines, setLines] = useState<Line[]>([]);
   const [saving, setSaving] = useState(false);
+  const log = useRef<HTMLDivElement>(null);
   const agent = useRef<ConversationAgent | null>(null);
 
   useEffect(() => {
@@ -28,6 +29,7 @@ export function TalkButton({ onSave }: { onSave: (text: string) => Promise<boole
     api<{ enabled: boolean }>(`/api/voice-agent?workspaceId=${workspaceId}`).then((r) => setEnabled(r.enabled), () => {});
   }, [workspaceId]);
   useEffect(() => () => { void agent.current?.stop(); }, []);
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines]);
   useEffect(() => {
     if (state !== 'live') return;
     const timer = setTimeout(() => void agent.current?.stop(), MAX_CALL_MS);
@@ -51,7 +53,17 @@ export function TalkButton({ onSave }: { onSave: (text: string) => Promise<boole
           input_sample_rate: 16000, output_sample_rate: 16000, agent_variables: setup.variables,
         },
         audioInterface: new sdk.BrowserAudioInterface(),
-        transcriptCallback: async (m) => { setLines((l) => [...l, { who: m.role === sdk.Role.USER ? 'you' : 'waw', text: m.content }]); },
+        // The browser build of the SDK leaves out the Role values, so compare the text.
+        transcriptCallback: async (m) => {
+          const line: Line = { who: String(m.role) === 'user' ? 'you' : 'waw', text: (m.content ?? '').replace(/<\w+>[,.]?/g, '').replace(/\s+/g, ' ').trim() };
+          if (!line.text) return;
+          // While someone keeps talking, each message repeats what came before and adds to it.
+          setLines((l) => {
+            const older = l.findLastIndex((x) => x.who === line.who);
+            const grows = line.who === 'you' && older >= 0 && line.text.startsWith(l[older].text.replace(/[.,!?]+$/, ''));
+            return [...(grows ? l.filter((_, i) => i !== older) : l), line];
+          });
+        },
         endCallback: async () => { agent.current = null; setState('ended'); },
       });
       agent.current = talk;
@@ -72,7 +84,8 @@ export function TalkButton({ onSave }: { onSave: (text: string) => Promise<boole
     <div role="dialog" aria-label="Call with Waw" className="tone-blue fixed inset-x-3 bottom-3 z-50 flex max-h-[80dvh] flex-col rounded-4xl p-6 shadow-2xl sm:left-auto sm:w-[26rem]">
       <p className="display text-3xl">{state === 'calling' ? 'Calling Waw' : state === 'live' ? 'Waw is listening' : 'Call ended'}</p>
       <p className="mt-1 text-[15px] text-muted-foreground">{state === 'ended' ? 'Nothing is saved until you say so.' : 'Speak in English or an Indian language.'}</p>
-      <div role="log" aria-label="What was said" className="my-4 min-h-24 flex-1 space-y-2 overflow-y-auto">
+      <div ref={log} role="log" aria-label="What was said" className="my-4 min-h-24 flex-1 space-y-2 overflow-y-auto">
+        {state === 'live' && !lines.length && <p className="text-[15px] text-muted-foreground">Say what you have been putting off.</p>}
         {lines.map((l, i) => <p key={i} className={cn('w-fit max-w-[88%] rounded-2xl px-4 py-2 text-[15px] leading-snug', l.who === 'you' ? 'ml-auto bg-white text-[#10213F]' : 'bg-secondary')}>{l.text}</p>)}
       </div>
       {state === 'ended' ? (
