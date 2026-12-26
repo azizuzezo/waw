@@ -1,17 +1,9 @@
 import 'server-only';
 import { SARVAM_105B, write } from '@/lib/ai/sarvam';
 import { addDays } from '@/lib/notify/settings';
-import { dayTable, loadContext } from './context';
+import { dayTable, isOn, loadContext } from './context';
 
 const RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
-
-/** Whether an event, given by its local start, falls on a day. */
-function isOn(day: string, event: { start: string; repeats?: string }) {
-  const first = event.start.slice(0, 10);
-  if (first === day || !event.repeats || first > day) return first === day;
-  if (event.repeats === 'monthly') return first.slice(8) === day.slice(8);
-  return event.repeats === 'daily' || ((Date.parse(day) - Date.parse(first)) / 864e5) % 7 === 0;
-}
 
 /** A few plain sentences about the day ahead. */
 export async function writeBriefing(userId: string, workspaceId: string, timezone: string): Promise<string> {

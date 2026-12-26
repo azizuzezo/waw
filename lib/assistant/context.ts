@@ -92,6 +92,24 @@ export async function loadContext(userId: string, workspaceId: string, timezone:
 
 export type AssistantContext = Awaited<ReturnType<typeof loadContext>>;
 
+/** What falls on a day, sorted by code so that the model only has to read it out. */
+export function agenda(c: AssistantContext, day: string): string[] {
+  const at = (time: string) => (time.length > 10 ? ` at ${time.slice(11, 16)}` : '');
+  return [
+    ...c.events.filter((e) => isOn(day, e)).map((e) => `event: ${e.title}${at(e.start)}`),
+    ...c.reminders.filter((r) => r.at.slice(0, 10) === day).map((r) => `reminder: ${r.title}${at(r.at)}`),
+    ...c.tasks.filter((t) => t.due === day && (t.assignee === 'me' || !t.assignee)).map((t) => `task: ${t.title}`),
+  ];
+}
+
+/** Whether an event, given by its local start, falls on a day. */
+export function isOn(day: string, event: { start: string; repeats?: string }) {
+  const first = event.start.slice(0, 10);
+  if (first === day || !event.repeats || first > day) return first === day;
+  if (event.repeats === 'monthly') return first.slice(8) === day.slice(8);
+  return event.repeats === 'daily' || ((Date.parse(day) - Date.parse(first)) / 864e5) % 7 === 0;
+}
+
 /** A 14-day calendar, because models miscount weekdays. */
 export const dayTable = (today: string) =>
   Array.from({ length: 14 }, (_, i) => {
