@@ -4,7 +4,7 @@ import { sql } from '@/lib/db/admin';
 import { deleteObject } from '@/lib/storage';
 import { GUEST_DAYS, GUEST_DOMAIN } from './shared';
 
-const PER_VISITOR = 20; // an office or a classroom can share one address
+const PER_VISITOR = 100; // an office or a classroom can share one address
 const PER_DAY = 1500;
 
 /** Credentials for one new guest, or null when too many were opened today. */
