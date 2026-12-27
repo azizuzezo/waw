@@ -9,6 +9,7 @@ import type { AssistantMessage } from '@/lib/assistant/types';
 import { ApiError, errorText } from '@/lib/client/api';
 import { VoiceLoop, type VoiceState } from '@/lib/client/voice-loop';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { useLocale } from '@/lib/i18n/locale-context';
 import { cn } from '@/lib/utils';
 import './voice.css';
 
@@ -32,6 +33,7 @@ export function VoiceMode({ open, onClose }: { open: boolean; onClose: () => voi
 
 function Talk() {
   const workspaceId = useWorkspaceStore((s) => s.currentWorkspace?.id);
+  const { locale } = useLocale();
   const [state, setState] = useState<VoiceState>('starting');
   const [said, setSaid] = useState('');
   const [answer, setAnswer] = useState<AssistantMessage | null>(null);
@@ -79,6 +81,7 @@ function Talk() {
       <div className="flex min-h-[17rem] w-full flex-col items-center justify-start">
         <p role="status" className="flex items-center gap-2 text-[15px] font-semibold text-muted-foreground">{state === 'paused' ? <MicOff className="h-4 w-4" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}{LABEL[state]}</p>
         {error && <p role="alert" className="mt-4 text-lg">{error}</p>}
+        {locale === 'id' && <p className="mt-2 max-w-md text-sm text-muted-foreground">Voice understands English and Indian languages. For Indonesian, type in Ask Waw.</p>}
         {!said && !error && <p className="display mt-4 max-w-xl text-3xl sm:text-4xl">What have you been putting off?</p>}
         {said && <p dir="auto" className="mt-4 max-w-xl text-lg text-muted-foreground">{said}</p>}
         <div aria-live="polite" className="flex w-full flex-col items-center">
