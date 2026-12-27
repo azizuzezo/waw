@@ -25,6 +25,7 @@ function replay(message: AssistantMessage, timezone: string): ChatMessage[] {
       : kind === 'event' ? ['create_event', { title, start: at }]
       : kind === 'note' ? ['save_note', { title, text: '(saved)' }]
       : kind === 'habit' ? ['create_habit', { title, times_per_week: 7 }]
+      : kind === 'resolution' ? ['create_resolution', { title }]
       : kind === 'habit_done' || path === '/habits' ? ['check_habit', { id: message.actions[i].id, done: kind === 'habit_done' }]
       : ['update_task', { number, title, done: kind === 'done' || undefined }];
     return { id: `m${message.id}c${i}`, type: 'function' as const, function: { name: name as string, arguments: JSON.stringify(args) } };
@@ -84,6 +85,8 @@ export async function runAssistant(input: {
         'Use the tools when asked to add, change, finish, remind, schedule or save. Do it right away; ask only if you cannot guess something essential. A reminder without a time goes to 09:00, or in one hour if that has passed today.',
         'If they send a plain statement of something they must do, add it as a task. "Done" after a reminder means the task it was about.',
         'If they say they did something that is one of their habits, tick it. Something they want to do regularly is a habit, not a task. When a habit has slipped, suggest a five-minute version and never scold.',
+        'When they state a New Year resolution or a goal they want to keep (for example "my resolution is to read more" or "I want to save money this year"), call create_resolution so Waw makes a weekly plan with habits, a first step and a check-in. Do not create the habits one by one yourself in that case.',
+        'When the message starts with "We just talked on a call", add each agreed item once: a reminder when a time was agreed, otherwise a task. Never add both a task and a reminder for the same item.',
         'Never say you did something unless a tool returned ok. Answer questions from the data below and read a document before answering about its contents. If you do not know, say so.',
         'You give general information on health, legal and money questions and tell people to check with a professional when the stakes are high.',
         'Reply in the language they write in, in 1 to 4 short sentences. Use "- " bullets only for real lists. No headings, no em dashes, no emoji. Refer to tasks by title, and add the number as #12 when useful.',

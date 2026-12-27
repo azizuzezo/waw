@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { AlarmClock, CalendarDays, Check, CheckSquare, NotebookPen, Pencil, Sprout, type LucideIcon } from 'lucide-react';
+import { AlarmClock, CalendarDays, Check, CheckSquare, NotebookPen, Pencil, Sprout, Target, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AssistantAction } from '@/lib/assistant/types';
 import { whenInText } from '@/lib/client/dates';
@@ -19,6 +19,7 @@ const KINDS: Record<AssistantAction['kind'], { icon: LucideIcon; label: string; 
   updated: { icon: Pencil, label: 'Changed' },
   habit: { icon: Sprout, label: 'Habit started', table: 'habits' },
   habit_done: { icon: Check, label: 'Ticked' },
+  resolution: { icon: Target, label: 'Resolution started', table: 'resolutions' },
 };
 
 /** What the assistant did. New things can be taken back with one click. */
@@ -36,6 +37,8 @@ export function ActionCards({ actions, canUndo }: { actions: AssistantAction[]; 
       ? await db.from('tasks').update({ status: 'cancelled', completed_at: null }).eq('id', action.id)
       : action.kind === 'event' || action.kind === 'note'
         ? await db.from(KINDS[action.kind].table!).update({ cancelled_at: new Date().toISOString() }).eq('id', action.id)
+        : action.kind === 'resolution'
+          ? await db.from('resolutions').update({ archived_at: new Date().toISOString() }).eq('id', action.id)
         : await db.from(KINDS[action.kind].table!).delete().eq('id', action.id);
     if (error) toast.error('That could not be undone.');
     else setUndone((prev) => [...prev, action.id]);

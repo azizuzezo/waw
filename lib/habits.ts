@@ -16,6 +16,8 @@ export interface Habit extends HabitDays {
   /** "HH:MM" of its daily reminder, or null without one. */
   reminder_time: string | null;
   archived_at: string | null;
+  /** The New Year resolution it belongs to, if any. */
+  resolution_id?: string | null;
 }
 
 export interface HabitState {

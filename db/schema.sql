@@ -352,6 +352,27 @@ CREATE TABLE habits (
 );
 CREATE INDEX ON habits (user_id, workspace_id);
 
+-- A New Year resolution: a goal turned into small habits, a first step and a weekly check-in.
+CREATE TABLE resolutions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  why text,
+  intro text,
+  first_step text,
+  check_in_question text,
+  check_in_day smallint NOT NULL DEFAULT 1 CHECK (check_in_day BETWEEN 0 AND 6),
+  check_in_time text NOT NULL DEFAULT '09:00',
+  started_on date NOT NULL DEFAULT current_date,
+  archived_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ON resolutions (user_id, workspace_id);
+ALTER TABLE habits ADD COLUMN resolution_id uuid REFERENCES resolutions(id) ON DELETE SET NULL;
+ALTER TABLE reminders ADD COLUMN resolution_id uuid REFERENCES resolutions(id) ON DELETE SET NULL;
+
 CREATE TABLE habit_checks (
   habit_id uuid NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
@@ -685,6 +706,9 @@ CREATE POLICY own ON reminders FOR ALL
 CREATE POLICY own ON habits FOR ALL
   USING (user_id = current_user_id())
   WITH CHECK (user_id = current_user_id() AND is_workspace_member(workspace_id, current_user_id()));
+CREATE POLICY own ON resolutions FOR ALL
+  USING (user_id = current_user_id())
+  WITH CHECK (user_id = current_user_id() AND is_workspace_member(workspace_id, current_user_id()));
 CREATE POLICY own ON habit_checks FOR ALL
   USING (user_id = current_user_id())
   WITH CHECK (user_id = current_user_id() AND EXISTS (SELECT 1 FROM habits h WHERE h.id = habit_id));
@@ -833,7 +857,7 @@ BEGIN
     'profiles', 'workspaces', 'workspace_members', 'workspace_invitations', 'api_keys', 'projects',
     'project_members', 'task_statuses', 'tasks', 'task_comments', 'task_attachments', 'task_collaborators',
     'task_custom_fields', 'task_custom_field_values', 'notes', 'documents',
-    'reminders', 'habits', 'habit_checks', 'budgets', 'events', 'event_attendees', 'deletion_requests', 'activity_logs', 'notifications'
+    'reminders', 'habits', 'habit_checks', 'resolutions', 'budgets', 'events', 'event_attendees', 'deletion_requests', 'activity_logs', 'notifications'
   ] LOOP
     EXECUTE format('CREATE TRIGGER bump_change_counter AFTER INSERT OR UPDATE OR DELETE ON %I
                     FOR EACH ROW EXECUTE FUNCTION bump_change_counter()', t);

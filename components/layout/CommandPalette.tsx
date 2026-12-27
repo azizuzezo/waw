@@ -9,7 +9,7 @@ import { createClient } from '@/lib/db/client';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { TOOLS } from '@/lib/tools/registry';
-import { MORE, NAV, SETTINGS } from './nav';
+import { EXTRA, MORE, NAV, SETTINGS } from './nav';
 
 interface Hit { id: string; label: string; href: string; icon: LucideIcon }
 
@@ -80,7 +80,7 @@ export function CommandPalette() {
               <Command.Item value="New habit" onSelect={() => go('/habits?new=1')} className={ITEM}><Plus className="h-4 w-4 text-primary" aria-hidden /> New habit</Command.Item>
             </Command.Group>
             <Command.Group heading="Go to" className={GROUP}>
-              {[...NAV, ...MORE, SETTINGS].map((i) => (
+              {[...NAV, ...MORE, ...EXTRA, SETTINGS].map((i) => (
                 <Command.Item key={i.path} value={i.label} keywords={[i.keywords ?? '']} onSelect={() => go(`/${i.path}`)} className={ITEM}>
                   <i.icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> {i.label}
                 </Command.Item>

@@ -1,5 +1,5 @@
 import {
-  AlarmClock, CalendarDays, CheckSquare, FolderKanban, MessageCircle, NotebookPen, ScanText, Settings, Sprout, Sun, Users, Wrench,
+  AlarmClock, CalendarDays, CheckSquare, FolderKanban, MessageCircle, NotebookPen, ScanText, Settings, Sprout, Sun, Target, Users, Wrench,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -22,6 +22,11 @@ export const NAV: NavItem[] = [
 export const MORE: NavItem[] = [
   { label: 'Projects', path: 'projects', icon: FolderKanban },
   { label: 'Team', path: 'team', icon: Users, keywords: 'members invite' },
+];
+
+/** Pages reached from Today, the More sheet and Ctrl K, kept out of the narrow rail. */
+export const EXTRA: NavItem[] = [
+  { label: 'Resolution', path: 'resolution', icon: Target, keywords: 'goal new year resolution habit' },
 ];
 
 export const SETTINGS: NavItem = { label: 'Settings', path: 'settings', icon: Settings, keywords: 'profile notifications whatsapp api' };

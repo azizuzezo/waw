@@ -9,7 +9,7 @@ export const isClock = (v: unknown): v is string => typeof v === 'string' && /^(
 /** One person's habits with the last 400 days of ticks. The reminder is the only place its time is kept. */
 export async function listHabits(userId: string, workspaceId: string, timezone: string): Promise<Habit[]> {
   const rows = await sql`
-    SELECT h.id, h.title, h.small, h.per_week, h.started_on::text, h.archived_at,
+    SELECT h.id, h.title, h.small, h.per_week, h.started_on::text, h.archived_at, h.resolution_id,
       (SELECT to_char(r.remind_at AT TIME ZONE ${timezone}, 'HH24:MI') FROM reminders r WHERE r.habit_id = h.id AND r.status = 'scheduled') AS reminder_time,
       COALESCE((SELECT json_agg(c.day::text ORDER BY c.day) FROM habit_checks c WHERE c.habit_id = h.id AND c.day > current_date - 400), '[]') AS checks
     FROM habits h WHERE h.user_id = ${userId} AND h.workspace_id = ${workspaceId}
@@ -17,7 +17,7 @@ export async function listHabits(userId: string, workspaceId: string, timezone: 
   return rows as Habit[];
 }
 
-export interface HabitInput { title: string; small?: string | null; perWeek: number; reminderTime?: string | null }
+export interface HabitInput { title: string; small?: string | null; perWeek: number; reminderTime?: string | null; resolutionId?: string | null }
 
 /** Creates a habit, or changes the one with `id`. Callers have checked the membership. Null if it is not theirs. */
 export async function saveHabit(who: { userId: string; workspaceId: string; timezone: string }, h: HabitInput, id?: string): Promise<string | null> {
@@ -27,8 +27,8 @@ export async function saveHabit(who: { userId: string; workspaceId: string; time
         UPDATE habits SET title = ${h.title}, small = ${small}, per_week = ${h.perWeek}
         WHERE id = ${id} AND user_id = ${who.userId} AND workspace_id = ${who.workspaceId} RETURNING id`
     : await sql`
-        INSERT INTO habits (user_id, workspace_id, title, small, per_week, started_on)
-        VALUES (${who.userId}, ${who.workspaceId}, ${h.title}, ${small}, ${h.perWeek}, ${localDate(new Date(), who.timezone)}) RETURNING id`;
+        INSERT INTO habits (user_id, workspace_id, title, small, per_week, started_on, resolution_id)
+        VALUES (${who.userId}, ${who.workspaceId}, ${h.title}, ${small}, ${h.perWeek}, ${localDate(new Date(), who.timezone)}, ${h.resolutionId ?? null}) RETURNING id`;
   if (!row) return null;
   if (!h.reminderTime) await sql`DELETE FROM reminders WHERE habit_id = ${row.id}`;
   else {

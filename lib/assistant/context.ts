@@ -33,7 +33,7 @@ export function dayWord(day: string, today: string): string {
 export async function loadContext(userId: string, workspaceId: string, timezone: string) {
   const now = new Date();
   const today = localDate(now, timezone);
-  const [[person], team, projects, tasks, events, reminders, sentReminders, documents, notes, habits] = await Promise.all([
+  const [[person], team, projects, tasks, events, reminders, sentReminders, documents, notes, habits, resolutions] = await Promise.all([
     sql`SELECT COALESCE(NULLIF(full_name, ''), split_part(email, '@', 1)) AS name FROM profiles WHERE id = ${userId}`,
     sql`SELECT p.id, COALESCE(NULLIF(p.full_name, ''), p.email) AS name FROM workspace_members m
         JOIN profiles p ON p.id = m.user_id WHERE m.workspace_id = ${workspaceId} LIMIT 50`,
@@ -59,6 +59,8 @@ export async function loadContext(userId: string, workspaceId: string, timezone:
         ORDER BY created_at DESC LIMIT 40`,
     sql`SELECT id, title FROM notes WHERE workspace_id = ${workspaceId} ORDER BY updated_at DESC LIMIT 30`,
     listHabits(userId, workspaceId, timezone),
+    sql`SELECT id, title, first_step, check_in_question, check_in_day, check_in_time FROM resolutions
+        WHERE user_id = ${userId} AND workspace_id = ${workspaceId} AND archived_at IS NULL ORDER BY created_at DESC LIMIT 5`,
   ]);
   return {
     name: person?.name as string,
@@ -87,6 +89,11 @@ export async function loadContext(userId: string, workspaceId: string, timezone:
       const { done, thisWeek, streak, unit } = habitState(h, today);
       return { id: h.id, title: h.title, timesPerWeek: h.per_week, reminder: h.reminder_time ?? undefined, doneToday: done, doneThisWeek: thisWeek, streak: `${streak} ${unit}s` };
     }),
+    resolutions: resolutions.map((r) => ({
+      id: r.id, title: r.title, firstStep: r.first_step ?? undefined,
+      checkIn: `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][r.check_in_day as number]} ${r.check_in_time}`,
+      habits: habits.filter((h) => h.resolution_id === r.id && !h.archived_at).map((h) => h.title),
+    })),
   };
 }
 

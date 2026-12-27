@@ -44,6 +44,7 @@ interface Data {
   events: CalendarEvent[];
   reminders: { id: string; title: string; remind_at: string }[];
   papers: Paper[];
+  resolutions: { id: string; title: string; first_step: string | null; check_in_question: string | null }[];
 }
 
 const RANK: Record<TaskPriority, number> = { urgent: 0, high: 1, medium: 2, low: 3, no_priority: 4 };
@@ -72,16 +73,17 @@ export default function TodayPage() {
   const load = useCallback(async () => {
     if (!workspaceId || !userId) return;
     const soon = new Date(Date.now() + 8 * 864e5).toISOString();
-    const [tasks, events, reminders, papers] = await Promise.all([
+    const [tasks, events, reminders, papers, resolutions] = await Promise.all([
       db.from('tasks').select('id,task_number,title,status,priority,due_date,assignee_id,completed_at,project:projects(name,color)').eq('workspace_id', workspaceId)
         .or(`assignee_id.eq.${userId},assignee_id.is.null`).order('due_date', { ascending: true, nullsFirst: false }).limit(300),
       db.from('events').select('*').eq('workspace_id', workspaceId).is('cancelled_at', null).lt('start_at', soon).limit(300),
       db.from('reminders').select('id,title,remind_at').eq('workspace_id', workspaceId).eq('status', 'scheduled').is('habit_id', null).lt('remind_at', soon).order('remind_at').limit(20),
       db.from('documents').select('id,title,category,amount,currency,spent_on,spend_category,dates').eq('workspace_id', workspaceId).eq('status', 'ready').is('cancelled_at', null).order('created_at', { ascending: false }).limit(300),
+      db.from('resolutions').select('id,title,first_step,check_in_question').eq('workspace_id', workspaceId).eq('user_id', userId).is('archived_at', null).order('created_at', { ascending: false }).limit(1),
     ]);
-    const bad = tasks.error || events.error || reminders.error || papers.error;
+    const bad = tasks.error || events.error || reminders.error || papers.error || resolutions.error;
     setFailed(!!bad);
-    if (!bad) setData({ tasks: tasks.data, events: events.data, reminders: reminders.data, papers: papers.data } as unknown as Data);
+    if (!bad) setData({ tasks: tasks.data, events: events.data, reminders: reminders.data, papers: papers.data, resolutions: resolutions.data } as unknown as Data);
   }, [db, workspaceId, userId]);
   useEffect(() => { setData(null); void load(); }, [load]);
   useRealtimeRefresh([
@@ -286,6 +288,8 @@ export default function TodayPage() {
 
       <HabitsToday base={base} />
 
+      <ResolutionCard resolution={data?.resolutions?.[0] ?? null} base={base} />
+
       <SetupSteps />
 
       {(dueNow.length > 0 || later.length > 0) && (
@@ -319,6 +323,20 @@ export default function TodayPage() {
       <EventDialog open={!!dialog} event={dialog?.event ?? null} day={dialog?.day ?? null} members={[]} onClose={() => setDialog(null)} onSaved={load} />
       <FocusTimer task={focus} workspaceId={workspaceId} onClose={() => setFocus(null)} onDone={() => { const t = focus; setFocus(null); if (t) void complete(t); }} />
     </div>
+  );
+}
+
+/** The New Year resolution on Today: the first step, or an invitation to make one. */
+function ResolutionCard({ resolution, base }: { resolution: Data['resolutions'][number] | null; base: string }) {
+  return (
+    <Block tone="sun" aria-labelledby="resolution" className="mt-3 flex flex-wrap items-center justify-between gap-4 sm:mt-3.5">
+      <div className="min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-wide opacity-75">Resolution</p>
+        <h2 id="resolution" className="mt-1 text-2xl font-semibold tracking-[-0.035em]">{resolution ? resolution.title : 'What do you want to change this year?'}</h2>
+        <p className="mt-1 max-w-xl text-[15px] leading-snug">{resolution ? (resolution.first_step ?? resolution.check_in_question ?? '') : 'Turn a goal into small habits, a first step for today and a weekly check-in.'}</p>
+      </div>
+      <Button asChild size="lg"><Link href={`${base}/resolution`}>{resolution ? 'Open resolution' : 'Make a resolution'}</Link></Button>
+    </Block>
   );
 }
 

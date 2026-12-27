@@ -17,7 +17,7 @@ const FAQ = [
   ['Who can see the papers I scan?', 'Only you. A document is visible to teammates after you turn on sharing for that one document. To read it, Waw sends it to Sarvam AI, which provides the text recognition and language models.'],
   ['How do WhatsApp reminders work?', "You enter your number and type in the code Waw sends to it. From then on reminders arrive as WhatsApp messages titled WAW Reminder. They come from the number of DuaCincin, another product by the same developer. To add or change something, open Waw: replies on WhatsApp are not read."],
   ['Can it make mistakes?', 'Yes. It can misread a blurry photo or misjudge a date, so check amounts and deadlines that matter. Every document keeps the original file next to what was read from it.'],
-  ['Which languages can I write in?', 'Write in the language you use every day and Waw answers in it. The buttons and menus are in English. You can speak to it in English and Indian languages, get papers and answers in all 22 scheduled languages of India, and hear them in ten.'],
+  ['Which languages can I write in?', 'Write in the language you use every day and Waw answers in it. The whole interface can be English, Bahasa Indonesia, or any of the 22 scheduled languages of India, from the globe button or Settings, Language. You can speak to it in English and Indian languages, get papers and answers in all 22 scheduled languages of India, and hear them in ten.'],
 ];
 
 const VOICE_TOOL = { name: 'Say it in their language', description: 'Record a message and get it in one of eleven Indian languages, still in your voice.' };
@@ -60,6 +60,12 @@ export default function LandingPage() {
                 tools: [...TOOLS.filter((t) => t.category === c.id).map(({ name, description }) => ({ name, description })), ...(c.id === 'understand' ? [MESSAGE_TOOL] : c.id === 'write' ? [VOICE_TOOL] : [])],
               }))} />
               <p className={`${TEXT} mt-10 max-w-2xl`}>Around them is a normal workspace: a task board, calendar, notes, projects and a team you can invite.</p>
+            </section>
+
+            <section className="mx-auto w-full max-w-[84rem] px-5 pt-28 sm:px-8 sm:pt-40">
+              <h2 className={`${TITLE} max-w-[15em]`}>A New Year resolution, turned into small steps</h2>
+              <p className={`${TEXT} mt-5 max-w-2xl`}>Say what you want to change this year. Waw turns it into a few small habits, a first step you can do today, and a weekly check-in on WhatsApp or by email. Sarvam Prism picks the habit to start with, and Bulbul reads the check-in aloud.</p>
+              <Link href="/try" className="mt-8 inline-flex h-13 items-center rounded-full bg-foreground px-6 text-base font-semibold text-background transition-colors hover:bg-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">Make a resolution</Link>
             </section>
 
             <section className="mx-auto grid w-full max-w-[84rem] gap-x-14 gap-y-8 px-5 py-28 sm:px-8 sm:py-40 lg:grid-cols-[1fr_1.5fr]">

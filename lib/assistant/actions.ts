@@ -3,6 +3,7 @@ import type { ToolSpec } from '@/lib/ai/sarvam';
 import { sql } from '@/lib/db/admin';
 import { isDate } from '@/lib/habits';
 import { checkHabit, isClock, saveHabit } from '@/lib/notify/habits';
+import { createResolution } from '@/lib/resolutions';
 import { createReminder, REPEATS, type Repeat } from '@/lib/notify/reminders';
 import { zonedTime } from '@/lib/notify/settings';
 import type { TaskPriority } from '@/types';
@@ -78,6 +79,16 @@ export const TOOLS: ToolSpec[] = [
     name: 'check_habit',
     description: 'Tick a habit from the data as done, or untick it.',
     parameters: object({ id: { type: 'string' }, day: { type: 'string', description: 'YYYY-MM-DD, today if left out' }, done: { type: 'boolean' } }, ['id', 'done']),
+  },
+  {
+    name: 'create_resolution',
+    description: 'Turn a New Year resolution or a goal they want to keep into a weekly plan: small habits, a first step for today and a weekly check-in. Use it when they state a resolution or a goal, not for a one-off task.',
+    parameters: object({
+      title: { type: 'string', description: 'The resolution in their words, e.g. "Read more books"' },
+      why: { type: 'string', description: 'Why it matters to them, if they said' },
+      check_in_day: { type: 'integer', description: '0 is Sunday, 1 is Monday ... 6 is Saturday' },
+      check_in_time: { type: 'string', description: 'HH:MM local time for the weekly check-in' },
+    }, ['title']),
   },
   {
     name: 'read_document',
@@ -225,6 +236,19 @@ export async function runAction(actor: Actor, name: string, args: Record<string,
       const habit = UUID.test(id) ? await checkHabit(userId, workspaceId, id, day, args.done !== false) : null;
       if (!habit) return { result: { error: 'no such habit' } };
       return { result: { ok: true }, actions: [{ kind: args.done === false ? 'updated' : 'habit_done', id, title: habit.title, detail: null, path: '/habits' }] };
+    }
+    case 'create_resolution': {
+      const title = str(args.title, 120);
+      if (!title) return { result: { error: 'title is empty' } };
+      const resolution = await createResolution(actor, {
+        title, why: str(args.why, 300) || null,
+        checkInDay: Number.isInteger(args.check_in_day) ? Number(args.check_in_day) : undefined,
+        checkInTime: isClock(args.check_in_time) ? args.check_in_time : undefined,
+      });
+      return {
+        result: { ok: true, id: resolution.id, habits: resolution.habits.map((h) => h.title), firstStep: resolution.first_step, checkIn: resolution.check_in_at },
+        actions: [{ kind: 'resolution', id: resolution.id, title: resolution.title, detail: resolution.check_in_at, path: '/resolution' }],
+      };
     }
     case 'read_document': {
       const id = str(args.id, 36);

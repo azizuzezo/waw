@@ -110,6 +110,14 @@ One task to start with and a first step that takes five minutes. Press start and
 </details>
 
 <details>
+<summary><b>Resolution</b></summary>
+<br>
+
+Say what you want to change this year, like "Read more books" or "Save money". Waw turns it into a weekly plan: two to four small habits with a five-minute version for bad days, a first step for today, and a weekly check-in on WhatsApp or by email. Sarvam Prism picks the habit that is easiest to start today, and Bulbul reads the check-in aloud. You can also tell Waw your resolution in Ask Waw ([`lib/resolutions.ts`](lib/resolutions.ts), [`app/(app)/[workspace]/resolution/page.tsx`](app/(app)/[workspace]/resolution/page.tsx)).
+
+</details>
+
+<details>
 <summary><b>Ask Waw</b></summary>
 <br>
 

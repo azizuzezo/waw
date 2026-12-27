@@ -8,9 +8,9 @@ import { LinkPendingIcon } from '@/components/layout/NavFeedback';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
-import { isCurrent, MORE as LESS_USED, NAV, SETTINGS } from './nav';
+import { EXTRA, isCurrent, MORE as LESS_USED, NAV, SETTINGS } from './nav';
 
-const ALL = [...NAV, ...LESS_USED, SETTINGS];
+const ALL = [...NAV, ...LESS_USED, ...EXTRA, SETTINGS];
 const TABS = ['dashboard', 'tasks', 'ask', 'documents'].map((path) => ALL.find((i) => i.path === path)!);
 const MORE = ALL.filter((i) => !TABS.includes(i));
 
