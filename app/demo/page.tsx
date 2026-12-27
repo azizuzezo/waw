@@ -18,6 +18,9 @@ export default function DemoPage() {
         <h1 className="display text-[2.4rem] sm:text-6xl">Watch Waw work</h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">Two minutes in the real app. Only the waiting is cut. The voice telling the story is Sarvam&apos;s Bulbul, and the captions are part of the picture.</p>
         <video controls playsInline preload="metadata" poster="/shots/demo.webp" src="/demo.mp4" className="mt-8 aspect-video w-full rounded-3xl bg-[#10213F]" />
+        <h2 className="display mt-14 text-3xl sm:text-4xl">A resolution, in your language</h2>
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">Forty seconds in the real app: a New Year resolution becomes small habits, a first step for today and a weekly check-in, and the whole interface switches to Hindi. Bulbul reads the check-in aloud.</p>
+        <video controls playsInline preload="metadata" src="/resolution.mp4" className="mt-6 aspect-video w-full rounded-3xl bg-[#10213F]" />
         <Link href="/try" className="mt-8 inline-flex h-14 items-center rounded-full bg-foreground px-7 text-lg font-semibold text-background transition-transform active:scale-[0.98]">Try it yourself, no sign-in</Link>
       </main>
       <SiteFooter />
