@@ -15,7 +15,9 @@ import { daysUntil, whenInText, whenText } from '@/lib/client/dates';
 import { createClient } from '@/lib/db/client';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { currentLocaleTag } from '@/lib/i18n/runtime';
 import { cn } from '@/lib/utils';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
 
 interface Row {
   id: string; title: string; note: string | null; remind_at: string; repeat: 'none' | 'daily' | 'weekly' | 'monthly';
@@ -26,6 +28,7 @@ const REPEAT_TEXT = { none: '', daily: 'every day', weekly: 'every week', monthl
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString('en-CA');
 
 export default function RemindersPage() {
+  useLocaleTag();
   const db = createClient();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
   const params = useSearchParams();
@@ -60,7 +63,7 @@ export default function RemindersPage() {
   const days = [...new Set(coming.map((r) => dayOf(r.remind_at)))];
 
   const next = coming[0];
-  const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(currentLocaleTag(), { hour: '2-digit', minute: '2-digit' });
   const edit = (r: Row) => setDraft({ id: r.id, title: r.title, note: r.note, at: r.remind_at, repeat: r.repeat });
 
   return (

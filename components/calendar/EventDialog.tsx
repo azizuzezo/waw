@@ -16,6 +16,7 @@ import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
 import type { CalendarEvent, EventRecurrence } from '@/types';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
 
 export interface EventMember { user_id: string; profile: { full_name: string | null; email: string } | null }
 
@@ -24,6 +25,7 @@ const REMIND = [['', 'No reminder'], ['0', 'When it starts'], ['10', '10 minutes
 export function EventDialog({ open, event, day, members, onClose, onSaved }: {
   open: boolean; event: CalendarEvent | null; day: Date | null; members: EventMember[]; onClose: () => void; onSaved: () => void;
 }) {
+  useLocaleTag();
   const db = createClient();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
   const { canEdit, isAdmin } = useWorkspaceRole();

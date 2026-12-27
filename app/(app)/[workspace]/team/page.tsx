@@ -22,6 +22,7 @@ import { cn, getInitials } from '@/lib/utils';
 import type { WorkspaceInvitation, WorkspaceMember, WorkspaceRole } from '@/types';
 
 const ROLES = { admin: 'Admin', member: 'Member', viewer: 'Viewer' } as const;
+const ROLE_LABEL: Record<string, string> = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer' };
 
 export default function TeamPage() {
   const db = createClient();
@@ -116,7 +117,7 @@ export default function TeamPage() {
                       <select aria-label={`Role of ${nameOf(m)}`} value={m.role} onChange={(e) => changeRole(m, e.target.value as WorkspaceRole)} className={cn(selectClass, 'w-32')}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                       <Button size="icon" variant="ghost" aria-label={`Remove ${nameOf(m)}`} onClick={() => setRemoving(m)}><Trash2 aria-hidden /></Button>
                     </>
-                  ) : <span className="font-semibold capitalize">{m.role}</span>}
+                  ) : <span className="font-semibold">{ROLE_LABEL[m.role] ?? m.role}</span>}
                 </div>
               </Block>
             );

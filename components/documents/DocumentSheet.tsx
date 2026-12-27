@@ -22,6 +22,7 @@ import { DOCUMENT_CATEGORIES, SPEND_CATEGORIES, type DocumentCategory, type Docu
 import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
 
 /** 09:00 some days before the date, or in an hour if that has passed. */
 function remindAt(d: DocumentDate) {
@@ -43,6 +44,7 @@ export function DocumentSheet({ doc, onClose, onChange, onDeleted }: {
 }
 
 function Body({ doc, onChange, onDeleted }: { doc: DocumentRow; onChange: (doc: DocumentRow) => void; onDeleted: (id: string) => void }) {
+  useLocaleTag();
   const db = createClient();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
   const { canEdit, isAdmin } = useWorkspaceRole();

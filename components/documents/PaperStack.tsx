@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { daysUntil, money, whenText } from '@/lib/client/dates';
 import { DOCUMENT_CATEGORIES, type DocumentCategory, type DocumentDate } from '@/lib/documents/types';
 import { cn } from '@/lib/utils';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
 
 export interface Paper {
   id: string; title: string; category: DocumentCategory; amount: number | null; currency: string | null; spent_on: string | null; spend_category?: string | null; dates: DocumentDate[];
@@ -24,6 +25,7 @@ export function Lines({ widths = [92, 70, 84, 48] }: { widths?: number[] }) {
 
 /** Up to three papers, lying on the desk. The date that comes first is marked. */
 export function PaperStack({ papers, base }: { papers: Paper[]; base: string }) {
+  useLocaleTag();
   const dated = papers.map(nextDate);
   const soonest = dated.reduce((best, d, i) => (d && (best < 0 || d.date < dated[best]!.date) ? i : best), -1);
   return (

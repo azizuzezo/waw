@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { takeQuota } from '@/lib/ai/guard';
 import { fail, memberOf } from '@/lib/api/http';
 import { isTimezone } from '@/lib/notify/settings';
+import { isLocale } from '@/lib/i18n/locales';
 import { findTool } from '@/lib/tools/registry';
 import { runTool } from '@/lib/tools/run';
 
@@ -9,7 +10,7 @@ export const maxDuration = 60;
 
 /** Body: { workspaceId, tool, input: { field: text }, timezone } */
 export async function POST(req: Request) {
-  const { workspaceId, tool: id, input, timezone } = await req.json().catch(() => ({}));
+  const { workspaceId, tool: id, input, timezone, locale } = await req.json().catch(() => ({}));
   const member = await memberOf(workspaceId);
   if (member.error) return member.error;
   const tool = findTool(id);
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
   try {
     return NextResponse.json(await runTool(tool, values, {
       userId: member.user.id, workspaceId: member.workspaceId, timezone: isTimezone(timezone) ? timezone : 'Asia/Jakarta',
+      locale: isLocale(locale) ? locale : undefined,
     }));
   } catch (error) {
     if (error instanceof Error && error.message === 'need_two_options') return fail('need_two_options', 400);

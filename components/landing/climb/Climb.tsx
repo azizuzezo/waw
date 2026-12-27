@@ -35,7 +35,7 @@ function Hero() {
 
   return (
     <section data-stop="0" className="relative z-[2] mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-[92rem] flex-col px-5 pt-4 sm:px-8 sm:pt-[min(2rem,2.2svh)]">
-      <h1 className="display rise text-[clamp(2.7rem,5.9vw,5.9rem)] lg:text-[clamp(2.7rem,min(5.9vw,9.2svh),5.9rem)] leading-[1] tracking-[-0.05em] sm:[&_span]:block"><span>The thing you keep</span> <span>putting off,</span> <span>done today.</span></h1>
+      <h1 data-i18n="The thing you keep putting off, done today." className="display rise text-balance text-[clamp(2.7rem,5.9vw,5.9rem)] lg:text-[clamp(2.7rem,min(5.9vw,9.2svh),5.9rem)] leading-[1] tracking-[-0.05em] sm:[&_span]:block"><span>The thing you keep</span> <span>putting off,</span> <span>done today.</span></h1>
       <div className="rise mt-6 max-w-[34rem] sm:mt-[min(2rem,2.4svh)]" style={{ '--i': 2 } as React.CSSProperties}>
         <form onSubmit={plant}>
           <label htmlFor="putting-off" className="text-lg font-semibold sm:text-xl">What is it, for you?</label>

@@ -1,5 +1,6 @@
 import 'server-only';
 import { languageCode } from '@/lib/ai/languages';
+import { localePromptName, type Locale } from '@/lib/i18n/locales';
 import { decide, extractJson, SARVAM_105B, translate, write } from '@/lib/ai/sarvam';
 import { dayTable, loadContext } from '@/lib/assistant/context';
 import type { Tool, ToolResult } from './registry';
@@ -58,23 +59,26 @@ const LIST_SCHEMA = {
 const isDate = (v: string | null) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 
 export async function runTool(
-  tool: Tool, input: Input, who: { userId: string; workspaceId: string; timezone: string },
+  tool: Tool, input: Input, who: { userId: string; workspaceId: string; timezone: string; locale?: Locale },
 ): Promise<ToolResult> {
   const form = tool.fields.map((f) => `${f.label}: ${input[f.id] || '(not given)'}`).join('\n\n');
+  const style = who.locale && who.locale !== 'en'
+    ? `${STYLE}\nWrite the answer in ${localePromptName(who.locale)}.`
+    : STYLE;
 
-  if (tool.output === 'choice') return choose(input, form);
-  if (tool.output === 'scam') return checkScam(form);
+  if (tool.output === 'choice') return choose(input, form, style);
+  if (tool.output === 'scam') return checkScam(form, style);
 
   // Only tools about the person's own work read their data.
   const context = tool.id === 'schedule' || tool.id === 'first'
     ? await loadContext(who.userId, who.workspaceId, who.timezone) : null;
-  if (tool.output === 'ranking') return rank(context!);
+  if (tool.output === 'ranking') return rank(context!, style);
 
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: who.timezone }).format(new Date());
   const dates = `Dates: ${dayTable(today)}.`;
   if (tool.output === 'list') {
     const list = await extractJson<{ intro: string; items: { title: string; detail: string | null; due_date: string | null }[] }>(
-      [LIST[tool.id], dates, STYLE].join('\n'), form, LIST_SCHEMA);
+      [LIST[tool.id], dates, style].join('\n'), form, LIST_SCHEMA);
     return {
       type: 'list',
       intro: list.intro,
@@ -88,11 +92,11 @@ export async function runTool(
     if (target && input.text.length <= 8000) return { type: 'text', text: await translate(input.text, target) };
   }
   const extra = context ? `\n\nTime now: ${context.clock}\nOpen tasks: ${JSON.stringify(context.tasks)}\nEvents: ${JSON.stringify(context.events)}` : '';
-  return { type: 'text', text: await write([TEXT[tool.id], dates, STYLE].join('\n'), form + extra, SARVAM_105B) };
+  return { type: 'text', text: await write([TEXT[tool.id], dates, style].join('\n'), form + extra, SARVAM_105B) };
 }
 
 /** Sarvam Prism picks and says how sure it is; DeepSeek explains the pick. */
-async function choose(input: Input, form: string): Promise<ToolResult> {
+async function choose(input: Input, form: string, style: string): Promise<ToolResult> {
   const names = [...new Set((input.options ?? '').split('\n').map((o) => o.trim()).filter(Boolean))].slice(0, 6);
   if (names.length < 2) throw new Error('need_two_options');
   const criteria = Object.fromEntries(names.map((name, i) => [`option_${i + 1}`, name]));
@@ -105,12 +109,12 @@ async function choose(input: Input, form: string): Promise<ToolResult> {
     [
       `A person asked for help deciding. The pick is "${options[0].name}", with ${Math.round(options[0].share * 100)}% support.`,
       'In at most 90 words: why it fits what matters to them, its main downside, and what would make another option the better one.',
-      'If support is under 60%, say plainly that it is close.', STYLE,
+      'If support is under 60%, say plainly that it is close.', style,
     ].join('\n'), form, SARVAM_105B);
   return { type: 'choice', options, reason };
 }
 
-async function checkScam(form: string): Promise<ToolResult> {
+async function checkScam(form: string, style: string): Promise<ToolResult> {
   const answer = await decide(form, {
     scam: { type: 'noul', instructions: 'Is this message an attempt to deceive the reader into giving money, codes, personal data or access?' },
   });
@@ -121,7 +125,7 @@ async function checkScam(form: string): Promise<ToolResult> {
       `A person wants to know if a message is a scam. A classifier gives ${Math.round(probability * 100)}%, so the verdict is "${verdict}".`,
       'signs: 1 to 4 short observations from the message itself that support the verdict, quoting it where useful. Do not claim you checked links, numbers or companies.',
       'advice: 1 or 2 sentences on what to do now. If likely or unsure: do not click, pay or share codes, and contact the organisation through a number they already trust. If money or codes were already sent, contact the bank right away.',
-      STYLE,
+      style,
     ].join('\n'), form,
     {
       type: 'object', additionalProperties: false, required: ['signs', 'advice'],
@@ -130,7 +134,7 @@ async function checkScam(form: string): Promise<ToolResult> {
   return { type: 'scam', probability, verdict, signs: found.signs.slice(0, 4), advice: found.advice };
 }
 
-async function rank(context: Awaited<ReturnType<typeof loadContext>>): Promise<ToolResult> {
+async function rank(context: Awaited<ReturnType<typeof loadContext>>, style: string): Promise<ToolResult> {
   const mine = context.tasks.filter((t) => t.assignee === 'me' || !t.assignee).slice(0, 15);
   if (!mine.length) return { type: 'ranking', tasks: [] };
   const answer = await decide(
@@ -142,7 +146,7 @@ async function rank(context: Awaited<ReturnType<typeof loadContext>>): Promise<T
   const ranked = mine.map((t) => ({ ...t, score: answer.yes(`t${t.number}`) }))
     .sort((a, b) => b.score - a.score || String(a.due ?? '9').localeCompare(String(b.due ?? '9'))).slice(0, 5);
   const { tasks } = await extractJson<{ tasks: { number: number; reason: string }[] }>(
-    `Today is ${context.today}. For each task say in under 14 words why it is at that place in the list. Use only the data for that same task. ${STYLE}`,
+    `Today is ${context.today}. For each task say in under 14 words why it is at that place in the list. Use only the data for that same task. ${style}`,
     JSON.stringify(ranked.map(({ number, title, due, priority, status }, i) => ({ place: i + 1, number, title, due, priority, status }))),
     {
       type: 'object', additionalProperties: false, required: ['tasks'],

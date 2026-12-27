@@ -4,9 +4,11 @@ import { daysUntil, whenText } from '@/lib/client/dates';
 import { taskRef } from '@/lib/tasks/meta';
 import { cn } from '@/lib/utils';
 import type { Task, TaskStatusDef } from '@/types';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
 
 /** Tasks as a plain list, grouped by column. */
 export function TaskRows({ tasks, columns, onOpen, showProject }: { tasks: Task[]; columns: TaskStatusDef[]; onOpen: (id: string) => void; showProject?: boolean }) {
+  useLocaleTag();
   return (
     <div className="space-y-3">
       {columns.map((column) => {

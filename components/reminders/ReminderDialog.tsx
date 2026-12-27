@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { api, errorText } from '@/lib/client/api';
 import { toLocalInput, whenInText } from '@/lib/client/dates';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
 
 export interface ReminderDraft {
   id?: string;
@@ -35,6 +36,7 @@ function presets() {
 }
 
 export function ReminderDialog({ draft, onClose, onSaved }: { draft: ReminderDraft | null; onClose: () => void; onSaved?: () => void }) {
+  useLocaleTag();
   const workspaceId = useWorkspaceStore((s) => s.currentWorkspace?.id);
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');

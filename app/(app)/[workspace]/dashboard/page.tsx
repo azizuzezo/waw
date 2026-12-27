@@ -30,8 +30,10 @@ import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
 import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { currentLocaleTag, translateNow } from '@/lib/i18n/runtime';
 import { cn } from '@/lib/utils';
 import type { CalendarEvent, TaskPriority } from '@/types';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
 
 interface TaskRow {
   id: string; task_number: number; title: string; status: string; priority: TaskPriority; due_date: string | null; assignee_id: string | null; completed_at: string | null;
@@ -48,6 +50,7 @@ const RANK: Record<TaskPriority, number> = { urgent: 0, high: 1, medium: 2, low:
 const FOCUS = 'rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export default function TodayPage() {
+  useLocaleTag();
   const db = createClient();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
   const { canEdit } = useWorkspaceRole();
@@ -182,7 +185,7 @@ export default function TodayPage() {
   const desk = papers.length === 3 ? [papers[1], papers[0], papers[2]] : papers;
   const deadlines = week.reduce((n, d) => n + d.loose.filter((x) => x.task || x.href?.startsWith('/documents')).length, 0);
   const left = open.filter((t) => t.due_date && t.due_date <= today()).length;
-  const monthName = new Date().toLocaleDateString('en-GB', { month: 'long' });
+  const monthName = new Date().toLocaleDateString(currentLocaleTag(), { month: 'long' });
   const hour = new Date().getHours();
   const hello = hour < 4 ? 'Still up' : hour < 11 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const count = left === 0 ? (doneToday ? 'Everything for today is done.' : 'Nothing is due today.') : left === 1 ? 'One thing today, then you are free.' : `${NUMBERS[left] ?? left} things today, then you are free.`;
@@ -200,7 +203,7 @@ export default function TodayPage() {
       <header className="mb-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-5 px-1 lg:mb-7 lg:px-0">
         <div className="min-w-0">
           <h1 className="display text-[2.25rem] sm:text-[2.875rem]">{hello}, {(currentUser?.full_name || currentUser?.email || '').split(/[ @]/)[0]}</h1>
-          <p className="mt-1 text-base text-muted-foreground">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. {data && count}</p>
+          <p className="mt-1 text-base text-muted-foreground">{new Date().toLocaleDateString(currentLocaleTag(), { weekday: 'long', day: 'numeric', month: 'long' })}. {data && count}</p>
         </div>
         <div className="flex w-full items-center justify-between gap-x-4 sm:w-auto sm:gap-x-8 lg:gap-x-9">
           {data && ([[left + doneToday ? `${doneToday} of ${left + doneToday}` : '0', 'done today'], [deadlines, 'deadlines this week'], ...(spent.total ? [[short(spent.total, spent.currency), `spent in ${monthName}`]] : [])] as [string | number, string][]).map(([value, label]) => (
@@ -245,10 +248,10 @@ export default function TodayPage() {
                 <ol className="grid h-full min-w-[46rem] grid-cols-7 gap-1">
                   {week.map((d, i) => (
                     <li key={d.key} className={cn('min-w-0 rounded-xl p-2', i === 0 && 'bg-muted')}>
-                      <p className="text-xs text-muted-foreground">{i === 0 ? 'Today' : d.date.toLocaleDateString('en-GB', { weekday: 'short' })}</p>
+                      <p className="text-xs text-muted-foreground">{i === 0 ? 'Today' : d.date.toLocaleDateString(currentLocaleTag(), { weekday: 'short' })}</p>
                       <p className="display mb-2 text-2xl tabular-nums">{d.date.getDate()}</p>
                       <ul className="space-y-1">
-                        {d.timed.map((e) => <li key={e.key} className="rounded-lg px-2 py-1.5 text-xs leading-tight text-[#10213F]" style={{ background: `color-mix(in oklab, ${e.color} 55%, #fff)` }}><span className="tabular-nums">{new Date(e.start).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><span className="line-clamp-2 font-semibold">{e.title}</span></li>)}
+                        {d.timed.map((e) => <li key={e.key} className="rounded-lg px-2 py-1.5 text-xs leading-tight text-[#10213F]" style={{ background: `color-mix(in oklab, ${e.color} 55%, #fff)` }}><span className="tabular-nums">{new Date(e.start).toLocaleTimeString(currentLocaleTag(), { hour: '2-digit', minute: '2-digit' })}</span><span className="line-clamp-2 font-semibold">{e.title}</span></li>)}
                         {d.loose.slice(0, 4).map((e) => {
                           const look = cn('block w-full rounded-lg px-2 py-1.5 text-left text-xs font-medium leading-tight shadow-[inset_0_0_0_1px_var(--input)] hover:bg-muted', FOCUS);
                           return <li key={e.key}>{e.task ? <button type="button" className={look} onClick={() => setTaskDetailOpen(true, e.task!)}><span className="line-clamp-2">{e.title}</span></button> : <Link className={look} href={base + e.href}><span className="line-clamp-2">{e.title}</span></Link>}</li>;
@@ -342,12 +345,12 @@ function Hero({ loading, task, workspaceId, doneToday, onStart, onOpen, onSkip }
 }) {
   const step = useFirstStep(task, workspaceId);
   const days = task?.due_date ? daysUntil(task.due_date) : null;
-  const facts = [days !== null && (days < 0 ? lateText(days) : `due ${whenInText(task!.due_date!, false)}`), task?.project?.name].filter(Boolean).join(', ');
+  const facts = [days !== null && (days < 0 ? lateText(days) : translateNow('due {0}').replace('{0}', whenInText(task!.due_date!, false))), task?.project?.name].filter(Boolean).join(', ');
   return (
     <Block tone="blue" order={0} aria-labelledby="first" className="flex min-h-[23.5rem] flex-col p-6 sm:p-6">
       <WMark className="absolute -bottom-20 -right-20 w-[25rem] max-w-none text-[color:var(--shape)]" />
       <div className="relative flex flex-1 flex-col">
-        <p className="text-sm font-semibold">{task ? `Start here${facts && `: ${facts}`}` : 'Start here'}</p>
+        <p className="text-sm font-semibold">{task ? `${translateNow('Start here')}${facts && `: ${facts}`}` : translateNow('Start here')}</p>
         {loading ? <div className="mt-4 space-y-3"><Skeleton className="h-9 w-11/12" /><Skeleton className="h-9 w-2/3" /></div> : (
           <>
             <h2 id="first" key={task?.id} className={cn('rise mt-2.5 break-words font-semibold tracking-[-0.03em]', (task?.title.length ?? 0) > 62 ? 'text-[1.5rem]' : 'text-[1.875rem]', 'leading-[1.18]')}>

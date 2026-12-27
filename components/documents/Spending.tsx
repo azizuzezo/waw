@@ -12,12 +12,15 @@ import { money, whenText } from '@/lib/client/dates';
 import { download, toCsv } from '@/lib/client/save';
 import { SPEND_CATEGORIES, type DocumentRow } from '@/lib/documents/types';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { currentLocaleTag } from '@/lib/i18n/runtime';
 import { cn } from '@/lib/utils';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
 
-const dayText = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dayText = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString(currentLocaleTag(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 /** What the scanned receipts and paid bills add up to, month by month. */
 export function Spending({ documents, onOpen }: { documents: DocumentRow[]; onOpen: (id: string) => void }) {
+  useLocaleTag();
   const workspaceId = useWorkspaceStore((s) => s.currentWorkspace?.id);
   const [{ budgets, startDay }, setLimits] = useState<{ budgets: Budget[]; startDay: number }>({ budgets: [], startDay: 1 });
   const [editing, setEditing] = useState(false);
@@ -37,7 +40,7 @@ export function Spending({ documents, onOpen }: { documents: DocumentRow[]; onOp
   // Currencies are never added together.
   const currencies = [...new Set([...rows.map((r) => r.currency ?? 'IDR'), ...budgets.map((b) => b.currency)])];
   const label = startDay > 1 ? `${dayText(from)} to ${dayText(to)}`
-    : new Date(`${from}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    : new Date(`${from}T00:00:00Z`).toLocaleDateString(currentLocaleTag(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const nameOf = (d: DocumentRow) => SPEND_CATEGORIES[d.spend_category ?? 'other'];
 
   return (

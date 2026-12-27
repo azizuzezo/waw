@@ -8,6 +8,7 @@ import type { AssistantAction } from '@/lib/assistant/types';
 import { whenInText } from '@/lib/client/dates';
 import { createClient } from '@/lib/db/client';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
 
 const KINDS: Record<AssistantAction['kind'], { icon: LucideIcon; label: string; table?: string }> = {
   task: { icon: CheckSquare, label: 'Task added', table: 'tasks' },
@@ -22,6 +23,7 @@ const KINDS: Record<AssistantAction['kind'], { icon: LucideIcon; label: string; 
 
 /** What the assistant did. New things can be taken back with one click. */
 export function ActionCards({ actions, canUndo }: { actions: AssistantAction[]; canUndo?: boolean }) {
+  useLocaleTag();
   const slug = useWorkspaceStore((s) => s.currentWorkspace?.slug);
   const [undone, setUndone] = useState<string[]>([]);
   const shown = actions.filter((a) => !undone.includes(a.id));

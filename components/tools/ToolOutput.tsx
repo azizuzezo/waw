@@ -12,6 +12,7 @@ import { addTasks, saveNote } from '@/lib/client/save';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import type { ToolResult } from '@/lib/tools/registry';
 import { cn } from '@/lib/utils';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
 
 const plain = (text: string) => text.replace(/\*\*([^*]+)\*\*/g, '$1');
 
@@ -61,6 +62,7 @@ function SaveNote({ title, text }: { title: string; text: string }) {
 
 /** Steps with checkboxes that can go straight to the board. */
 export function StepList({ items }: { items: { title: string; detail: string | null; due_date: string | null }[] }) {
+  useLocaleTag();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
   const [off, setOff] = useState<number[]>([]);
   const [state, setState] = useState<'idle' | 'busy' | 'saved'>('idle');
@@ -112,6 +114,7 @@ const VERDICTS = {
 };
 
 export function ToolOutput({ result, title }: { result: ToolResult; title: string }) {
+  useLocaleTag();
   const slug = useWorkspaceStore((s) => s.currentWorkspace?.slug);
 
   if (result.type === 'text') {

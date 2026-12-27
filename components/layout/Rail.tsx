@@ -11,6 +11,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { LanguageMenu } from '@/components/common/LanguageMenu';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn, getInitials } from '@/lib/utils';
@@ -102,6 +103,7 @@ export function Rail() {
       <div className="mt-auto space-y-[0.8vh]">
         <Tip label="Search, Ctrl K"><button type="button" aria-label="Search (Ctrl K)" onClick={() => setCommandPaletteOpen(true)} className={CIRCLE}><Search aria-hidden /></button></Tip>
         <Tip label="Notifications"><NotificationsMenu side="right" className={CIRCLE} /></Tip>
+        <Tip label="Language"><LanguageMenu compact className={CIRCLE} /></Tip>
         <Tip label="Light or dark"><ThemeToggle className={CIRCLE} /></Tip>
         <Tip label="Account">
           <AccountMenu side="right">

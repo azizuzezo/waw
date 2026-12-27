@@ -22,10 +22,13 @@ import { DOCUMENT_CATEGORIES, type DocumentCategory, type DocumentRow } from '@/
 import { useDocuments } from '@/lib/hooks/useDocuments';
 import { useWorkspaceRole } from '@/lib/hooks/useWorkspaceRole';
 import { cn } from '@/lib/utils';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
+import { translateNow } from '@/lib/i18n/runtime';
 
 type View = 'papers' | 'dates' | 'spending';
 
 export default function DocumentsPage() {
+  useLocaleTag();
   const { documents, setDocuments, failed, reload } = useDocuments();
   const { canEdit } = useWorkspaceRole();
   const params = useSearchParams();
@@ -121,7 +124,7 @@ export default function DocumentsPage() {
                         <span className="mt-auto block w-full pt-3">
                           {d.amount && <span className="block truncate text-lg font-semibold tabular-nums tracking-[-0.03em] sm:text-xl">{money(Number(d.amount), d.currency)}</span>}
                           <span className="block text-sm font-semibold leading-tight">
-                            {d.category === 'bill' && d.spent_on ? 'Paid' : next ? `${next.label}, ${whenInText(next.date, false)}` : d.spent_on ? whenText(d.spent_on, false) : 'No date on it'}
+                            {d.category === 'bill' && d.spent_on ? 'Paid' : next ? `${translateNow(next.label)}, ${whenInText(next.date, false)}` : d.spent_on ? whenText(d.spent_on, false) : 'No date on it'}
                           </span>
                         </span>
                       </button>

@@ -5,6 +5,7 @@ import { NotificationsMenu } from '@/components/layout/NotificationsMenu';
 import { AccountMenu, WorkspaceSwitcher } from '@/components/layout/Rail';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { LanguageMenu } from '@/components/common/LanguageMenu';
 import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { getInitials } from '@/lib/utils';
@@ -23,6 +24,7 @@ export function MobileBar() {
         <Search className="h-5 w-5" aria-hidden />
       </button>
       <NotificationsMenu />
+      <LanguageMenu compact />
       <ThemeToggle />
       <AccountMenu>
         <button type="button" aria-label="Account" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

@@ -7,6 +7,8 @@ import { BoardSettings } from '@/components/settings/BoardSettings';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
 import { ProfileSettings } from '@/components/settings/ProfileSettings';
 import { WorkspaceSettings } from '@/components/settings/WorkspaceSettings';
+import { LanguageSettings } from '@/components/common/LanguageMenu';
+import { Section } from '@/components/settings/Section';
 import { PageHeader } from '@/components/ui/page-header';
 import { createClient } from '@/lib/db/client';
 import { useRealtimeRefresh } from '@/lib/hooks/useRealtime';
@@ -14,7 +16,7 @@ import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
 import type { WorkspaceMember } from '@/types';
 
-const TABS = [['profile', 'Profile'], ['notifications', 'Notifications'], ['workspace', 'Workspace'], ['board', 'Task board'], ['api', 'API']] as const;
+const TABS = [['profile', 'Profile'], ['language', 'Language'], ['notifications', 'Notifications'], ['workspace', 'Workspace'], ['board', 'Task board'], ['api', 'API']] as const;
 type Tab = (typeof TABS)[number][0];
 
 export default function SettingsPage() {
@@ -58,6 +60,11 @@ export default function SettingsPage() {
         </ul>
       </nav>
       {tab === 'profile' && <ProfileSettings key={currentUser?.id} />}
+      {tab === 'language' && (
+        <Section title="Language" description="The language of the buttons, menus and labels. Waw still answers in whatever language you write or speak in.">
+          <LanguageSettings />
+        </Section>
+      )}
       {tab === 'notifications' && <NotificationSettings />}
       {tab === 'workspace' && <WorkspaceSettings key={workspaceId} members={members} isAdmin={isAdmin} isOwner={isOwner} />}
       {tab === 'board' && <BoardSettings workspaceId={currentWorkspace.id} />}

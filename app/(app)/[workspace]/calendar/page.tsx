@@ -23,11 +23,21 @@ import { useUIStore } from '@/lib/stores/ui-store';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 import { cn } from '@/lib/utils';
 import type { CalendarEvent } from '@/types';
+import { useLocaleTag } from '@/lib/i18n/locale-context';
+import { currentLocaleTag } from '@/lib/i18n/runtime';
 
 interface DueTask { id: string; title: string; due_date: string; completed_at: string | null }
 interface Entry { key: string; day: string; event: CalendarEvent }
 
 const dayKey = (d: Date) => format(d, 'yyyy-MM-dd');
+const monthName = (d: Date) => d.toLocaleDateString(currentLocaleTag(), { month: 'long' });
+const weekdayLong = (d: Date) => d.toLocaleDateString(currentLocaleTag(), { weekday: 'long' });
+const weekdayShort = (d: Date) => d.toLocaleDateString(currentLocaleTag(), { weekday: 'short' });
+const weekdayNarrow = (d: Date) => d.toLocaleDateString(currentLocaleTag(), { weekday: 'narrow' });
+const dayMonth = (d: Date) => d.toLocaleDateString(currentLocaleTag(), { day: 'numeric', month: 'long' });
+const dayNum = (d: Date) => String(d.getDate());
+const yearNum = (d: Date) => String(d.getFullYear());
+const clock = (d: Date) => d.toLocaleTimeString(currentLocaleTag(), { hour: '2-digit', minute: '2-digit', hour12: false });
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const GOOGLE: Record<string, [boolean, string]> = {
   connected: [true, 'Google Calendar is connected. Press Sync to load your events.'],
@@ -37,6 +47,7 @@ const GOOGLE: Record<string, [boolean, string]> = {
 };
 
 export default function CalendarPage() {
+  useLocaleTag();
   const db = createClient();
   const { currentWorkspace, currentUser } = useWorkspaceStore();
   const { canEdit } = useWorkspaceRole();
@@ -146,8 +157,8 @@ export default function CalendarPage() {
   return (
     <div>
       <PageHeader
-        title={view === 'day' ? <span aria-live="polite">{isToday(day) ? 'Today' : format(day, 'EEEE')}<span className="text-muted-foreground">, {format(day, 'd MMMM')}</span></span>
-          : <span aria-live="polite">{format(month, 'MMMM')} <span className="text-muted-foreground">{format(month, 'yyyy')}</span></span>}
+        title={view === 'day' ? <span aria-live="polite">{isToday(day) ? 'Today' : weekdayLong(day)}<span className="text-muted-foreground">, {dayMonth(day)}</span></span>
+          : <span aria-live="polite">{monthName(month)} <span className="text-muted-foreground">{yearNum(month)}</span></span>}
         actions={
           <>
             <Segmented id="calendar" value={view} onChange={(v) => { setView(v); if (v === 'day' && !isSameMonth(day, month)) setDay(month); }} options={[{ value: 'day', label: 'Day' }, { value: 'month', label: 'Month' }, { value: 'agenda', label: 'List' }]} />
@@ -190,7 +201,7 @@ export default function CalendarPage() {
         <DndContext sensors={sensors} onDragStart={(e) => setDragging(e.active.data.current as Entry)} onDragCancel={() => setDragging(null)} onDragEnd={drop}>
           <div>
             <div className="grid grid-cols-7 gap-1.5 text-[15px] font-semibold" aria-hidden>
-              {days.slice(0, 7).map((d) => <div key={+d} className="px-1.5 pb-2 text-center sm:px-3 sm:text-left"><span className="sm:hidden">{format(d, 'EEEEE')}</span><span className="hidden sm:inline">{format(d, 'EEE')}</span></div>)}
+              {days.slice(0, 7).map((d) => <div key={+d} className="px-1.5 pb-2 text-center sm:px-3 sm:text-left"><span className="sm:hidden">{weekdayNarrow(d)}</span><span className="hidden sm:inline">{weekdayShort(d)}</span></div>)}
             </div>
             <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
               {days.map((day) => {
@@ -201,15 +212,15 @@ export default function CalendarPage() {
                   <Day key={key} id={key} outside={!isSameMonth(day, month)} today={isToday(day)}>
                     {canEdit ? (
                       <button
-                        type="button" onClick={() => setDialog({ event: null, day })} aria-label={`Add an event on ${format(day, 'd MMMM')}`}
+                        type="button" onClick={() => setDialog({ event: null, day })} aria-label={`Add an event on ${dayMonth(day)}`}
                         className={cn('group/day flex w-full items-center gap-1.5 rounded text-left', FOCUS)}
                       >
-                        <span className={cn('px-1 text-lg font-semibold leading-8 tabular-nums tracking-[-0.03em] decoration-2 underline-offset-4 group-hover/day:underline sm:text-xl', HOLIDAYS[key] && !isToday(day) && 'text-destructive')}>{format(day, 'd')}</span>
+                        <span className={cn('px-1 text-lg font-semibold leading-8 tabular-nums tracking-[-0.03em] decoration-2 underline-offset-4 group-hover/day:underline sm:text-xl', HOLIDAYS[key] && !isToday(day) && 'text-destructive')}>{dayNum(day)}</span>
                         {HOLIDAYS[key] && <span className="hidden truncate text-xs text-muted-foreground md:inline">{HOLIDAYS[key]}</span>}
                       </button>
                     ) : (
                       <span className="flex w-full items-center gap-1.5">
-                        <span className={cn('px-1 text-lg font-semibold leading-8 tabular-nums tracking-[-0.03em] sm:text-xl', HOLIDAYS[key] && !isToday(day) && 'text-destructive')}>{format(day, 'd')}</span>
+                        <span className={cn('px-1 text-lg font-semibold leading-8 tabular-nums tracking-[-0.03em] sm:text-xl', HOLIDAYS[key] && !isToday(day) && 'text-destructive')}>{dayNum(day)}</span>
                         {HOLIDAYS[key] && <span className="hidden truncate text-xs text-muted-foreground md:inline">{HOLIDAYS[key]}</span>}
                       </span>
                     )}
@@ -283,7 +294,7 @@ function Chip({ entry, canEdit, onOpen }: { entry: Entry; canEdit: boolean; onOp
       className={cn('flex min-h-7 w-full items-center gap-1.5 rounded-lg px-2 text-left text-[13px] font-semibold shadow-[inset_0_0_0_1px_rgb(16_33_63/0.25)]', FOCUS, isDragging && 'opacity-40', event.cancelled_at && 'opacity-50 line-through')}
       style={{ background: event.color, color: textOn(event.color) }}
     >
-      {!event.all_day && <span className="hidden shrink-0 font-medium tabular-nums xl:inline">{format(new Date(event.start_at), 'HH:mm')}</span>}
+      {!event.all_day && <span className="hidden shrink-0 font-medium tabular-nums xl:inline">{clock(new Date(event.start_at))}</span>}
       <span className="truncate">{event.title}</span>
     </button>
   );
@@ -296,14 +307,14 @@ function Agenda({ month, events, tasks, onEvent, onTask }: {
   const rows = [
     ...events.flatMap((e) => occurrencesInRange(e, month, last).map((at) => ({
       key: `${e.id}${+at}`, day: dayKey(at), sort: e.all_day ? '' : format(new Date(e.start_at), 'HH:mm'), title: e.title, open: () => onEvent(e), repeat: e.recurrence !== 'none',
-      detail: `${e.all_day ? 'All day' : `${format(new Date(e.start_at), 'HH:mm')} to ${format(new Date(e.end_at), 'HH:mm')}`}${e.location ? `, ${e.location}` : ''}`, color: e.color,
+      detail: `${e.all_day ? 'All day' : `${clock(new Date(e.start_at))} to ${clock(new Date(e.end_at))}`}${e.location ? `, ${e.location}` : ''}`, color: e.color,
     }))),
     ...tasks.filter((t) => !t.completed_at && t.due_date >= dayKey(month) && t.due_date <= dayKey(last)).map((t) => ({
       key: t.id, day: t.due_date, sort: '99', title: t.title, open: () => onTask(t.id), repeat: false, detail: 'Task due', color: null as string | null,
     })),
   ].sort((a, b) => a.day.localeCompare(b.day) || a.sort.localeCompare(b.sort));
   const days = [...new Set(rows.map((r) => r.day))];
-  if (!rows.length) return <EmptyState title={`Nothing in ${format(month, 'MMMM')}`} description="Events and tasks with a due date are listed here." />;
+  if (!rows.length) return <EmptyState title={`Nothing in ${monthName(month)}`} description="Events and tasks with a due date are listed here." />;
   return (
     <div className="grid gap-3 sm:gap-4">
       {days.map((day, i) => (

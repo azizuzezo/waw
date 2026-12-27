@@ -15,6 +15,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { dueInfo, dueLabel, DUE_TONE, priorityMeta, taskRef } from '@/lib/tasks/meta';
 import type { Task, TaskStatus, TaskStatusDef } from '@/types';
 import { useT } from '@/lib/i18n/useT';
+import { currentLocaleTag } from '@/lib/i18n/runtime';
 
 interface KanbanBoardProps {
   tasks: Task[];
@@ -131,7 +132,7 @@ function TaskCard({ task, done, saving, onClick, onComplete, overlay }: {
             </span>
           ) : due ? (
             <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[13px] font-semibold', DUE_TONE[due.kind])}>
-              <Clock className="size-3" /> {dueLabel(due, t, 'en-US')}
+              <Clock className="size-3" /> {dueLabel(due, t, currentLocaleTag())}
             </span>
           ) : <span />}
 

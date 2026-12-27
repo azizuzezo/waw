@@ -5,10 +5,11 @@ import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { shiftMonth } from '@/lib/budgets';
 import { daysOfMonth, monthShare, targetText, type Habit } from '@/lib/habits';
+import { currentLocaleTag } from '@/lib/i18n/runtime';
 import { cn } from '@/lib/utils';
 
 const at = (day: string) => new Date(`${day}T00:00:00Z`);
-const format = (day: string, options: Intl.DateTimeFormatOptions) => at(day).toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' });
+const format = (day: string, options: Intl.DateTimeFormatOptions) => at(day).toLocaleDateString(currentLocaleTag(), { ...options, timeZone: 'UTC' });
 
 /** A month of ticks, one row per habit. Any past day can still be ticked. */
 export function MonthRecap({ habits, today, onCheck }: { habits: Habit[]; today: string; onCheck: (habit: Habit, day: string, done: boolean) => void }) {
