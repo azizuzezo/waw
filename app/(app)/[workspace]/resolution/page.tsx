@@ -176,8 +176,8 @@ export default function ResolutionPage() {
             <Block tone="sun" order={2} aria-labelledby="resolution-checkin">
               <h2 id="resolution-checkin" className="text-2xl font-semibold tracking-[-0.035em]">{translateNow('Weekly check-in')}</h2>
               <p className="mt-2 text-[15px] leading-snug">
-                {translateNow('Every')} {dayName(active.check_in_day, tag)} {translateNow('at')} {active.check_in_time}
-                {active.check_in_at && <> · {translateNow('next')} {whenText(active.check_in_at)}</>}
+                {translateNow('Every {0} at {1}').replace('{0}', dayName(active.check_in_day, tag)).replace('{1}', active.check_in_time)}
+                {active.check_in_at && <> · {translateNow('next {0}').replace('{0}', whenText(active.check_in_at))}</>}
               </p>
               {active.check_in_question && <p className="mt-4 text-[17px] font-semibold leading-snug">{active.check_in_question}</p>}
               {active.check_in_question && <div className="mt-4"><ListenButton text={active.check_in_question} /></div>}

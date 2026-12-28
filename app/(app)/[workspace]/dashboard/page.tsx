@@ -18,7 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { occurrencesInRange } from '@/lib/calendar';
-import { today } from '@/lib/client/api';
+import { api, today } from '@/lib/client/api';
 import { daysUntil, money, whenInText, whenText } from '@/lib/client/dates';
 import { COLORS } from '@/lib/colors';
 import { createClient } from '@/lib/db/client';
@@ -118,8 +118,30 @@ export default function TodayPage() {
     doneToday: (data?.tasks ?? []).filter((t) => t.completed_at && new Date(t.completed_at).toLocaleDateString('en-CA') === today()).length,
   }), [data, doneKeys]);
 
+  // Sarvam Prism picks the task that hurts most if it waits until tomorrow. The pick is kept for the day.
+  const [prismPick, setPrismPick] = useState<{ id: string; score: number } | null>(null);
+  const openKey = open.slice(0, 8).map((t) => t.id).join(',');
+  useEffect(() => {
+    if (!workspaceId || !openKey) { setPrismPick(null); return; }
+    const key = `waw-first-${today()}-${workspaceId}`;
+    try {
+      const kept = JSON.parse(localStorage.getItem(key) || 'null');
+      if (kept && kept.ids === openKey && kept.pick) { setPrismPick(kept.pick); return; }
+    } catch { /* no saved pick */ }
+    let alive = true;
+    api<{ picks: { id: string; score: number }[] }>('/api/tasks/first', {
+      workspaceId, today: today(),
+      tasks: open.slice(0, 8).map((t) => ({ id: t.id, title: t.title, due: t.due_date, priority: t.priority })),
+    }).then((r) => {
+      if (!alive || !r.picks?.length) return;
+      setPrismPick(r.picks[0]);
+      try { localStorage.setItem(key, JSON.stringify({ ids: openKey, pick: r.picks[0] })); } catch { /* private mode */ }
+    }).catch(() => { /* keep the due-date order */ });
+    return () => { alive = false; };
+  }, [workspaceId, openKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // "Not now" moves to the next task, and starts over after the last one.
-  const first = open.find((t) => !skipped.includes(t.id)) ?? open[0];
+  const first = open.find((t) => t.id === prismPick?.id && !skipped.includes(t.id)) ?? open.find((t) => !skipped.includes(t.id)) ?? open[0];
   const others = open.filter((t) => t.id !== first?.id);
   const dueNow = others.filter((t) => t.due_date && t.due_date <= today());
   const later = others.filter((t) => !t.due_date || t.due_date > today());
@@ -229,6 +251,7 @@ export default function TodayPage() {
         <div className="grid grid-cols-1 gap-3 sm:gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.85fr)] xl:grid-cols-[24.75rem_minmax(0,1fr)]">
           <Hero
             loading={loading} task={first} workspaceId={workspaceId} doneToday={doneToday}
+            prism={first && prismPick?.id === first.id ? prismPick : null}
             onStart={() => first && setFocus(first)} onOpen={() => first && setTaskDetailOpen(true, first.id)}
             onSkip={others.length ? () => setSkipped((s) => (s.length + 1 >= open.length ? [] : [...s, first!.id])) : undefined}
           />
@@ -358,8 +381,8 @@ function TrayTask({ task, canEdit, onOpen }: { task: TaskRow; canEdit: boolean; 
 }
 
 /** The one thing to do now, with a first step small enough to begin. */
-function Hero({ loading, task, workspaceId, doneToday, onStart, onOpen, onSkip }: {
-  loading: boolean; task?: TaskRow; workspaceId?: string; doneToday: number; onStart: () => void; onOpen: () => void; onSkip?: () => void;
+function Hero({ loading, task, workspaceId, doneToday, prism, onStart, onOpen, onSkip }: {
+  loading: boolean; task?: TaskRow; workspaceId?: string; doneToday: number; prism?: { score: number } | null; onStart: () => void; onOpen: () => void; onSkip?: () => void;
 }) {
   const step = useFirstStep(task, workspaceId);
   const days = task?.due_date ? daysUntil(task.due_date) : null;
@@ -375,6 +398,7 @@ function Hero({ loading, task, workspaceId, doneToday, onStart, onOpen, onSkip }
               {task ? <button type="button" onClick={onOpen} className={cn('line-clamp-4 text-left underline-offset-4 hover:underline', FOCUS)}>{task.title}</button> : doneToday ? 'All done. The rest of the day is yours.' : 'What have you been putting off?'}
             </h2>
             {!task && <p className="mt-3 leading-snug text-muted-foreground">{doneToday ? `${doneToday} ${doneToday === 1 ? 'thing' : 'things'} finished today.` : 'Tell Waw below in your own words. It becomes a task with a small first step.'}</p>}
+            {prism && task && <p className="mt-2 text-[13px] font-semibold text-muted-foreground">{translateNow('Prism picked this: {0}% chance waiting hurts').replace('{0}', String(Math.round(prism.score * 100)))}</p>}
             {task && (
               <div className="mt-auto pt-5">
                 <div className="min-h-[4.75rem] rounded-[1.125rem] bg-secondary px-4 py-3" aria-live="polite">

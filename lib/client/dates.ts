@@ -11,7 +11,7 @@ export function whenText(iso: string, withTime = true): string {
   const tag = currentLocaleTag();
   const day = days === 0 ? translateNow('Today') : days === 1 ? translateNow('Tomorrow') : days === -1 ? translateNow('Yesterday')
     : at.toLocaleDateString(tag, { weekday: 'short', day: 'numeric', month: 'short', ...(Math.abs(days) > 300 && { year: 'numeric' }) });
-  return withTime ? `${day}, ${at.toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit' })}` : day;
+  return withTime ? `${day}, ${at.toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit', hour12: false })}` : day;
 }
 
 /** The same, inside a sentence: "due tomorrow", "due Mon 28 Dec". */
