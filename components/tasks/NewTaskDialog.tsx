@@ -7,8 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, selectClass } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { api, timezone } from '@/lib/client/api';
+import { whenText } from '@/lib/client/dates';
 import { notifyCollaborationEmail } from '@/lib/client/notify-email';
 import { createClient } from '@/lib/db/client';
+import { translateNow } from '@/lib/i18n/runtime';
 import { useCustomFields } from '@/lib/hooks/useCustomFields';
 import { useTaskStatuses } from '@/lib/hooks/useTaskStatuses';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
@@ -37,6 +40,10 @@ export function NewTaskDialog({ open, onClose, onCreated, projects, members, sta
   const [assignee, setAssignee] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [parsed, setParsed] = useState<{ date: string; time: string | null } | null>(null);
+  const [parsing, setParsing] = useState(false);
+  const lastParsed = useRef('');
+  const parsePromise = useRef<Promise<{ due_date: string | null; due_time: string | null } | null> | null>(null);
   const description = useRef<RichTextValue>({ json: null, text: '' });
   const first = statuses.find((s) => s.key === 'todo')?.key ?? statuses[0]?.key ?? 'todo';
 
@@ -44,15 +51,39 @@ export function NewTaskDialog({ open, onClose, onCreated, projects, members, sta
     if (!open) return;
     setTitle(''); setDue(''); setPriority('no_priority'); setValues({}); setStatus(preset ?? ''); setProject(fixed ?? '');
     setAssignee(ws?.default_assignee_id ?? currentUser?.id ?? '');
+    setParsed(null); setParsing(false); lastParsed.current = ''; parsePromise.current = null;
     description.current = { json: null, text: '' };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  /** Reads a date or time out of the title, the way Ask Waw does. */
+  const parseTitle = (text: string): Promise<{ due_date: string | null; due_time: string | null } | null> => {
+    const clean = text.trim();
+    if (!ws || clean.length < 3) return Promise.resolve(null);
+    if (lastParsed.current === clean && parsePromise.current) return parsePromise.current;
+    lastParsed.current = clean;
+    setParsing(true);
+    const job = api<{ due_date: string | null; due_time: string | null }>('/api/tasks/parse', { workspaceId: ws.id, text: clean, timezone: timezone() })
+      .then((r) => {
+        if (r.due_date) { setDue((d) => d || r.due_date!); setParsed({ date: r.due_date, time: r.due_time }); }
+        return r;
+      })
+      .catch(() => { lastParsed.current = ''; return null; })
+      .finally(() => setParsing(false));
+    parsePromise.current = job;
+    return job;
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ws || !currentUser || !title.trim()) return;
     setBusy(true);
     try {
+      let dueDate = due;
+      if (!dueDate) {
+        const r = await parseTitle(title);
+        if (r?.due_date) dueDate = r.due_date;
+      }
       let target = project || projects[0]?.id;
       if (!target) {
         const { data, error } = await db.from('projects').insert({ workspace_id: ws.id, name: 'General', created_by: currentUser.id }).select('id').single();
@@ -60,7 +91,7 @@ export function NewTaskDialog({ open, onClose, onCreated, projects, members, sta
         target = data.id;
       }
       const { data, error } = await db.from('tasks').insert({
-        workspace_id: ws.id, project_id: target, title: title.trim(), status: status || first, priority, due_date: due || null,
+        workspace_id: ws.id, project_id: target, title: title.trim(), status: status || first, priority, due_date: dueDate || null,
         assignee_id: assignee || null, created_by: currentUser.id, description: description.current.json, description_text: description.current.text || null,
       }).select(TASK_SELECT).single();
       if (error) throw error;
@@ -93,9 +124,9 @@ export function NewTaskDialog({ open, onClose, onCreated, projects, members, sta
       <DialogContent className="max-w-lg">
         <DialogHeader className="text-left"><DialogTitle>New task</DialogTitle><DialogDescription>Only the title is needed.</DialogDescription></DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          <Field label="Title" htmlFor="new-title"><Input id="new-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} required autoFocus placeholder="Send the invoice to Rina" /></Field>
+          <Field label="Title" htmlFor="new-title" hint={parsing ? translateNow('Reading the date from the title…') : undefined}><Input id="new-title" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={(e) => { void parseTitle(e.target.value); }} maxLength={300} required autoFocus placeholder="Send the invoice to Rina" /></Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Due" htmlFor="new-due" optional><Input id="new-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
+            <Field label="Due" htmlFor="new-due" optional hint={parsed && due === parsed.date ? translateNow('From the title: {0}').replace('{0}', `${whenText(parsed.date, false)}${parsed.time ? `, ${parsed.time}` : ''}`) : undefined}><Input id="new-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
             <Field label="Priority" htmlFor="new-priority">
               <select id="new-priority" value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)} className={selectClass}>
                 <option value="no_priority">None</option><option value="urgent">Urgent</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>

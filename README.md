@@ -194,7 +194,7 @@ Things you want to keep doing, every day or a few times a week, with a streak an
 <summary><b>A normal workspace around it</b></summary>
 <br>
 
-Task board, calendar, notes, projects, team roles, live updates and a [REST API](https://waw.ai.id/api-docs).
+Task board, calendar, notes, projects, team roles, live updates and a [REST API](https://waw.ai.id/api-docs). The New task form reads a date or time from the title too, so "Kal shaam 5 baje call the plumber" gets tomorrow's due date and shows the time it found.
 
 </details>
 
