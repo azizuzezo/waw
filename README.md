@@ -209,7 +209,7 @@ Task board, calendar, notes, projects, team roles, live updates and a [REST API]
 
 <a href="https://waw.ai.id/demo"><img src="public/shots/demo.webp" width="100%" alt="Demo video: Waw has looked up how to renew a driving licence, with the cost, the papers to have ready and the steps"></a>
 
-**[Watch the demo](https://waw.ai.id/demo)**, two minutes in the real app. Only the waiting is cut, and the narrator is Bulbul. There is also a [forty-second clip](https://waw.ai.id/resolution.mp4) of a resolution made in Hindi, with the whole interface switched to Hindi and Bulbul reading the check-in aloud.
+**[Watch the demo](https://waw.ai.id/demo)**, two minutes in the real app. Only the waiting is cut, and the narrator is Bulbul. There is also a [forty-second clip](https://waw.ai.id/resolution.mp4) of a resolution made in Hindi, with the whole interface switched to Hindi and Bulbul reading the check-in aloud, and a [twenty-second clip](https://waw.ai.id/prism.mp4) of Sarvam Prism picking the first task on Today and the five-minute timer.
 
 <a href="https://waw.ai.id"><img src="public/shots/today.webp" width="100%" alt="The Today page: one task to start with, the day as a line, Ask Waw, papers with a date, and spending"></a>
 

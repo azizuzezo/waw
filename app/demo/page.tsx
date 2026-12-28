@@ -21,6 +21,9 @@ export default function DemoPage() {
         <h2 className="display mt-14 text-3xl sm:text-4xl">A resolution, in your language</h2>
         <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">Forty seconds in the real app: a New Year resolution becomes small habits, a first step for today and a weekly check-in, and the whole interface switches to Hindi. Bulbul reads the check-in aloud.</p>
         <video controls playsInline preload="metadata" src="/resolution.mp4" className="mt-6 aspect-video w-full rounded-3xl bg-[#10213F]" />
+        <h2 className="display mt-14 text-3xl sm:text-4xl">Prism picks what to start with</h2>
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">Twenty seconds: Sarvam Prism asks how much it would hurt if each open task waited until tomorrow, puts the one with the highest chance first, and the five-minute timer turns that first step into the only thing on screen.</p>
+        <video controls playsInline preload="metadata" src="/prism.mp4" className="mt-6 aspect-video w-full rounded-3xl bg-[#10213F]" />
         <Link href="/try" className="mt-8 inline-flex h-14 items-center rounded-full bg-foreground px-7 text-lg font-semibold text-background transition-transform active:scale-[0.98]">Try it yourself, no sign-in</Link>
       </main>
       <SiteFooter />
