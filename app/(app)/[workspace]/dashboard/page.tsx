@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { DayLine, type LineItem } from '@/components/calendar/DayLine';
 import { EventDialog } from '@/components/calendar/EventDialog';
 import { AskPanel } from '@/components/dashboard/AskPanel';
+import { Briefing } from '@/components/dashboard/Briefing';
 import { FocusTimer } from '@/components/dashboard/FocusTimer';
 import { SetupSteps } from '@/components/dashboard/SetupSteps';
 import { nextDate, PaperStack, type Paper } from '@/components/documents/PaperStack';
@@ -246,6 +247,8 @@ export default function TodayPage() {
           )}
         </div>
       </header>
+
+      <Briefing />
 
       <DndContext id="today" sensors={sensors} collisionDetection={(args) => (args.pointerCoordinates ? pointerWithin(args) : [])} onDragStart={(e) => setDragging(e.active.data.current as TaskRow)} onDragCancel={() => setDragging(null)} onDragEnd={plan}>
         <div className="grid grid-cols-1 gap-3 sm:gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.85fr)] xl:grid-cols-[24.75rem_minmax(0,1fr)]">

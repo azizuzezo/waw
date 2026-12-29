@@ -5,7 +5,7 @@ import { ChevronDown, Languages, Square, Volume2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { isSpoken, LANGUAGES, SPOKEN, WRITTEN_ONLY } from '@/lib/ai/languages';
+import { isLanguage, isSpoken, LANGUAGES, SPOKEN, WRITTEN_ONLY } from '@/lib/ai/languages';
 import { api, errorText } from '@/lib/client/api';
 import { useWorkspaceStore } from '@/lib/stores/workspace-store';
 
@@ -13,16 +13,20 @@ const KEY = 'waw-voice-language';
 const plain = (text: string) => text.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/^\s*[-*•]\s+/gm, '');
 
 /** A text in English or any of 22 Indian languages: read aloud where there is a voice, shown otherwise. The choice is remembered. */
-export function ListenButton({ text }: { text: string }) {
+export function ListenButton({ text, defaultLanguage }: { text: string; defaultLanguage?: string }) {
   const workspaceId = useWorkspaceStore((s) => s.currentWorkspace?.id);
-  const [code, setCode] = useState('en-IN');
+  const [code, setCode] = useState(defaultLanguage && isLanguage(defaultLanguage) ? defaultLanguage : 'en-IN');
   const [state, setState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const [said, setSaid] = useState<{ code: string; text: string } | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
   const run = useRef(0);
   const language = LANGUAGES.find((l) => l.code === code) ?? LANGUAGES[0];
 
-  useEffect(() => { const kept = localStorage.getItem(KEY); if (kept) setCode(kept); }, []);
+  useEffect(() => {
+    const kept = localStorage.getItem(KEY);
+    if (kept) setCode(kept);
+    else if (defaultLanguage && isLanguage(defaultLanguage)) setCode(defaultLanguage);
+  }, [defaultLanguage]);
   const stop = () => { run.current++; player.current?.pause(); player.current = null; setState('idle'); };
   useEffect(() => () => { run.current++; player.current?.pause(); }, []);
 

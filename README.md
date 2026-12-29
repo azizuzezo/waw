@@ -105,7 +105,7 @@ Scan the contract, then ask it: "when does my lease end?" Waw answers from your 
 <summary><b>Today</b></summary>
 <br>
 
-One task to start with and a first step that takes five minutes. Sarvam Prism picks that task: it asks how much it would hurt if each open task waited until tomorrow, and the one with the highest chance goes first. Press start and the whole screen becomes a clock and that one step. Next to it is the day as a line: drag a task onto an hour to give it time. Below are Ask Waw, the papers with a date coming up, and what this month cost.
+One task to start with and a first step that takes five minutes. Sarvam Prism picks that task: it asks how much it would hurt if each open task waited until tomorrow, and the one with the highest chance goes first. Press start and the whole screen becomes a clock and that one step. At the top is a short briefing for the day, written by DeepSeek V4.1 Flash in your language and read aloud by Bulbul. Next to it is the day as a line: drag a task onto an hour to give it time. Below are Ask Waw, the papers with a date coming up, and what this month cost.
 
 </details>
 
