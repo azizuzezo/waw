@@ -54,3 +54,6 @@ next-env.d.ts
 # WhatsApp engine
 /wa-engine/waw-engine
 /wa-engine/data
+
+# deploy secrets
+secrets.json

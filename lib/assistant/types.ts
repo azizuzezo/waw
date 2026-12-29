@@ -1,6 +1,6 @@
 /** Something the assistant did, shown as a card under its reply. */
 export interface AssistantAction {
-  kind: 'task' | 'reminder' | 'event' | 'note' | 'done' | 'updated' | 'habit' | 'habit_done' | 'resolution';
+  kind: 'task' | 'reminder' | 'event' | 'note' | 'done' | 'updated' | 'cancelled' | 'habit' | 'habit_done' | 'resolution';
   id: string;
   title: string;
   /** A due date for tasks, a moment for reminders and events. */

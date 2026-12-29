@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { AlarmClock, CalendarDays, Check, CheckSquare, NotebookPen, Pencil, Sprout, Target, type LucideIcon } from 'lucide-react';
+import { AlarmClock, Ban, CalendarDays, Check, CheckSquare, NotebookPen, Pencil, Sprout, Target, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AssistantAction } from '@/lib/assistant/types';
 import { whenInText } from '@/lib/client/dates';
@@ -17,6 +17,7 @@ const KINDS: Record<AssistantAction['kind'], { icon: LucideIcon; label: string; 
   note: { icon: NotebookPen, label: 'Note saved', table: 'notes' },
   done: { icon: Check, label: 'Done' },
   updated: { icon: Pencil, label: 'Changed' },
+  cancelled: { icon: Ban, label: 'Task cancelled' },
   habit: { icon: Sprout, label: 'Habit started', table: 'habits' },
   habit_done: { icon: Check, label: 'Ticked' },
   resolution: { icon: Target, label: 'Resolution started', table: 'resolutions' },

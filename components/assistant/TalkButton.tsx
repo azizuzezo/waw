@@ -94,7 +94,7 @@ export function TalkButton({ onSave }: { onSave: (text: string) => Promise<boole
             <Button loading={saving} onClick={async () => {
               setSaving(true);
               const said = lines.map((l) => `${l.who === 'you' ? 'Me' : 'Waw'}: ${l.text}`).join('\n').slice(0, 7000);
-              const ok = await onSave(`We just talked on a call. Add the tasks and reminders I agreed to:\n${said}`);
+              const ok = await onSave(`We just talked on a call. Apply what I agreed to, including adding, editing, finishing or deleting tasks and reminders:\n${said}`);
               setSaving(false);
               if (ok) setState('idle');
             }}>Add what we agreed</Button>

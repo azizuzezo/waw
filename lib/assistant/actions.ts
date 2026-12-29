@@ -34,11 +34,25 @@ export const TOOLS: ToolSpec[] = [
   },
   {
     name: 'update_task',
-    description: 'Change a task or mark it done.',
+    description: 'Change a task or mark it done. Find the task by its number, or by its title when the number is not known.',
     parameters: object({
-      number: { type: 'integer' }, title: { type: 'string' }, due_date: date,
-      priority: { type: 'string', enum: PRIORITIES }, done: { type: 'boolean' },
-    }, ['number']),
+      number: { type: 'integer', description: 'Task number from the data, if known' },
+      task: { type: 'string', description: 'Title or part of the title of the task to change, when the number is not known' },
+      title: { type: 'string', description: 'New title, only when renaming the task' },
+      detail: { type: 'string', description: 'New notes or detail for the task' },
+      due_date: date,
+      priority: { type: 'string', enum: PRIORITIES },
+      project: { type: 'string', description: 'Exact name of an existing project to move the task to' },
+      done: { type: 'boolean' },
+    }, []),
+  },
+  {
+    name: 'delete_task',
+    description: 'Delete (cancel) a task so it leaves the board. Work data is cancelled, not erased, and can be restored from the Cancelled column. Find the task by its number, or by its title when the number is not known.',
+    parameters: object({
+      number: { type: 'integer', description: 'Task number from the data, if known' },
+      task: { type: 'string', description: 'Title or part of the title of the task to delete, when the number is not known' },
+    }, []),
   },
   {
     name: 'create_reminder',
@@ -115,6 +129,36 @@ export interface NewTask { title: string; detail?: string | null; dueDate?: stri
 
 export interface Actor { userId: string; workspaceId: string; timezone: string; context: AssistantContext }
 
+interface TaskRow { id: string; task_number: number; title: string; status: string }
+
+/** Finds a task by number, or by title when the number is missing or wrong. */
+async function findTask(workspaceId: string, args: Record<string, unknown>): Promise<TaskRow | null> {
+  const number = Number(args.number);
+  if (Number.isInteger(number) && number > 0) {
+    const [row] = await sql`SELECT id, task_number, title, status FROM tasks WHERE workspace_id = ${workspaceId} AND task_number = ${number}`;
+    if (row) return row as TaskRow;
+  }
+  const query = str(args.task, 200) || str(args.title, 200);
+  if (!query) return null;
+  const rows = await sql`SELECT id, task_number, title, status FROM tasks WHERE workspace_id = ${workspaceId} AND status <> 'cancelled' ORDER BY created_at DESC LIMIT 200` as TaskRow[];
+  const q = query.toLowerCase();
+  const exact = rows.find((r) => r.title.toLowerCase() === q);
+  if (exact) return exact;
+  const contains = rows.find((r) => r.title.toLowerCase().includes(q) || q.includes(r.title.toLowerCase()));
+  if (contains) return contains;
+  const words = q.split(/\s+/).filter((w) => w.length > 2);
+  if (!words.length) return null;
+  let best: { row: TaskRow; score: number } | null = null;
+  for (const row of rows) {
+    const title = row.title.toLowerCase();
+    const score = words.filter((w) => title.includes(w)).length;
+    if (score > 0 && (!best || score > best.score)) best = { row, score };
+  }
+  return best && best.score >= Math.ceil(words.length / 2) ? best.row : null;
+}
+
+const taskChoices = (context: AssistantContext) => context.tasks.slice(0, 12).map((t) => ({ number: t.number, title: t.title }));
+
 async function createTasks({ userId, workspaceId, context }: Actor, tasks: NewTask[], projectName?: string) {
   let project = context.projects.find((p) => p.name.toLowerCase() === projectName?.toLowerCase()) ?? context.projects[0];
   if (!project) {
@@ -143,7 +187,8 @@ export async function runAction(actor: Actor, name: string, args: Record<string,
   const { userId, workspaceId, timezone, context } = actor;
   switch (name) {
     case 'create_tasks': {
-      const list = (Array.isArray(args.tasks) ? args.tasks : []).slice(0, 20) as Record<string, unknown>[];
+      const raw = Array.isArray(args.tasks) ? args.tasks : (args.title ? [args] : []);
+      const list = raw.slice(0, 20) as Record<string, unknown>[];
       const tasks = list.map((t) => ({
         title: str(t.title, 200), detail: str(t.detail, 2000), dueDate: isDate(t.due_date) ? t.due_date : null, priority: str(t.priority, 20),
       })).filter((t) => t.title);
@@ -155,23 +200,53 @@ export async function runAction(actor: Actor, name: string, args: Record<string,
       };
     }
     case 'update_task': {
+      const found = await findTask(workspaceId, args);
+      if (!found) return { result: { error: 'no task matched', tasks: taskChoices(context) } };
       const done = typeof args.done === 'boolean' ? args.done : null;
+      const detailGiven = typeof args.detail === 'string';
+      const detail = detailGiven ? str(args.detail, 2000) : null;
+      const clearDue = args.due_date === null || args.due_date === '' || args.due_date === 'none';
+      const due = isDate(args.due_date) ? args.due_date : null;
+      const projectName = str(args.project, 200);
+      let projectId: string | null = null;
+      if (projectName) {
+        const project = context.projects.find((p) => p.name.toLowerCase() === projectName.toLowerCase());
+        if (!project) return { result: { error: `no project named ${projectName}`, projects: context.projects.map((p) => p.name) } };
+        projectId = project.id;
+      }
       const [row] = await sql`
         UPDATE tasks SET
           title = COALESCE(${str(args.title, 200) || null}, title),
-          due_date = COALESCE(${isDate(args.due_date) ? args.due_date : null}::date, due_date),
+          description = CASE WHEN ${detailGiven}::boolean THEN ${detail ? JSON.stringify(textDoc(detail)) : null}::jsonb ELSE description END,
+          description_text = CASE WHEN ${detailGiven}::boolean THEN ${detail} ELSE description_text END,
+          due_date = CASE WHEN ${clearDue}::boolean THEN NULL ELSE COALESCE(${due}::date, due_date) END,
           priority = COALESCE(${PRIORITIES.includes(str(args.priority, 20)) ? (args.priority as TaskPriority) : null}::task_priority, priority),
+          project_id = COALESCE(${projectId}::uuid, project_id),
           status = CASE ${done}::boolean
             WHEN true THEN COALESCE((SELECT key FROM task_statuses WHERE workspace_id = ${workspaceId} AND is_done ORDER BY position LIMIT 1), status)
             WHEN false THEN COALESCE((SELECT key FROM task_statuses WHERE workspace_id = ${workspaceId} AND NOT is_done ORDER BY key <> 'todo', position LIMIT 1), status)
             ELSE status END,
           completed_at = CASE ${done}::boolean WHEN true THEN now() WHEN false THEN NULL ELSE completed_at END
-        WHERE workspace_id = ${workspaceId} AND task_number = ${Number(args.number) || 0}
+        WHERE workspace_id = ${workspaceId} AND id = ${found.id}
         RETURNING id, task_number, title`;
-      if (!row) return { result: { error: 'no task with that number' } };
+      if (!row) return { result: { error: 'no task matched', tasks: taskChoices(context) } };
       return {
-        result: { ok: true, title: row.title },
+        result: { ok: true, number: row.task_number, title: row.title },
         actions: [{ kind: done ? 'done' : 'updated', id: row.id, title: row.title, detail: null, path: `/tasks/${row.task_number}` }],
+      };
+    }
+    case 'delete_task': {
+      const found = await findTask(workspaceId, args);
+      if (!found) return { result: { error: 'no task matched', tasks: taskChoices(context) } };
+      if (found.status === 'cancelled') return { result: { error: 'that task is already cancelled', number: found.task_number, title: found.title } };
+      const [row] = await sql`
+        UPDATE tasks SET status = 'cancelled', completed_at = NULL
+        WHERE workspace_id = ${workspaceId} AND id = ${found.id}
+        RETURNING id, task_number, title`;
+      if (!row) return { result: { error: 'no task matched', tasks: taskChoices(context) } };
+      return {
+        result: { ok: true, number: row.task_number, title: row.title },
+        actions: [{ kind: 'cancelled', id: row.id, title: row.title, detail: null, path: `/tasks/${row.task_number}` }],
       };
     }
     case 'create_reminder': {

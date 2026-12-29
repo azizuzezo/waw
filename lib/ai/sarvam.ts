@@ -181,7 +181,7 @@ export async function dictate(audio: File, names: string[]): Promise<{ text: str
   const form = new FormData();
   form.append('file', audio, audio.name);
   if (names.length) form.append('vocabulary', JSON.stringify(names.map((word) => ({ word }))));
-  form.append('context', JSON.stringify({ text: 'Someone tells their to-do assistant what to add, plan or look up.' }));
+  form.append('context', JSON.stringify({ text: 'Someone tells their to-do assistant what to add, edit, finish, delete, plan or look up.' }));
   const { text, language_code } = await call<{ text: string; language_code: string | null }>('/v2/dictate', { method: 'POST', body: form });
   return { text: text.trim(), language: language_code };
 }
